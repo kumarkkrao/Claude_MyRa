@@ -2,7 +2,7 @@
 
 What this phase delivers: the database schema for the whole product, the configuration system the app is built from, the `can()` entitlement check, the public API, the database-driven scheduler, an admin console shell and a mobile app shell. There are no recalls, items or alerts yet; those come in Phase 2.
 
-Setup: follow [DEVELOPMENT.md](../DEVELOPMENT.md) steps 1–5 (database, API, worker, console, app).
+Setup: follow [DEVELOPMENT.md](../DEVELOPMENT.md) steps 1–5, or on Windows [TESTING-WINDOWS.md](../TESTING-WINDOWS.md).
 
 ## 1. Admin changes the app's forms without a release
 
