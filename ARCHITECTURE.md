@@ -1,6 +1,6 @@
 # Recall & Expiry Tracker — Architecture Plan
 
-Status: **draft for owner review** (Phase 0). No application code has been written yet.
+Status: **approved by the owner on 2026-12-11** with the decisions in §13. Phase 1 (Foundations) is built.
 Spec date: 2026-12-11. Companion docs: [DATA_MODEL.md](DATA_MODEL.md), [PROGRESS.md](PROGRESS.md), [SOURCES.md](SOURCES.md).
 
 ---
@@ -307,17 +307,29 @@ Organizations are created by application, verified by admins, and limited to app
 - **A12** Web sign-up (Stripe) is a thin web page for purchase; there is no full consumer web app in scope.
 - **A13** "Real device" verification for each phase uses EAS internal distribution builds the owner installs; I can run Android emulator / iOS simulator checks only where CI runners provide them.
 
-## 13. Open questions for the owner
+## 13. Owner decisions (2026-12-11)
 
-- **Q1** Adapters writing "through the public API": is calling the same domain command layer in-process (§5.2) acceptable, or must they make HTTP calls to `/v1/ingest`?
-- **Q2** Queue: pg-boss (recommended, transactional, DLQ in our DB) or a hosted queue such as Inngest?
-- **Q3** Hosting: Google Cloud Run (API/workers) + Vercel (console) + Supabase OK? Preferred cloud region(s)? EU data residency needed at EU launch?
-- **Q4** App name, bundle ids, and the domain for API, emails and the import address.
-- **Q5** Prices, trial length and regional pricing for Premium (I will seed spec defaults with placeholder prices).
-- **Q6** Moderator staffing: should community reports require moderator approval before alerts, or can the score threshold alone trigger "community reported" alerts (spec implies the latter)?
-- **Q7** On-device OCR library: Google ML Kit text recognition (both platforms) vs Apple Vision on iOS — any preference? Both need an Expo config plugin / dev client (not Expo Go).
-- **Q8** Gmail/Outlook read-only connection requires Google restricted-scope verification (annual third-party security assessment) and Microsoft publisher verification. Accept that cost/timeline, or ship forwarding-address import first and add OAuth after verification?
-- **Q9** External UPC providers have different commercial terms; budget/preference among Go-UPC, Barcode Lookup, UPCitemdb, GS1? (SOURCES.md will recommend after verification.)
-- **Q10** Legal entity/jurisdiction for privacy policy and terms; who reviews legal disclaimer text?
-- **Q11** Exact-match alerts on SMS: send even when SMS daily per-user cap is reached? (Spec says never drop exact recalls — I will assume yes.)
-- **Q12** Do you want a staging-only "dev mode" where real FDA/CPSC/NHTSA recalls are fetched hourly by default?
+The owner asked for a US-first build that keeps global in mind, with non-US items left at defaults or open, the name **Mera**, a test domain, and prices and trial length configurable by admins with all features on during testing. Where the owner deferred to us (Q1–Q3) we chose:
+
+| # | Decision |
+|---|---|
+| Q1 | Source adapters call the shared domain write layer (`packages/domain`) inside the worker: the same validation, audit and idempotency as `/v1`, with no second write path. Enforced by ESLint (`no-restricted-imports`) and database grants (clients cannot write). An HTTP mode for adapters remains possible later. |
+| Q2 | pg-boss in Postgres (transactional enqueue, dead-letter queues as tables). |
+| Q3 | Supabase in US East, Cloud Run `us-east4` (API and worker from one image), Vercel for the console. EU residency stays open until the EU launch. |
+| Q4 | App name Mera, bundle id `app.mera.mobile`. No domain: all hosts and addresses come from environment variables, using `*.run.app` / `*.vercel.app` and Postmark's inbound address until a domain is bought. |
+| Q5 | Prices and trial days live in `plan.prices` / `plan.trial_days`, edited in the console (seeded at 0). App setting `trial.all_features = {enabled: true, plan_key: "premium"}` gives every household Premium during testing; `can()` reports `viaTrial`. |
+| Q6 | Default: the community score threshold alone triggers "community reported" alerts (spec behaviour); moderators can intervene. Revisit in Phase 6. |
+| Q7 | Default: Google ML Kit text recognition on both platforms (dev client). Revisit in Phase 3. |
+| Q8 | Forwarding-address email import first; Gmail/Outlook after app verification. |
+| Q9 | Open: choose external UPC providers after verification in Phase 3 (SOURCES.md). |
+| Q10 | Open: legal entity, privacy policy and disclaimer review before launch. |
+| Q11 | Yes: exact-match recall SMS is never dropped by rate limits. |
+| Q12 | Staging fetches real US sources hourly once Phase 2 adapters exist (an admin setting). |
+
+### Phase 1 implementation notes
+
+- **Field storage.** System fields (lot, expiry, purchase date, …) are `attribute_definition` rows with `storage_column` mapping to a `user_item` column. All other fields live in `user_item.attributes` (JSONB). So admins can order and require core fields like any other field.
+- **Validation** is hand-written in `packages/config-engine` (not zod generated at runtime) to give per-field, translated messages. The app and API run the same function.
+- **Scheduling.** The worker's only code-level schedule is a one-minute pg-boss tick. It resolves every real schedule from `app_setting` and `recall_source` and claims each fire time in `scheduler_state`, so concurrent workers never double-run and a new worker does not back-fill.
+- **Partitioning.** `user_item` and `notification` are hash-partitioned (16 partitions; by household and by user). `audit_log` and `raw_recall_record` are unpartitioned for now; monthly partitioning is added when volume needs it.
+- **Rate limiting** is an in-memory token bucket per API instance (limits from `app_setting`); it moves to a shared store when the API scales beyond a few instances.

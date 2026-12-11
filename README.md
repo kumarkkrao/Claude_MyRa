@@ -1,1 +1,45 @@
-# Claude_MyRa
+# Mera
+
+Recall and expiry alerts for everything a household owns. Mera tells people, by the morning after an official notice, that a product they own has been recalled or is about to expire.
+
+This repository holds the whole system: the mobile app (iOS and Android), the admin console, the public API, the background worker and the database schema.
+
+| Path | What it is |
+|---|---|
+| `apps/mobile` | Expo / React Native app (iOS, Android) |
+| `apps/admin` | Next.js admin console |
+| `apps/api` | Public API `/v1` (Hono, OpenAPI 3.1): the only write path into the system |
+| `apps/worker` | Background jobs (pg-boss queues in Postgres) and the database-driven scheduler |
+| `packages/config-engine` | Shared by app and backend: config bundle types, form builder, validation, `can()` |
+| `packages/domain` | All writes (commands), with validation, audit and idempotency |
+| `packages/db` | Database connection and migration runner |
+| `packages/test-kit` | Throwaway test databases for integration tests |
+| `supabase/migrations` | Database schema (SQL) · `supabase/seed.sql`: starting configuration (US) |
+| `docs/` | Guides, demo scripts, OpenAPI document |
+
+Start here:
+
+- [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md): run everything locally and run the tests
+- [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md): accounts to create and how staging and production are deployed
+- [docs/demo/phase-1.md](docs/demo/phase-1.md): what Phase 1 does and how to see it
+- [ARCHITECTURE.md](ARCHITECTURE.md), [DATA_MODEL.md](DATA_MODEL.md): the design
+- [PROGRESS.md](PROGRESS.md): where the build stands
+- [SOURCES.md](SOURCES.md): external data sources and their verification status
+
+Quick start (needs Node 22, pnpm 10 and a Postgres 16 you can create databases on):
+
+```bash
+pnpm install
+```
+
+```bash
+export DATABASE_URL=postgres://postgres@localhost:54329/mera_dev DB_LOCAL_SHIM=1
+```
+
+```bash
+pnpm db:migrate -- --seed
+```
+
+```bash
+pnpm test
+```

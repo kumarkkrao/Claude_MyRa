@@ -1,0 +1,195 @@
+import { buildCategoryForm, validateValues } from '@mera/config-engine';
+import { createTestDb, newUserId, type TestDb } from '@mera/test-kit';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import {
+  clearConfigCache,
+  createConfig,
+  ensureUser,
+  entitlementSummary,
+  getConfigVersion,
+  listAuditLog,
+  listConfig,
+  listHouseholds,
+  loadConfigBundle,
+  updateConfig,
+  type Actor,
+} from '../src/index.js';
+
+let db: TestDb;
+const admin: Actor = { type: 'staff', id: null, traceId: 'test-trace' };
+
+beforeAll(async () => {
+  db = await createTestDb();
+  const adminId = newUserId();
+  await ensureUser(db.sql, { userId: adminId, email: 'admin@example.test' }, 't');
+  admin.id = adminId;
+}, 60_000);
+afterAll(async () => db?.drop());
+
+describe('users and households', () => {
+  it('creates a profile and exactly one personal household, idempotently', async () => {
+    const id = newUserId();
+    await Promise.all([
+      ensureUser(db.sql, { userId: id, email: 'a@example.test' }, 't'),
+      ensureUser(db.sql, { userId: id, email: 'a@example.test' }, 't'),
+    ]).catch(() => ensureUser(db.sql, { userId: id }, 't'));
+    await ensureUser(db.sql, { userId: id }, 't');
+    const hh = await listHouseholds(db.sql, id);
+    expect(hh).toHaveLength(1);
+    expect(hh[0]).toMatchObject({ role: 'owner', is_personal: true, plan_key: 'free', country: 'US' });
+  });
+
+  it('gives Free households Premium features while the all-features trial is on', async () => {
+    const id = newUserId();
+    const user = await ensureUser(db.sql, { userId: id }, 't');
+    const [hh] = await listHouseholds(db.sql, id);
+    const on = await entitlementSummary(db.sql, user, hh!);
+    expect(on.trial_all_features).toBe(true);
+    expect(on.features['channel.sms']).toMatchObject({ allowed: true, viaTrial: true });
+
+    const [setting] = await listConfig(db.sql, 'app-settings', { filter: { key: 'trial.all_features' } });
+    expect(setting).toBeDefined();
+    await updateConfig(db.sql, admin, 'app-settings', 'trial.all_features', {
+      value: { enabled: false, plan_key: 'premium' },
+    });
+    const off = await entitlementSummary(db.sql, user, hh!);
+    expect(off.features['channel.sms']).toMatchObject({ allowed: false, reason: 'not_in_plan' });
+    expect(off.features['products.max']).toMatchObject({ allowed: true, limit: 25 });
+    await updateConfig(db.sql, admin, 'app-settings', 'trial.all_features', {
+      value: { enabled: true, plan_key: 'premium' },
+    });
+  });
+});
+
+describe('metadata-driven configuration', () => {
+  it('a new category with three fields (one required, one picklist) appears in the bundle with no code change', async () => {
+    clearConfigCache();
+    const before = await getConfigVersion(db.sql);
+    const cat = await createConfig(db.sql, admin, 'categories', {
+      key: 'outdoor.helmets',
+      name: { en: 'Bike helmets' },
+      expiry_date_types: ['expiry'],
+      default_reminder_offsets: { expiry: [30] },
+    });
+    const pl = await createConfig(db.sql, admin, 'picklists', {
+      key: 'helmet_size',
+      name: { en: 'Helmet size' },
+    });
+    for (const [k, i] of [
+      ['s', 1],
+      ['m', 2],
+      ['l', 3],
+    ] as const) {
+      await createConfig(db.sql, admin, 'picklist-values', {
+        picklist_id: pl.id,
+        key: k,
+        label: { en: k.toUpperCase() },
+        sort_order: i,
+      });
+    }
+    const a1 = await createConfig(db.sql, admin, 'attributes', {
+      key: 'helmet_standard',
+      label: { en: 'Safety standard' },
+      data_type: 'text',
+    });
+    const a2 = await createConfig(db.sql, admin, 'attributes', {
+      key: 'helmet_size',
+      label: { en: 'Size' },
+      data_type: 'picklist',
+      picklist_id: pl.id,
+    });
+    const a3 = await createConfig(db.sql, admin, 'attributes', {
+      key: 'helmet_colour',
+      label: { en: 'Colour' },
+      data_type: 'text',
+    });
+    await createConfig(db.sql, admin, 'category-attributes', {
+      category_id: cat.id,
+      attribute_id: a1.id,
+      is_required: true,
+      display_order: 1,
+    });
+    await createConfig(db.sql, admin, 'category-attributes', {
+      category_id: cat.id,
+      attribute_id: a2.id,
+      display_order: 2,
+    });
+    await createConfig(db.sql, admin, 'category-attributes', {
+      category_id: cat.id,
+      attribute_id: a3.id,
+      display_order: 3,
+    });
+
+    expect(await getConfigVersion(db.sql)).toBeGreaterThan(before);
+    const bundle = await loadConfigBundle(db.sql, 'US', 'en');
+    const form = buildCategoryForm(bundle, cat.id as string);
+    expect(form.fields.map((f) => f.key)).toEqual(['helmet_standard', 'helmet_size', 'helmet_colour']);
+    expect(validateValues(form, {}).errors.map((e) => e.field)).toEqual(['helmet_standard']);
+    expect(
+      validateValues(form, { helmet_standard: 'CPSC', helmet_size: 'xl' }).errors.map((e) => e.code),
+    ).toEqual(['picklist']);
+
+    // An admin adds a picklist value and makes an optional field required; both are enforced at once.
+    await createConfig(db.sql, admin, 'picklist-values', {
+      picklist_id: pl.id,
+      key: 'xl',
+      label: { en: 'XL' },
+      sort_order: 4,
+    });
+    await updateConfig(db.sql, admin, 'category-attributes', `${cat.id}:${a3.id}`, { is_required: true });
+    const form2 = buildCategoryForm(await loadConfigBundle(db.sql, 'US', 'en'), cat.id as string);
+    const r = validateValues(form2, { helmet_standard: 'CPSC', helmet_size: 'xl' });
+    expect(r.errors.map((e) => `${e.field}:${e.code}`)).toEqual(['helmet_colour:required']);
+  });
+
+  it('audits every change with actor, old and new values', async () => {
+    const log = await listAuditLog(db.sql, { entityType: 'category_attribute' });
+    const update = log.find((l) => l.action === 'update');
+    expect(update).toMatchObject({ actor_type: 'staff', actor_id: admin.id, trace_id: 'test-trace' });
+    expect((update!.before as { is_required: boolean }).is_required).toBe(false);
+    expect((update!.after as { is_required: boolean }).is_required).toBe(true);
+  });
+
+  it('refuses to change immutable fields or delete configuration rows', async () => {
+    const [attr] = await listConfig(db.sql, 'attributes', { filter: { key: 'helmet_colour' } });
+    await expect(
+      updateConfig(db.sql, admin, 'attributes', attr!.id as string, { data_type: 'number' }),
+    ).rejects.toMatchObject({ code: 'validation_failed' });
+    await expect(
+      db.sql`delete from public.attribute_definition where id = ${attr!.id as string}`,
+    ).rejects.toThrow(/cannot be deleted/);
+  });
+
+  it('validates cron and time-zone settings', async () => {
+    await updateConfig(db.sql, admin, 'app-settings', 'recall.run.cron', { value: '*/2 * * * *' });
+    await expect(
+      updateConfig(db.sql, admin, 'app-settings', 'recall.run.cron', { value: 'every two minutes' }),
+    ).rejects.toMatchObject({ code: 'validation_failed' });
+    await expect(
+      updateConfig(db.sql, admin, 'app-settings', 'recall.run.tz', { value: 'Mars/Olympus' }),
+    ).rejects.toMatchObject({ code: 'validation_failed' });
+  });
+
+  it('rejects duplicates with a conflict', async () => {
+    await expect(
+      createConfig(db.sql, admin, 'picklists', { key: 'helmet_size', name: { en: 'x' } }),
+    ).rejects.toMatchObject({ code: 'conflict' });
+  });
+});
+
+describe('database rules', () => {
+  it('normalizes text for case-, accent- and punctuation-insensitive matching', async () => {
+    const [r] =
+      await db.sql`select public.norm_text('PEANUT-butter  Crème!') as a, public.norm_compact(' lot a-100 / 2 ') as b`;
+    expect(r).toEqual({ a: 'peanut butter creme', b: 'LOTA1002' });
+  });
+
+  it('blocks clients (anon/authenticated roles) from writing', async () => {
+    await expect(
+      db.sql.begin(async (tx) => {
+        await tx`set local role authenticated`;
+        await tx`insert into public.picklist (key, name) values ('x', '{}')`;
+      }),
+    ).rejects.toThrow(/permission denied/);
+  });
+});

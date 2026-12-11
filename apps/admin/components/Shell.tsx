@@ -1,0 +1,73 @@
+'use client';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import type { ReactNode } from 'react';
+import { ENTITY_LABELS } from '@/lib/api';
+import { signOut } from '@/lib/session';
+import { AuthGate } from './AuthGate';
+
+const CONFIG_ORDER = [
+  'categories',
+  'attributes',
+  'category-attributes',
+  'picklists',
+  'picklist-values',
+  'validation-rules',
+  'feature-flags',
+  'plans',
+  'entitlements',
+  'app-settings',
+  'notification-templates',
+  'countries',
+];
+
+export function Shell({ children }: { children: ReactNode }) {
+  const path = usePathname();
+  const link = (href: string, label: string) => (
+    <Link key={href} href={href} className={path === href ? 'active' : undefined}>
+      {label}
+    </Link>
+  );
+  return (
+    <AuthGate>
+      {(me) => (
+        <div className="shell">
+          <nav aria-label="Admin sections">
+            <h1>Mera admin</h1>
+            {link('/', 'Overview')}
+            <div className="group">Configuration</div>
+            {CONFIG_ORDER.map((e) => link(`/config/${e}`, ENTITY_LABELS[e] ?? e))}
+            <div className="group">Pipeline</div>
+            {link('/config/recall-sources', 'Recall sources')}
+            <span className="muted" style={{ display: 'block', padding: '4px 6px' }}>
+              Latency, recalls, test tools: Phase 2
+            </span>
+            <div className="group">Governance</div>
+            {link('/audit', 'Audit log')}
+            <div className="group">Signed in</div>
+            <div className="muted" style={{ padding: '0 6px' }}>
+              {me.user.email ?? me.user.id}
+            </div>
+            <div style={{ padding: '4px 6px' }}>
+              {me.staff_roles.map((r) => (
+                <span key={r} className="pill">
+                  {r}
+                </span>
+              ))}
+            </div>
+            <button
+              style={{ marginTop: 8 }}
+              onClick={async () => {
+                await signOut();
+                location.reload();
+              }}
+            >
+              Sign out
+            </button>
+          </nav>
+          <main>{children}</main>
+        </div>
+      )}
+    </AuthGate>
+  );
+}

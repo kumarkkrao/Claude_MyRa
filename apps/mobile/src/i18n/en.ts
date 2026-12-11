@@ -1,0 +1,56 @@
+/** All user-facing text lives here (one file per language). */
+export const en = {
+  appName: 'Mera',
+  tagline: 'Recall and expiry alerts for everything you own',
+  signIn: {
+    title: 'Sign in',
+    email: 'Email',
+    sendCode: 'Email me a code',
+    code: '6-digit code',
+    verify: 'Verify',
+    phone: 'Or use your phone number',
+    apple: 'Sign in with Apple',
+    google: 'Continue with Google',
+    socialSoon: 'Apple and Google sign-in need the production app IDs (coming with the first store build).',
+    devToken: 'Development token',
+    useDevToken: 'Use development token',
+    notConfigured: 'Sign-in is not configured for this build.',
+  },
+  home: {
+    title: 'My items',
+    empty:
+      'Adding and tracking items arrives in the next build. You can already preview the form for any category.',
+    addPreview: 'Preview the add-item form',
+    categories: 'Categories',
+    plan: 'Plan',
+    trial: 'All features are on during the test period',
+    debug: 'Debug',
+    signOut: 'Sign out',
+  },
+  form: {
+    required: 'Required',
+    save: 'Check details',
+    valid: 'All details look good.',
+    photoSoon: 'Photos arrive with the scanning features.',
+    yes: 'Yes',
+    no: 'No',
+    datePlaceholder: 'YYYY-MM-DD',
+  },
+  sections: {
+    identity: 'Product details',
+    dates: 'Dates',
+    purchase: 'Purchase',
+    details: 'More details',
+  } as Record<string, string>,
+  debug: {
+    title: 'Debug',
+    configVersion: 'Config version',
+    refresh: 'Refresh configuration',
+    user: 'User',
+    entitlements: 'Features',
+    apiUrl: 'API',
+    pushToken: 'Push token: available with push notifications (next build)',
+  },
+  errors: { network: 'Could not reach Mera. Check your connection.', generic: 'Something went wrong.' },
+};
+export type Strings = typeof en;

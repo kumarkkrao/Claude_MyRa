@@ -1,0 +1,62 @@
+import { StyleSheet } from 'react-native';
+
+export const colors = {
+  bg: '#ffffff',
+  fg: '#1d1d1f',
+  muted: '#5f5f66',
+  line: '#d9d9de',
+  accent: '#0b5cad',
+  danger: '#b42318',
+  ok: '#067647',
+  chip: '#eef3fb',
+};
+
+export const s = StyleSheet.create({
+  screen: { flexGrow: 1, padding: 20, gap: 12, backgroundColor: colors.bg },
+  h1: { fontSize: 26, fontWeight: '700', color: colors.fg },
+  h2: { fontSize: 18, fontWeight: '600', color: colors.fg, marginTop: 12 },
+  text: { fontSize: 16, color: colors.fg },
+  muted: { fontSize: 14, color: colors.muted },
+  error: { fontSize: 14, color: colors.danger },
+  ok: { fontSize: 14, color: colors.ok },
+  input: {
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: 8,
+    padding: 12,
+    fontSize: 16,
+    color: colors.fg,
+    minHeight: 48,
+  },
+  button: {
+    backgroundColor: colors.accent,
+    borderRadius: 8,
+    padding: 14,
+    alignItems: 'center',
+    minHeight: 48,
+    justifyContent: 'center',
+  },
+  buttonText: { color: '#fff', fontSize: 16, fontWeight: '600' },
+  secondary: {
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: 8,
+    padding: 14,
+    alignItems: 'center',
+    minHeight: 48,
+    justifyContent: 'center',
+  },
+  secondaryText: { color: colors.accent, fontSize: 16, fontWeight: '600' },
+  chip: {
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    borderRadius: 99,
+    borderWidth: 1,
+    borderColor: colors.line,
+    minHeight: 40,
+    justifyContent: 'center',
+  },
+  chipOn: { backgroundColor: colors.accent, borderColor: colors.accent },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' },
+  card: { borderWidth: 1, borderColor: colors.line, borderRadius: 12, padding: 14, gap: 6 },
+});

@@ -1,0 +1,23 @@
+import { z } from 'zod';
+
+const EnvSchema = z.object({
+  APP_ENV: z.enum(['development', 'test', 'staging', 'production']).default('development'),
+  PORT: z.coerce.number().int().default(8787),
+  DATABASE_URL: z.string().min(1),
+  /** HS256 secret (Supabase legacy JWT secret or local dev). */
+  SUPABASE_JWT_SECRET: z.string().optional(),
+  /** Supabase project URL; its JWKS is used for asymmetric signing keys. */
+  SUPABASE_URL: z.string().url().optional(),
+  JWT_AUDIENCE: z.string().default('authenticated'),
+  CORS_ORIGINS: z.string().default('http://localhost:3000,http://localhost:8081'),
+  PUBLIC_API_URL: z.string().default('http://localhost:8787'),
+});
+export type Env = z.infer<typeof EnvSchema>;
+
+export function loadEnv(source: Record<string, string | undefined> = process.env): Env {
+  const env = EnvSchema.parse(source);
+  if (!env.SUPABASE_JWT_SECRET && !env.SUPABASE_URL) {
+    throw new Error('Set SUPABASE_URL (JWKS) or SUPABASE_JWT_SECRET so the API can verify sign-ins');
+  }
+  return env;
+}

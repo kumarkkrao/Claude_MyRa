@@ -1,0 +1,22 @@
+{
+  "name": "@mera/domain",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@mera/config-engine": "workspace:*",
+    "@mera/db": "workspace:*",
+    "cron-parser": "^5.10.7",
+    "zod": "^4.1.0"
+  },
+  "devDependencies": {
+    "@mera/test-kit": "workspace:*",
+    "@types/node": "^22.18.0"
+  }
+}

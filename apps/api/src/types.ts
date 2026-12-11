@@ -1,0 +1,25 @@
+import type { Sql } from '@mera/db';
+import type { Env } from './env.js';
+
+export interface AuthInfo {
+  userId: string;
+  email: string | null;
+  phone: string | null;
+  /** Supabase authenticator assurance level: aal1 = password/OTP, aal2 = two-factor. */
+  aal: string;
+}
+
+export interface AppDeps {
+  sql: Sql;
+  env: Env;
+}
+
+export type AppEnv = {
+  Variables: {
+    traceId: string;
+    auth: AuthInfo | undefined;
+    /** Rate-limit and idempotency principal: user id, or client IP for anonymous calls. */
+    principal: string;
+    staffRoles: string[];
+  };
+};

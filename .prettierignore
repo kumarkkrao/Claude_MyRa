@@ -1,0 +1,7 @@
+pnpm-lock.yaml
+supabase/
+**/.next/
+**/dist/
+*.md
+apps/mobile/dist-*
+docs/openapi.json

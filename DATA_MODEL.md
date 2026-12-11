@@ -1,6 +1,15 @@
 # Recall & Expiry Tracker — Data Model Plan
 
-Status: **draft for owner review**. PostgreSQL 16 (Supabase). Types are indicative; final DDL will be SQL migrations in `packages/db/migrations`.
+Status: **implemented in Phase 1** as SQL migrations in `supabase/migrations` (starting data in `supabase/seed.sql`). The migrations are the source of truth; this document explains them.
+
+Changes made during implementation:
+- `attribute_definition.storage_column` maps system fields (lot, expiry date, …) to core `user_item` columns; other fields go in `user_item.attributes`.
+- `plan.trial_days` and `plan.prices` (per store, period, country) hold admin-editable pricing; `app_setting.is_public` marks settings included in the mobile bundle.
+- `user_item.category_id` is stored on each item; `lot_normalized` / `serial_normalized` are generated columns.
+- `scheduler_state` records the last fire time of each schedule (see ARCHITECTURE §4.3).
+- `user_item` and `notification` are hash-partitioned (16 partitions); their keys include the partition column (`(household_id, id)` and `(user_id, id)`).
+- `credit_ledger` is append-only by trigger (only `status` may change); the balance cache refreshes by trigger.
+- Configuration, catalogue, recall, match and notification tables reject `DELETE` by trigger.
 
 Conventions
 - Primary keys: `uuid` (v7, time-ordered) unless noted.

@@ -1,0 +1,86 @@
+import { OpenAPIHono } from '@hono/zod-openapi';
+import { DomainError } from '@mera/domain';
+import { cors } from 'hono/cors';
+import { secureHeaders } from 'hono/secure-headers';
+import type { ContentfulStatusCode } from 'hono/utils/http-status';
+import { createVerifier, type TokenVerifier } from './auth.js';
+import { authenticate, idempotency, rateLimit, trace } from './middleware/core.js';
+import { adminRoutes } from './routes/admin.js';
+import { meRoutes } from './routes/me.js';
+import { publicRoutes } from './routes/public.js';
+import type { AppDeps, AppEnv } from './types.js';
+
+export const API_VERSION = '0.1.0';
+
+export function createApp(deps: AppDeps, verifier: TokenVerifier = createVerifier(deps.env)) {
+  const app = new OpenAPIHono<AppEnv>({
+    defaultHook: (result, c) => {
+      if (!result.success) {
+        return c.json(
+          {
+            error: { code: 'validation_failed', message: 'Invalid request', details: result.error.issues },
+            trace_id: c.get('traceId'),
+          },
+          422,
+        );
+      }
+    },
+  });
+
+  app.use('*', trace);
+  app.use('*', secureHeaders());
+  app.use(
+    '*',
+    cors({
+      origin: deps.env.CORS_ORIGINS.split(',').map((s) => s.trim()),
+      allowHeaders: [
+        'authorization',
+        'content-type',
+        'idempotency-key',
+        'x-trace-id',
+        'x-app-version',
+        'if-none-match',
+      ],
+      exposeHeaders: ['x-trace-id', 'etag', 'idempotent-replay', 'retry-after'],
+    }),
+  );
+  app.use('/v1/*', authenticate(verifier));
+  app.use('/v1/*', rateLimit(deps));
+  app.use('/v1/*', idempotency(deps));
+
+  app.route('/', publicRoutes(deps));
+  app.route('/', meRoutes(deps));
+  app.route('/', adminRoutes(deps));
+
+  app.openAPIRegistry.registerComponent('securitySchemes', 'bearerAuth', {
+    type: 'http',
+    scheme: 'bearer',
+    bearerFormat: 'JWT',
+  });
+  app.doc31('/v1/openapi.json', {
+    openapi: '3.1.0',
+    info: {
+      title: 'Mera API',
+      version: API_VERSION,
+      description: 'The single write path into Mera. Every write needs an Idempotency-Key header.',
+    },
+    servers: [{ url: deps.env.PUBLIC_API_URL }],
+  });
+
+  app.notFound((c) =>
+    c.json({ error: { code: 'not_found', message: 'No such endpoint' }, trace_id: c.get('traceId') }, 404),
+  );
+  app.onError((err, c) => {
+    const traceId = c.get('traceId');
+    if (err instanceof DomainError) {
+      return c.json(
+        { error: { code: err.code, message: err.message, details: err.details }, trace_id: traceId },
+        err.status as ContentfulStatusCode,
+      );
+    }
+    console.error(JSON.stringify({ level: 'error', msg: err.message, stack: err.stack, traceId }));
+    return c.json({ error: { code: 'internal', message: 'Something went wrong' }, trace_id: traceId }, 500);
+  });
+
+  return app;
+}

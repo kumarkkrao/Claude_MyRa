@@ -1,0 +1,25 @@
+import { Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { ConfigProvider } from '../lib/config';
+import { SessionProvider } from '../lib/session';
+
+export default function RootLayout() {
+  return (
+    <SafeAreaProvider>
+      <SessionProvider>
+        <ConfigProvider>
+          <StatusBar style="auto" />
+          <Stack screenOptions={{ headerBackTitle: 'Back' }}>
+            <Stack.Screen name="index" options={{ headerShown: false }} />
+            <Stack.Screen name="sign-in" options={{ title: 'Sign in', headerShown: false }} />
+            <Stack.Screen name="home" options={{ title: 'Mera', headerBackVisible: false }} />
+            <Stack.Screen name="add/index" options={{ title: 'Choose a category' }} />
+            <Stack.Screen name="add/[categoryId]" options={{ title: 'Add item' }} />
+            <Stack.Screen name="debug" options={{ title: 'Debug' }} />
+          </Stack>
+        </ConfigProvider>
+      </SessionProvider>
+    </SafeAreaProvider>
+  );
+}
