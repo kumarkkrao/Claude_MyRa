@@ -1,6 +1,6 @@
 # Testing Mera on Windows
 
-This runs the whole system on a Windows PC: database, server, admin console and the phone app (through Expo Go). Setup takes about 45 minutes the first time. Afterwards, starting everything takes about 2 minutes.
+This runs the whole system on a Windows PC: database, server, admin console and the phone app (through Expo Go). No Docker or WSL is needed. Setup takes about 45 minutes the first time. Afterwards, starting everything takes about 2 minutes.
 
 What to test once it is running: the checklist in [demo/phase-1.md](demo/phase-1.md).
 
@@ -10,7 +10,7 @@ Install these and restart the PC when asked:
 
 1. **Git for Windows**: https://git-scm.com/download/win (accept the defaults).
 2. **Node.js 22 LTS**: https://nodejs.org (accept the defaults).
-3. **Docker Desktop**: https://www.docker.com/products/docker-desktop (accept the defaults; it may ask to install WSL 2 and restart). Start Docker Desktop and wait until it says "Engine running".
+3. **PostgreSQL 16**: https://www.postgresql.org/download/windows/ → "Download the installer" → version 16.x, Windows x86-64. Accept the defaults, except: choose a **password** for the `postgres` user and write it down (use only letters and numbers), keep the **port 5432**, and untick "Launch Stack Builder" at the end. PostgreSQL then starts by itself with Windows.
 4. **Expo Go** on each phone, from the App Store or Google Play.
 
 Make sure the phones and the PC are on the **same Wi-Fi**. In Windows Settings → Network & internet → Wi-Fi → (your network), set **Network profile type** to **Private**; on Public networks Windows blocks the phone from reaching the PC.
@@ -47,22 +47,16 @@ cd claude_myra
 pnpm install
 ```
 
-Create the database (Docker Desktop must be running):
+Create the database (it asks for your PostgreSQL password; no output means it worked):
 
 ```powershell
-docker run -d --name mera-pg -e POSTGRES_HOST_AUTH_METHOD=trust -p 54329:5432 postgres:16
+& "C:\Program Files\PostgreSQL\16\bin\createdb.exe" -U postgres mera_dev
 ```
 
-Wait about 10 seconds, then:
+Load the schema and starting data. Everywhere in this guide, replace `YOURPASSWORD` with your PostgreSQL password:
 
 ```powershell
-docker exec mera-pg psql -U postgres -c "create database mera_dev"
-```
-
-Load the schema and starting data:
-
-```powershell
-$env:DATABASE_URL = "postgres://postgres@localhost:54329/mera_dev"
+$env:DATABASE_URL = "postgres://postgres:YOURPASSWORD@localhost:5432/mera_dev"
 ```
 
 ```powershell
@@ -77,12 +71,12 @@ You should see `applied …` six times and then `seeded`.
 
 ## Each time you test
 
-You need **four PowerShell windows**, each starting in the `claude_myra` folder (`cd ~\claude_myra`). Settings made with `$env:` apply only to the window they are typed in. If Docker Desktop was closed, start it, then run `docker start mera-pg`.
+You need **four PowerShell windows**, each starting in the `claude_myra` folder (`cd ~\claude_myra`). Settings made with `$env:` apply only to the window they are typed in.
 
 ### Window 1: server
 
 ```powershell
-$env:DATABASE_URL = "postgres://postgres@localhost:54329/mera_dev"
+$env:DATABASE_URL = "postgres://postgres:YOURPASSWORD@localhost:5432/mera_dev"
 ```
 
 ```powershell
@@ -100,7 +94,7 @@ If Windows Firewall asks about Node.js, tick **Private networks** and click **Al
 Create an admin login (first time only, but harmless to repeat):
 
 ```powershell
-$env:DATABASE_URL = "postgres://postgres@localhost:54329/mera_dev"
+$env:DATABASE_URL = "postgres://postgres:YOURPASSWORD@localhost:5432/mera_dev"
 ```
 
 ```powershell
@@ -166,7 +160,7 @@ Send the `token` value to your phone (for example, email it to yourself), copy i
 ### Window 4: background worker (only for the schedule test)
 
 ```powershell
-$env:DATABASE_URL = "postgres://postgres@localhost:54329/mera_dev"
+$env:DATABASE_URL = "postgres://postgres:YOURPASSWORD@localhost:5432/mera_dev"
 ```
 
 ```powershell
@@ -180,7 +174,7 @@ pnpm dev:worker
 - To wipe all test data and start fresh:
 
   ```powershell
-  docker rm -f mera-pg
+  & "C:\Program Files\PostgreSQL\16\bin\dropdb.exe" -U postgres mera_dev
   ```
 
   Then repeat "Create the database" and "Load the schema" above.
@@ -190,7 +184,9 @@ pnpm dev:worker
 | Problem | Fix |
 |---|---|
 | `pnpm` "cannot be loaded because running scripts is disabled" | Run the `Set-ExecutionPolicy` command above. |
-| `docker` errors, or "cannot connect to the Docker daemon" | Start Docker Desktop and wait for "Engine running". |
+| "password authentication failed" | `YOURPASSWORD` in `$env:DATABASE_URL` does not match the password chosen when installing PostgreSQL. |
+| "connection refused" on port 5432 | PostgreSQL is not running: open Services (Win+R → `services.msc`), find **postgresql-x64-16** and click **Start**. |
+| Password has `@ : / # ?` or `%` in it | Those break the address. Change it in pgAdmin (installed with PostgreSQL) to letters and numbers only. |
 | Phone shows "Could not reach Mera" or the app never loads | Same Wi-Fi? Network profile set to Private? Correct IPv4 address in `apps\mobile\.env`? Restart window 3 after changing `.env`. |
 | Console says "Two-factor sign-in is required" | The token was made without `--aal2`. |
 | Console or app says "Invalid or expired token" | Tokens last 12 hours; make a new one. Make sure window 1 and the token used the same `SUPABASE_JWT_SECRET`. |
