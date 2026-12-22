@@ -5,3 +5,4 @@ supabase/
 *.md
 apps/mobile/dist-*
 docs/openapi.json
+apps/mobile/tsconfig.json

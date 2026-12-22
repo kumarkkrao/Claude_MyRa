@@ -12,3 +12,6 @@ ios/
 android/
 *.tsbuildinfo
 .DS_Store
+local-settings.ps1
+local-tokens.json
+next-env.d.ts

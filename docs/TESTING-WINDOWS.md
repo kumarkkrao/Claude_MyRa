@@ -1,194 +1,76 @@
 # Testing Mera on Windows
 
-This runs the whole system on a Windows PC: database, server, admin console and the phone app (through Expo Go). No Docker or WSL is needed. Setup takes about 45 minutes the first time. Afterwards, starting everything takes about 2 minutes.
+This runs the whole system on a Windows PC: database, server, admin console and the phone app (through Expo Go). No Docker, WSL or paid service is needed.
 
 What to test once it is running: the checklist in [demo/phase-1.md](demo/phase-1.md).
 
-## One-time setup
+## What runs where
 
-Install these and restart the PC when asked:
+| Window | What it is | Needed for |
+|---|---|---|
+| **Mera server** | The API that the app and the console talk to (port 8787) | Everything |
+| **Mera admin** | The admin console website (http://localhost:3000) | Changing settings, forms, plans |
+| **Mera phone app** | Expo, which sends the app to Expo Go on your phone (shows the QR code) | Testing on the phone |
+| **Mera worker** | Background jobs: schedules now; recall checks and reminders from Phase 2 | Schedule tests (start with `-Worker`) |
 
-1. **Git for Windows**: https://git-scm.com/download/win (accept the defaults).
-2. **Node.js 22 LTS**: https://nodejs.org (accept the defaults).
-3. **PostgreSQL 16**: https://www.postgresql.org/download/windows/ → "Download the installer" → version 16.x, Windows x86-64. Accept the defaults, except: choose a **password** for the `postgres` user and write it down (use only letters and numbers), keep the **port 5432**, and untick "Launch Stack Builder" at the end. PostgreSQL then starts by itself with Windows.
-4. **Expo Go** on each phone, from the App Store or Google Play.
+PostgreSQL (the database) is not a window: it runs as a Windows service and starts with Windows.
 
-Make sure the phones and the PC are on the **same Wi-Fi**. In Windows Settings → Network & internet → Wi-Fi → (your network), set **Network profile type** to **Private**; on Public networks Windows blocks the phone from reaching the PC.
+Closing a window stops that part. Restarting the PC stops them all; start them again with the command below.
 
-Open **PowerShell** (Start menu → type "PowerShell"). Run each block below one at a time.
+## Each time you test (after a restart, too)
 
-Allow PowerShell to run the pnpm command (once per Windows user):
-
-```powershell
-Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
-```
-
-Install pnpm:
+Open **PowerShell** and run:
 
 ```powershell
-npm install -g pnpm@10.28.0
-```
-
-Download the code (into your user folder) and install its packages:
-
-```powershell
-cd ~
+cd ~\claude_myra
 ```
 
 ```powershell
-git clone https://github.com/kumarkkrao/claude_myra.git
+.\scripts\windows\start.ps1
 ```
+
+It downloads the latest code, updates packages and database tables, makes sign-in tokens, and opens the Mera windows. The first time, it asks for your PostgreSQL password and saves it on this PC in `local-settings.ps1` (never uploaded).
+
+Then:
+
+1. **Admin console:** open http://localhost:3000, paste (Ctrl+V; the token is already on your clipboard) and click **Use dev token**.
+2. **Phone:** scan the QR code in the **Mera phone app** window (iPhone: Camera app; Android: Expo Go → Scan QR code). If you are already signed in on the phone, nothing else is needed.
+3. **Phone sign-in** (only the first time, or after 30 days): run `Get-Content local-tokens.json`, send the `phone` value to your phone (for example by email to yourself), paste it into **Development token** and tap **Use development token**.
+
+Options: add `-Worker` to also start the worker; add `-NoUpdate` to skip downloading new code.
+
+## One-time setup (done)
+
+1. Installed **Git**, **Node.js** and **pnpm** (`npm install -g pnpm@10.28.0`), and allowed PowerShell scripts with `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
+2. Installed **PostgreSQL** (any version from 16; version 19 works) with a letters-and-numbers password, on port 5432.
+3. Downloaded the code: `cd ~` then `git clone https://github.com/kumarkkrao/claude_myra.git`.
+4. Installed **Expo Go** on the phones.
+5. Set the PC's Wi-Fi network to **Private** (Settings → Network & internet → Wi-Fi → your network → Network profile type), and allowed Node.js through the firewall on **Private networks** when Windows asked.
+6. Checked the phone reaches the PC: http://YOUR-PC-ADDRESS:8787/v1/health in the phone's browser shows `"ok":true`.
+
+The start script does the rest (database, tables, settings files, admin user, tokens) each time.
+
+## Starting over with empty test data
+
+Close the Mera windows, then (use your PostgreSQL version number in the path):
 
 ```powershell
-cd claude_myra
+& "C:\Program Files\PostgreSQL\19\bin\dropdb.exe" -U postgres mera_dev
 ```
 
-```powershell
-pnpm install
-```
-
-Create the database (it asks for your PostgreSQL password; no output means it worked):
-
-```powershell
-& "C:\Program Files\PostgreSQL\16\bin\createdb.exe" -U postgres mera_dev
-```
-
-Load the schema and starting data. Everywhere in this guide, replace `YOURPASSWORD` with your PostgreSQL password:
-
-```powershell
-$env:DATABASE_URL = "postgres://postgres:YOURPASSWORD@localhost:5432/mera_dev"
-```
-
-```powershell
-$env:DB_LOCAL_SHIM = "1"
-```
-
-```powershell
-pnpm --filter @mera/db migrate --seed
-```
-
-You should see `applied …` six times and then `seeded`.
-
-## Each time you test
-
-You need **four PowerShell windows**, each starting in the `claude_myra` folder (`cd ~\claude_myra`). Settings made with `$env:` apply only to the window they are typed in.
-
-### Window 1: server
-
-```powershell
-$env:DATABASE_URL = "postgres://postgres:YOURPASSWORD@localhost:5432/mera_dev"
-```
-
-```powershell
-$env:SUPABASE_JWT_SECRET = "local-dev-secret-change-me-at-least-32-chars"
-```
-
-```powershell
-pnpm dev:api
-```
-
-If Windows Firewall asks about Node.js, tick **Private networks** and click **Allow**. Leave this window open. Check http://localhost:8787/v1/health in a browser: it should show `"ok":true`.
-
-### Window 2: admin console
-
-Create an admin login (first time only, but harmless to repeat):
-
-```powershell
-$env:DATABASE_URL = "postgres://postgres:YOURPASSWORD@localhost:5432/mera_dev"
-```
-
-```powershell
-$env:SUPABASE_JWT_SECRET = "local-dev-secret-change-me-at-least-32-chars"
-```
-
-```powershell
-pnpm --filter @mera/api grant-staff 11111111-1111-4111-8111-111111111111 super_admin
-```
-
-Make a sign-in token for it (tokens last 12 hours; run this again for a new one):
-
-```powershell
-pnpm --filter @mera/api dev-token 11111111-1111-4111-8111-111111111111 admin@example.test --aal2
-```
-
-Copy the long `token` value (between the quotes). Then start the console:
-
-```powershell
-Copy-Item apps\admin\.env.example apps\admin\.env.local
-```
-
-```powershell
-pnpm dev:admin
-```
-
-Open http://localhost:3000, paste the token into the box and click **Use dev token**.
-
-### Window 3: phone app
-
-Find your PC's Wi-Fi address:
-
-```powershell
-ipconfig
-```
-
-Under "Wireless LAN adapter Wi-Fi", note the **IPv4 Address** (for example `192.168.1.20`). Create the app's settings file and open it in Notepad:
-
-```powershell
-Copy-Item apps\mobile\.env.example apps\mobile\.env
-```
-
-```powershell
-notepad apps\mobile\.env
-```
-
-Change `http://localhost:8787` to `http://192.168.1.20:8787` (your address), save and close Notepad. Then:
-
-```powershell
-pnpm dev:mobile
-```
-
-A QR code appears. On **iPhone**, scan it with the Camera app; on **Android**, open Expo Go and tap **Scan QR code**. If Windows Firewall asks about Node.js again, allow it on Private networks.
-
-To sign in on the phone, make a user token in **window 2** (press Ctrl+C there first, or open another window with the two `$env:` lines):
-
-```powershell
-pnpm --filter @mera/api dev-token 22222222-2222-4222-8222-222222222222 me@example.test
-```
-
-Send the `token` value to your phone (for example, email it to yourself), copy it there, paste it into **Development token** on the app's sign-in screen and tap **Use development token**. Use a different number (e.g. `33333333-3333-4333-8333-333333333333`) for a second phone if you want two separate users.
-
-### Window 4: background worker (only for the schedule test)
-
-```powershell
-$env:DATABASE_URL = "postgres://postgres:YOURPASSWORD@localhost:5432/mera_dev"
-```
-
-```powershell
-pnpm dev:worker
-```
-
-## Stopping and starting over
-
-- Stop any window with **Ctrl+C**.
-- To get new code after an update: `git pull`, then `pnpm install`, then the migrate command from "One-time setup" (it only applies what is new).
-- To wipe all test data and start fresh:
-
-  ```powershell
-  & "C:\Program Files\PostgreSQL\16\bin\dropdb.exe" -U postgres mera_dev
-  ```
-
-  Then repeat "Create the database" and "Load the schema" above.
+Then run the start script again; it creates a fresh database. Sign in on the phone again with the token from `local-tokens.json`.
 
 ## If something goes wrong
 
 | Problem | Fix |
 |---|---|
-| `pnpm` "cannot be loaded because running scripts is disabled" | Run the `Set-ExecutionPolicy` command above. |
-| "password authentication failed" | `YOURPASSWORD` in `$env:DATABASE_URL` does not match the password chosen when installing PostgreSQL. |
-| "connection refused" on port 5432 | PostgreSQL is not running: open Services (Win+R → `services.msc`), find **postgresql-x64-16** and click **Start**. |
-| Password has `@ : / # ?` or `%` in it | Those break the address. Change it in pgAdmin (installed with PostgreSQL) to letters and numbers only. |
-| Phone shows "Could not reach Mera" or the app never loads | Same Wi-Fi? Network profile set to Private? Correct IPv4 address in `apps\mobile\.env`? Restart window 3 after changing `.env`. |
-| Console says "Two-factor sign-in is required" | The token was made without `--aal2`. |
-| Console or app says "Invalid or expired token" | Tokens last 12 hours; make a new one. Make sure window 1 and the token used the same `SUPABASE_JWT_SECRET`. |
-| A console change does not appear in the app | Send the app to the background and reopen it (it checks for configuration changes each time it opens). |
-| Port already in use | Another copy is still running; close the old PowerShell window. |
+| "running scripts is disabled" | Run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once. |
+| "password authentication failed" | Delete `local-settings.ps1` and run the start script again to re-enter the password. |
+| "connection refused" | PostgreSQL is not running: Win+R → `services.msc`, find **postgresql-x64-19** (your version), click **Start**. |
+| `git pull` says local changes would be overwritten | Run `git checkout -- .` (it only resets the code files; your settings and tokens are kept), then the start script again. |
+| Phone shows "Could not reach Mera" or the app never loads | Same Wi-Fi? Network profile Private? The start script prints the address the phone uses; check it opens in the phone's browser. |
+| Console says "Two-factor sign-in is required" | Use the `admin` token, not the `phone` one. |
+| "Invalid or expired token" | Delete `local-tokens.json` and run the start script again for new tokens. |
+| A console change does not appear in the app | Switch away from Expo Go and back (the app checks for changes each time it comes to the front). |
+| "Port already in use" | An old Mera window is still open; close it and run the start script again. |
+| Anything else | Paste the last 10 lines of the window that shows the error to Claude. |

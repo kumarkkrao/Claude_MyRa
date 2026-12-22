@@ -1,0 +1,145 @@
+<#
+  Starts Mera on a Windows PC for local testing.
+
+  Usage, from the claude_myra folder in PowerShell:
+    .\scripts\windows\start.ps1            update the code, then open the server, admin console and phone app
+    .\scripts\windows\start.ps1 -Worker    also open the background worker (schedules)
+    .\scripts\windows\start.ps1 -NoUpdate  skip downloading the latest code
+
+  The first run asks for your PostgreSQL password and saves it in local-settings.ps1, a file that
+  stays on this PC (git ignores it). Delete that file to be asked again.
+#>
+param([switch]$Worker, [switch]$NoUpdate)
+
+$root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+Set-Location $root
+$settings = Join-Path $root 'local-settings.ps1'
+$tokensFile = Join-Path $root 'local-tokens.json'
+$shell = (Get-Process -Id $PID).Path
+
+function Say($text) { Write-Host ''; Write-Host "== $text" -ForegroundColor Cyan }
+function Stop-With($text) {
+  Write-Host ''
+  Write-Host $text -ForegroundColor Red
+  exit 1
+}
+
+# 1. Local settings (asked once)
+if (-not (Test-Path $settings)) {
+  Say 'First run: saving your local settings'
+  $pw = Read-Host 'Your PostgreSQL password (the one you chose when installing PostgreSQL)'
+  if ($pw -notmatch '^[A-Za-z0-9]+$') { Stop-With 'Please use a password with only letters and numbers.' }
+  @(
+    '# Local settings for scripts\windows\start.ps1. This file stays on this PC (git ignores it).',
+    "`$env:DATABASE_URL = 'postgres://postgres:$pw@localhost:5432/mera_dev'",
+    "`$env:SUPABASE_JWT_SECRET = 'local-dev-secret-change-me-at-least-32-chars'",
+    "`$env:DB_LOCAL_SHIM = '1'"
+  ) | Set-Content -Encoding ASCII $settings
+}
+. $settings
+
+# 2. Database
+Say 'Checking the database'
+$psql = Get-ChildItem 'C:\Program Files\PostgreSQL\*\bin\psql.exe' -ErrorAction SilentlyContinue |
+  Sort-Object { [int]$_.Directory.Parent.Name } -Descending | Select-Object -First 1 -ExpandProperty FullName
+if (-not $psql) { $psql = (Get-Command psql -ErrorAction SilentlyContinue).Source }
+if (-not $psql) { Stop-With 'PostgreSQL is not installed (psql.exe not found). See docs\TESTING-WINDOWS.md.' }
+$adminUrl = $env:DATABASE_URL -replace '/mera_dev$', '/postgres'
+$exists = & $psql $adminUrl -tAc "select 1 from pg_database where datname = 'mera_dev'" 2>&1
+if ($LASTEXITCODE -ne 0) {
+  Stop-With ("Cannot reach PostgreSQL: $exists`n" +
+    "If it says 'password authentication failed': delete local-settings.ps1 and run this again.`n" +
+    "If it says 'connection refused': open the Windows Services app and start the 'postgresql' service.")
+}
+if ("$exists".Trim() -ne '1') {
+  & $psql $adminUrl -c 'create database mera_dev' | Out-Null
+  if ($LASTEXITCODE -ne 0) { Stop-With 'Could not create the mera_dev database.' }
+  Write-Host 'created the mera_dev database'
+}
+Write-Host 'database is running'
+
+# 3. Latest code, packages and database tables
+if (-not $NoUpdate) {
+  Say 'Getting the latest code'
+  git pull --ff-only
+  if ($LASTEXITCODE -ne 0) { Write-Host 'Could not update the code; carrying on with what you have.' -ForegroundColor Yellow }
+  Say 'Installing packages (quick when nothing changed)'
+  pnpm install
+  if ($LASTEXITCODE -ne 0) { Stop-With 'pnpm install failed. Paste the last lines above to Claude.' }
+}
+Say 'Updating the database tables'
+pnpm --filter @mera/db migrate --seed
+if ($LASTEXITCODE -ne 0) { Stop-With 'Updating the database failed. Paste the last lines above to Claude.' }
+
+# 4. Settings files for the admin console and the phone app
+$adminEnv = Join-Path $root 'apps\admin\.env.local'
+if (-not (Test-Path $adminEnv)) { Copy-Item (Join-Path $root 'apps\admin\.env.example') $adminEnv }
+
+$ip = $null
+if (Get-Command Get-NetIPAddress -ErrorAction SilentlyContinue) {
+  $ip = Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue |
+    Where-Object { $_.IPAddress -notlike '127.*' -and $_.IPAddress -notlike '169.254.*' -and
+      $_.InterfaceAlias -notmatch 'vEthernet|Loopback|VirtualBox|VMware|Bluetooth' } |
+    Sort-Object { if ($_.InterfaceAlias -like 'Wi*Fi*' -or $_.InterfaceAlias -like 'WLAN*') { 0 } else { 1 } } |
+    Select-Object -First 1 -ExpandProperty IPAddress
+}
+if (-not $ip) {
+  $ip = [System.Net.Dns]::GetHostAddresses([System.Net.Dns]::GetHostName()) |
+    Where-Object { $_.AddressFamily -eq 'InterNetwork' -and -not "$_".StartsWith('127.') } |
+    Select-Object -First 1 | ForEach-Object { "$_" }
+}
+if (-not $ip) { $ip = 'localhost' }
+@("EXPO_PUBLIC_API_URL=http://${ip}:8787", 'EXPO_PUBLIC_ALLOW_DEV_TOKEN=true') |
+  Set-Content -Encoding ASCII (Join-Path $root 'apps\mobile\.env')
+
+# 5. Test users and sign-in tokens (kept for 30 days, then made again)
+$adminId = '11111111-1111-4111-8111-111111111111'
+$phoneId = '22222222-2222-4222-8222-222222222222'
+$tokens = $null
+if (Test-Path $tokensFile) {
+  $tokens = Get-Content $tokensFile -Raw | ConvertFrom-Json
+  if (((Get-Date) - [datetime]$tokens.created).TotalDays -gt 25) { $tokens = $null }
+}
+if (-not $tokens) {
+  Say 'Making sign-in tokens'
+  pnpm -s --filter @mera/api grant-staff $adminId super_admin | Out-Null
+  $adminTok = (pnpm -s --filter @mera/api dev-token $adminId admin@example.test --aal2 --days=30 | Out-String | ConvertFrom-Json).token
+  $phoneTok = (pnpm -s --filter @mera/api dev-token $phoneId me@example.test --days=30 | Out-String | ConvertFrom-Json).token
+  if (-not $adminTok -or -not $phoneTok) { Stop-With 'Could not make sign-in tokens. Paste the lines above to Claude.' }
+  $tokens = [pscustomobject]@{ created = (Get-Date).ToString('s'); admin = $adminTok; phone = $phoneTok }
+  $tokens | ConvertTo-Json | Set-Content -Encoding ASCII $tokensFile
+}
+
+# 6. Open a window for each part
+function Open-Window($title, $command) {
+  $script = "`$Host.UI.RawUI.WindowTitle = '$title'; Set-Location '$root'; . '$settings'; $command"
+  $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($script))
+  Start-Process $shell -ArgumentList '-NoExit', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', $encoded
+}
+
+Say 'Starting the server (window "Mera server")'
+Open-Window 'Mera server' 'pnpm dev:api'
+$up = $false
+for ($i = 0; $i -lt 60 -and -not $up; $i++) {
+  Start-Sleep -Seconds 2
+  try { $up = (Invoke-WebRequest -UseBasicParsing -TimeoutSec 2 'http://localhost:8787/v1/health').StatusCode -eq 200 } catch { }
+}
+if (-not $up) { Stop-With 'The server did not start within 2 minutes. Look at the "Mera server" window and paste its last lines to Claude.' }
+Write-Host 'server is running'
+
+Say 'Starting the admin console and the phone app'
+Open-Window 'Mera admin' 'pnpm dev:admin'
+Open-Window 'Mera phone app' 'pnpm dev:mobile'
+if ($Worker) { Open-Window 'Mera worker' 'pnpm dev:worker' }
+
+if (Get-Command Set-Clipboard -ErrorAction SilentlyContinue) { try { Set-Clipboard -Value $tokens.admin } catch { } }
+
+Write-Host ''
+Write-Host 'Mera is running.' -ForegroundColor Green
+Write-Host ''
+Write-Host "Admin console: http://localhost:3000 (the admin token is on your clipboard: paste it and click 'Use dev token')"
+Write-Host "Phone app:     scan the QR code in the 'Mera phone app' window. Server address for the phone: http://${ip}:8787"
+Write-Host "Tokens:        both are in local-tokens.json and last until $(([datetime]$tokens.created).AddDays(30).ToString('d'))."
+Write-Host '               Run: Get-Content local-tokens.json   to see them again.'
+Write-Host ''
+Write-Host 'To stop everything, close the Mera windows.'
