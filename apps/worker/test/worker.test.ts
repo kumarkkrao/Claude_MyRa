@@ -1,5 +1,6 @@
 import {
   createItem,
+  latencyReport,
   ensureUser,
   registerPushToken,
   requestRecallRun,
@@ -125,6 +126,11 @@ describe('worker pipeline', () => {
       ['push', 'sent'],
     ]);
     expect(rows[0]!.provider_ref).toMatch(/^outbox:/);
+
+    // The latency report sees this run: requested → push sent, well under the 2-minute target.
+    const lat = await latencyReport(db.sql, 1);
+    expect(lat.run_to_push.count).toBe(1);
+    expect(lat.run_to_push.max!).toBeLessThan(120);
 
     // Receipts a minute later: delivered.
     await db.sql`update public.notification set sent_at = now() - interval '2 minutes' where user_id = ${user.id} and channel = 'push'`;

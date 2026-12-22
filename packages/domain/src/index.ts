@@ -12,3 +12,4 @@ export * from './notifications.js';
 export * from './matching.js';
 export * from './runs.js';
 export * from './expiry.js';
+export * from './pipeline-admin.js';

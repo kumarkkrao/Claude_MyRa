@@ -154,3 +154,20 @@ textarea {
   background: #eef;
   font-size: 12px;
 }
+tr.selected td {
+  background: #eef4fc;
+}
+.level-exact {
+  background: #fde7e7;
+  color: var(--danger);
+}
+.level-likely {
+  background: #fff1dc;
+  color: #8a4b00;
+}
+.level-possible {
+  background: #fdf6d8;
+}
+.level-not_affected {
+  color: var(--muted);
+}

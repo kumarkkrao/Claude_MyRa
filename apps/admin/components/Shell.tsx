@@ -38,10 +38,13 @@ export function Shell({ children }: { children: ReactNode }) {
             <div className="group">Configuration</div>
             {CONFIG_ORDER.map((e) => link(`/config/${e}`, ENTITY_LABELS[e] ?? e))}
             <div className="group">Pipeline</div>
-            {link('/config/recall-sources', 'Recall sources')}
-            <span className="muted" style={{ display: 'block', padding: '4px 6px' }}>
-              Latency, recalls, test tools: Phase 2
-            </span>
+            {link('/recalls', 'Recalls')}
+            {link('/sources', 'Sources and runs')}
+            {link('/deliveries', 'Deliveries and email outbox')}
+            {link('/latency', 'Latency')}
+            {link('/alerts', 'Admin alerts')}
+            {link('/test', 'Test tools')}
+            {link('/config/recall-sources', 'Source settings')}
             <div className="group">Governance</div>
             {link('/audit', 'Audit log')}
             <div className="group">Signed in</div>

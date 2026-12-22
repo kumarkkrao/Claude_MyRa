@@ -8,6 +8,7 @@ import { authenticate, idempotency, rateLimit, trace } from './middleware/core.j
 import { adminRoutes } from './routes/admin.js';
 import { itemRoutes } from './routes/items.js';
 import { meRoutes } from './routes/me.js';
+import { pipelineRoutes } from './routes/pipeline.js';
 import { publicRoutes } from './routes/public.js';
 import type { AppDeps, AppEnv } from './types.js';
 
@@ -53,6 +54,7 @@ export function createApp(deps: AppDeps, verifier: TokenVerifier = createVerifie
   app.route('/', meRoutes(deps));
   app.route('/', itemRoutes(deps));
   app.route('/', adminRoutes(deps));
+  app.route('/', pipelineRoutes(deps));
 
   app.openAPIRegistry.registerComponent('securitySchemes', 'bearerAuth', {
     type: 'http',
