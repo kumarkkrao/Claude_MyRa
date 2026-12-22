@@ -16,8 +16,8 @@ How the code supports this:
 | Sign-in | Development tokens | Free |
 | **Phase 1**: configuration, forms, plans, schedules | All of the above | Free |
 | **Phase 2**: items, real US recalls (openFDA food, CPSC, NHTSA), matching, expiry reminders, in-app inbox, test harness | All of the above; the three recall sources are free public government APIs (to be verified in SOURCES.md) | Free |
-| Email alerts during testing | Mailpit: a free local "fake inbox" that catches every email so you can read it in a browser | Free |
-| Push notifications | Android: a free development build of the app (Expo Go no longer supports push in recent versions). iPhone: needs the paid Apple account (Stage C) | Free on Android |
+| Email alerts during testing | The console's email outbox (Deliveries page) keeps every email instead of sending it. Optional: any SMTP server through `SMTP_URL` | Free |
+| Push notifications | Expo's push service with a free Expo project id. iPhone: in Expo Go. Android: Expo Go cannot receive push, so a free development build is needed | Free |
 | **Phase 3 (free parts)**: barcode and GS1 scanning, label text reading on the phone, Open Food Facts / openFDA NDC / NHTSA VIN lookups, manual and CSV import | On-device and free public databases | Free |
 
 Limit of Stage A: the app works only while your PC is on and the phone is on the same Wi-Fi.

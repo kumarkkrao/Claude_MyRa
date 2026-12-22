@@ -41,7 +41,7 @@ I am accepting the recommended stack with three specific choices called out.
 | API | **Hono** + `@hono/zod-openapi` on **Google Cloud Run** | *Choice 1.* Zod schemas generate the OpenAPI 3.1 spec, request validation and typed clients from one source. Cloud Run is managed, autoscaling, no servers to run by hand |
 | Database | **Supabase** (managed Postgres 16+, `pg_trgm`, `unaccent`, full-text, RLS, PITR) | Three projects: dev, staging, prod |
 | Auth | **Supabase Auth**: email (magic link + password), phone OTP, Sign in with Apple, Google | API verifies Supabase JWTs; partner auth is separate (§5.4) |
-| Queues & schedules | **pg-boss** in a dedicated Postgres schema, workers on Cloud Run | *Choice 2.* See §4.1 for why not Inngest/Cloud Tasks |
+| Queues & schedules | Postgres tables claimed with `SKIP LOCKED` (pg-boss until Phase 2, see §4.5), workers on Cloud Run | *Choice 2.* See §4.1 for why not Inngest/Cloud Tasks |
 | Search | Postgres trigram + full-text (with `unaccent`) first; Typesense when catalogue > ~20M rows or p95 > 300 ms | Search behind an interface so the swap is local |
 | Push | **Expo Push Service** → APNs / FCM | Receipts polled to get `delivered` / errors |
 | Email | **Postmark** (transactional + inbound for email import) | *Choice 3.* Postmark inbound parsing gives us the per-user import address without running MX ourselves. SES as fallback adapter |
@@ -333,3 +333,13 @@ The owner asked for a US-first build that keeps global in mind, with non-US item
 - **Scheduling.** The worker's only code-level schedule is a one-minute pg-boss tick. It resolves every real schedule from `app_setting` and `recall_source` and claims each fire time in `scheduler_state`, so concurrent workers never double-run and a new worker does not back-fill.
 - **Partitioning.** `user_item` and `notification` are hash-partitioned (16 partitions; by household and by user). `audit_log` and `raw_recall_record` are unpartitioned for now; monthly partitioning is added when volume needs it.
 - **Rate limiting** is an in-memory token bucket per API instance (limits from `app_setting`); it moves to a shared store when the API scales beyond a few instances.
+
+## 4.5 Phase 2 changes to the pipeline (2026-12-22)
+
+- **Queue: plain tables instead of pg-boss.** `worker_task` (recall runs, matching, expiry, watchdog) and the `notification` table itself (delivery: `next_attempt_at` is the lease and the backoff) are claimed with `FOR UPDATE SKIP LOCKED`. Same properties as before (work is enqueued in the transaction that causes it, any number of workers, retries with backoff, failures visible as rows) with one less dependency and nothing hidden from the console. The one-minute scheduler tick is a loop in the worker; fire times are still claimed in `scheduler_state`.
+- **Item → recall matching runs inside the API call** that saves the item, so an item added from a recall page is flagged before the response returns (exit test: under 60 s) and in-app alerts work even when the worker is stopped. Recall → items matching runs in the worker after each new or changed recall.
+- **Match scores** (`packages/matching`): identifiers (GTIN, NDC, VIN, model, vehicle make/model/year) decide exact or likely; a lot or date in the recalled range makes it exact, outside makes it "not affected"; brand and name similarity alone gives "possible". Thresholds and weights are app settings.
+- **Alert dedupe key** `recall:{match}:r{revision}:{level}`: a recall seen twice alerts once; a material revision (products, lots, dates, status) or a higher level alerts again; "Not mine" stops it.
+- **Test isolation**: accounts with an `@example.test` email are test accounts, with test households. Simulated and replayed recalls are `is_test` and match only test households; only test households can move their clock.
+- **NHTSA is searched per vehicle** (the public API has no "recent recalls" feed): runs ask for every make/model/year users have, and saving a vehicle queues an immediate lookup.
+

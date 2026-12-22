@@ -9,7 +9,7 @@ This repository holds the whole system: the mobile app (iOS and Android), the ad
 | `apps/mobile` | Expo / React Native app (iOS, Android) |
 | `apps/admin` | Next.js admin console |
 | `apps/api` | Public API `/v1` (Hono, OpenAPI 3.1): the only write path into the system |
-| `apps/worker` | Background jobs (pg-boss queues in Postgres) and the database-driven scheduler |
+| `apps/worker` | Background worker: recall sources, matching, push and email delivery, expiry reminders; its queue and schedules live in Postgres |
 | `packages/config-engine` | Shared by app and backend: config bundle types, form builder, validation, `can()` |
 | `packages/domain` | All writes (commands), with validation, audit and idempotency |
 | `packages/db` | Database connection and migration runner |

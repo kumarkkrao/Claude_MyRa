@@ -2,14 +2,18 @@
   Starts Mera on a Windows PC for local testing.
 
   Usage, from the claude_myra folder in PowerShell:
-    .\scripts\windows\start.ps1            update the code, then open the server, admin console and phone app
-    .\scripts\windows\start.ps1 -Worker    also open the background worker (schedules)
+    .\scripts\windows\start.ps1            update the code, then open the server, worker, admin console and phone app
+    .\scripts\windows\start.ps1 -NoWorker  do not open the background worker (recall checks, push, email, reminders)
     .\scripts\windows\start.ps1 -NoUpdate  skip downloading the latest code
 
   The first run asks for your PostgreSQL password and saves it in local-settings.ps1, a file that
-  stays on this PC (git ignores it). Delete that file to be asked again.
+  stays on this PC (git ignores it). Delete that file to be asked again. Optional lines you can add
+  to it later (each turns on one free or paid extra; see docs\COST-PLAN.md):
+    $env:MERA_EAS_PROJECT_ID = '...'   free Expo project id: real push notifications on the phone
+    $env:SMTP_URL = 'smtp://...'        a real email server (otherwise emails go to the console's outbox)
+    $env:OPENFDA_API_KEY = '...'        free openFDA key (raises the daily limit)
 #>
-param([switch]$Worker, [switch]$NoUpdate)
+param([switch]$Worker, [switch]$NoWorker, [switch]$NoUpdate)
 
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 Set-Location $root
@@ -89,7 +93,9 @@ if (-not $ip) {
     Select-Object -First 1 | ForEach-Object { "$_" }
 }
 if (-not $ip) { $ip = 'localhost' }
-@("EXPO_PUBLIC_API_URL=http://${ip}:8787", 'EXPO_PUBLIC_ALLOW_DEV_TOKEN=true') |
+$mobileEnv = @("EXPO_PUBLIC_API_URL=http://${ip}:8787", 'EXPO_PUBLIC_ALLOW_DEV_TOKEN=true')
+if ($env:MERA_EAS_PROJECT_ID) { $mobileEnv += "EXPO_PUBLIC_EAS_PROJECT_ID=$($env:MERA_EAS_PROJECT_ID)" }
+$mobileEnv |
   Set-Content -Encoding ASCII (Join-Path $root 'apps\mobile\.env')
 
 # 5. Test users and sign-in tokens (kept for 30 days, then made again)
@@ -127,10 +133,11 @@ for ($i = 0; $i -lt 60 -and -not $up; $i++) {
 if (-not $up) { Stop-With 'The server did not start within 2 minutes. Look at the "Mera server" window and paste its last lines to Claude.' }
 Write-Host 'server is running'
 
-Say 'Starting the admin console and the phone app'
+Say 'Starting the worker, the admin console and the phone app'
+# The worker checks recall sources, sends push and email, and sends expiry reminders.
+if (-not $NoWorker) { Open-Window 'Mera worker' 'pnpm dev:worker' }
 Open-Window 'Mera admin' 'pnpm dev:admin'
 Open-Window 'Mera phone app' 'pnpm dev:mobile'
-if ($Worker) { Open-Window 'Mera worker' 'pnpm dev:worker' }
 
 if (Get-Command Set-Clipboard -ErrorAction SilentlyContinue) { try { Set-Clipboard -Value $tokens.admin } catch { } }
 

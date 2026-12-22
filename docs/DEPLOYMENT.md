@@ -9,7 +9,7 @@ Everything runs on managed services: nothing is run on servers by hand. Three en
 | Question | Decision |
 |---|---|
 | Q1 How source adapters write | They call the same domain write layer the API uses, inside the worker. The write layer does the validation, audit and idempotency, so there is no second write path. ESLint and database grants enforce this. Switching to real HTTP calls later is a configuration change. |
-| Q2 Queue | pg-boss: queues in Postgres, so a job is created in the same transaction as the change that causes it. Retries and dead-letter queues are just tables the console can show. |
+| Q2 Queue | Postgres tables (`worker_task`, and `notification` rows for delivery), claimed with `FOR UPDATE SKIP LOCKED`: work is created in the same transaction as the change that causes it, any number of workers share it, and the console shows it. Replaced pg-boss in Phase 2. |
 | Q3 Hosting | Supabase (Postgres, Auth, Storage) in a US East region · Google Cloud Run in `us-east4` for the API and worker · Vercel for the admin console · EAS for mobile builds and over-the-air updates. EU data residency is left open until the EU launch. |
 | Q4 Name and domain | App name **Mera**, bundle id `app.mera.mobile` (changeable until the first store submission). No domain yet: every URL and email address comes from environment variables. Until a domain exists, use the default `*.run.app` and `*.vercel.app` hosts, and Postmark's inbound address for email import. |
 | Q5 Prices and trial | Prices and trial length are rows in **Plans and prices** in the admin console (placeholders seeded at 0). The `trial.all_features` app setting is **on**, so every household gets Premium features during testing. Turn it off in the console when billing starts. |
@@ -41,7 +41,7 @@ Secrets (database URLs, JWT secrets, provider keys) live in Google Secret Manage
 2. **Schema**: from CI or a laptop, link the project and push the migrations (`supabase link`, then `supabase db push`), then run `supabase/seed.sql` once in the SQL editor. Do **not** use the local shim.
 3. **API and worker** (Cloud Run, `us-east4`): build the root `Dockerfile` once and deploy two services from it.
    - `mera-api`: default command. Environment: `APP_ENV`, `DATABASE_URL` (Supabase pooled connection string), `SUPABASE_URL`, `CORS_ORIGINS`, `PUBLIC_API_URL`.
-   - `mera-worker`: command `node --import tsx apps/worker/src/main.ts`, minimum 1 instance, CPU always allocated. Environment: `DATABASE_URL` (Supabase session pooler or direct connection, not the transaction pooler: pg-boss needs session features).
+   - `mera-worker`: command `node --import tsx apps/worker/src/main.ts`, minimum 1 instance, CPU always allocated. Environment: `DATABASE_URL` (Supabase session pooler or direct connection); optional `SMTP_URL`, `EXPO_ACCESS_TOKEN`, `OPENFDA_API_KEY`.
 4. **Admin console** (Vercel): root `apps/admin`. Environment: `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_ALLOW_DEV_TOKEN=false`.
 5. **First admin**: sign in to the console once with Supabase, enrol an authenticator app, then grant the role from a machine with database access:
 
