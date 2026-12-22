@@ -1,6 +1,6 @@
 # PROGRESS
 
-## Current phase: 1 — Foundations (built; owner is setting it up locally on Windows)
+## Current phase: 1 — Foundations (built; running on the owner's Windows PC and phone)
 
 Owner decision (2026-12-22): local and free first, then one paid service at a time ([docs/COST-PLAN.md](docs/COST-PLAN.md)). Every outside service must work as an optional adapter that is off until its keys are configured.
 
@@ -25,7 +25,7 @@ Owner decision (2026-12-22): local and free first, then one paid service at a ti
 - Clients cannot write to the database directly (database test + lint rule).
 
 ### Next
-1. **Owner**: finish local setup on Windows (docs/TESTING-WINDOWS.md, using PostgreSQL installed directly) and run the Phase 1 checklist on an iPhone and an Android phone.
+1. **Owner**: local setup on Windows is done (2026-12-22; start with `scripts\windows\start.ps1`). Checked on the phone: admin-added category and required field, audit log. Remaining Phase 1 checks (trial switch, schedule) as we go.
 2. **Phase 2, all free and local**: verify openFDA food enforcement, CPSC and NHTSA (SOURCES.md); then items, normalization, two-way matching with scores, the expiry job, in-app inbox, email through a local Mailpit inbox, push on an Android development build, and the test-harness tools.
 3. Cloud accounts and paid services later, one at a time, in the order in docs/COST-PLAN.md.
 
