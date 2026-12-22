@@ -45,8 +45,16 @@ export async function ensureUser(sql: Sql, ident: AuthIdentity, traceId: string)
   if (existing) return existing;
   const actor: Actor = { type: 'user', id: ident.userId, traceId };
   return withTx(sql, actor, async (tx) => {
+    // No conflict target: a concurrent first request may collide on the email index before the
+    // id index, and either collision means the profile is (being) created already.
     await tx`insert into public.app_user (id, email) values (${ident.userId}, ${ident.email ?? null})
-             on conflict (id) do nothing`;
+             on conflict do nothing`;
+    const [created] = await tx`select 1 from public.app_user where id = ${ident.userId}`;
+    if (!created) {
+      // The email belongs to a different account; keep this one without it rather than fail.
+      await tx`insert into public.app_user (id, email) values (${ident.userId}, null)
+               on conflict (id) do nothing`;
+    }
     const [hh] = await tx<{ id: string }[]>`
       insert into public.household (name, owner_user_id, is_personal)
       values ('My household', ${ident.userId}, true)

@@ -29,14 +29,25 @@ afterAll(async () => db?.drop());
 describe('users and households', () => {
   it('creates a profile and exactly one personal household, idempotently', async () => {
     const id = newUserId();
-    await Promise.all([
-      ensureUser(db.sql, { userId: id, email: 'a@example.test' }, 't'),
-      ensureUser(db.sql, { userId: id, email: 'a@example.test' }, 't'),
-    ]).catch(() => ensureUser(db.sql, { userId: id }, 't'));
+    // The app's first screen sends several requests at once; none of them may fail.
+    const email = `${id}@example.test`;
+    const users = await Promise.all(
+      Array.from({ length: 6 }, () => ensureUser(db.sql, { userId: id, email }, 't')),
+    );
+    expect(new Set(users.map((u) => u.id))).toEqual(new Set([id]));
     await ensureUser(db.sql, { userId: id }, 't');
     const hh = await listHouseholds(db.sql, id);
     expect(hh).toHaveLength(1);
     expect(hh[0]).toMatchObject({ role: 'owner', is_personal: true, plan_key: 'free', country: 'US' });
+  });
+
+  it('signs in a new account whose email another account already uses', async () => {
+    const email = `${newUserId()}@example.test`;
+    await ensureUser(db.sql, { userId: newUserId(), email }, 't');
+    const id = newUserId();
+    const user = await ensureUser(db.sql, { userId: id, email }, 't');
+    expect(user).toMatchObject({ id, email: null });
+    expect(await listHouseholds(db.sql, id)).toHaveLength(1);
   });
 
   it('gives Free households Premium features while the all-features trial is on', async () => {
