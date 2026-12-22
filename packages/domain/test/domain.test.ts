@@ -171,6 +171,28 @@ describe('metadata-driven configuration', () => {
     ).rejects.toThrow(/cannot be deleted/);
   });
 
+  it('accepts an edit that sends the whole row back, as the console does', async () => {
+    const [row] = await listConfig(db.sql, 'category-attributes', {});
+    const { created_at: _c, updated_at: _u, ...body } = row!;
+    const id = `${row!.category_id as string}:${row!.attribute_id as string}`;
+    const updated = await updateConfig(db.sql, admin, 'category-attributes', id, {
+      ...body,
+      is_required: !row!.is_required,
+    });
+    expect(updated.is_required).toBe(!row!.is_required);
+    await expect(
+      updateConfig(db.sql, admin, 'category-attributes', id, { ...body, attribute_id: newUserId() }),
+    ).rejects.toThrow(/cannot be changed: attribute_id/);
+
+    const [cat] = await listConfig(db.sql, 'categories', {});
+    const { created_at: _c2, updated_at: _u2, id: catId, ...catBody } = cat!;
+    const renamed = await updateConfig(db.sql, admin, 'categories', catId as string, {
+      ...catBody,
+      name: { en: 'Renamed in a test' },
+    });
+    expect(renamed.name).toEqual({ en: 'Renamed in a test' });
+  });
+
   it('validates cron and time-zone settings', async () => {
     await updateConfig(db.sql, admin, 'app-settings', 'recall.run.cron', { value: '*/2 * * * *' });
     await expect(

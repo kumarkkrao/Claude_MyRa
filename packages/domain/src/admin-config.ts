@@ -367,10 +367,20 @@ export async function updateConfig(
   const pk = pkFromString(d, id);
   if (typeof input !== 'object' || input === null)
     throw new DomainError('validation_failed', 'Body must be an object');
-  const touched = Object.keys(input);
-  const blocked = touched.filter((k) => d.immutable.includes(k));
-  if (blocked.length)
-    throw new DomainError('validation_failed', `These fields cannot be changed: ${blocked.join(', ')}`);
+  // The console sends the whole row back; locked fields are fine as long as they are unchanged.
+  const body = { ...(input as Record<string, unknown>) };
+  const locked = Object.keys(body).filter((k) => d.immutable.includes(k));
+  if (locked.length) {
+    const [current] = await sql<Record<string, unknown>[]>`select * from ${sql('public.' + d.table)}
+      where ${d.pk.map((k, i) => sql`${i ? sql`and` : sql``} ${sql(k)}::text = ${pk[k]!}`)}`;
+    if (!current) throw new DomainError('not_found', `${entity} ${id} not found`);
+    const changed = locked.filter((k) => JSON.stringify(body[k]) !== JSON.stringify(current[k]));
+    if (changed.length)
+      throw new DomainError('validation_failed', `These fields cannot be changed: ${changed.join(', ')}`);
+    for (const k of locked) delete body[k];
+  }
+  input = body;
+  const touched = Object.keys(body);
   const data = parseOrThrow(d.create.partial().strict(), input) as Record<string, unknown>;
   // Defaults from the create schema must not leak into a partial update.
   for (const k of Object.keys(data)) if (!touched.includes(k)) delete data[k];
