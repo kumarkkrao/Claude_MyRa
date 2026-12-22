@@ -2,6 +2,8 @@
 
 Everything runs on managed services: nothing is run on servers by hand. Three environments: **development** (local), **staging** and **production**. Each has its own Supabase project, Cloud Run services, Vercel project and EAS update channel.
 
+> **Current plan (2026-12-22):** everything runs locally and free first; cloud accounts are added one at a time later. See [COST-PLAN.md](COST-PLAN.md). The setup below is for when that time comes.
+
 ## Decisions (owner review, 2026-12-11)
 
 | Question | Decision |

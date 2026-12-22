@@ -21,6 +21,7 @@ Start here:
 
 - [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md): run everything locally and run the tests
 - [docs/TESTING-WINDOWS.md](docs/TESTING-WINDOWS.md): step-by-step testing on a Windows PC and your phones
+- [docs/COST-PLAN.md](docs/COST-PLAN.md): free and local first, then paid services one at a time
 - [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md): accounts to create and how staging and production are deployed
 - [docs/demo/phase-1.md](docs/demo/phase-1.md): what Phase 1 does and how to see it
 - [ARCHITECTURE.md](ARCHITECTURE.md), [DATA_MODEL.md](DATA_MODEL.md): the design

@@ -1,6 +1,8 @@
 # PROGRESS
 
-## Current phase: 1 — Foundations (built; waiting on owner device check and cloud accounts)
+## Current phase: 1 — Foundations (built; owner is setting it up locally on Windows)
+
+Owner decision (2026-12-22): local and free first, then one paid service at a time ([docs/COST-PLAN.md](docs/COST-PLAN.md)). Every outside service must work as an optional adapter that is off until its keys are configured.
 
 ### Done
 - **Planning** approved; owner decisions recorded in ARCHITECTURE.md §13 and docs/DEPLOYMENT.md.
@@ -23,8 +25,9 @@
 - Clients cannot write to the database directly (database test + lint rule).
 
 ### Next
-1. **Owner**: try the app in Expo Go on an iPhone and an Android phone (docs/demo/phase-1.md). Create the Phase 1 accounts in docs/DEPLOYMENT.md (Supabase, Google Cloud, Vercel, Expo, Apple, Google Play) so staging can be deployed and the CI deploy job added.
-2. **Phase 2 — alert pipeline and harness**: verify openFDA food enforcement, CPSC and NHTSA (SOURCES.md), then add items (create/list/detail/delete), normalization, two-way matching with confidence scores, the expiry job, push/email/in-app channels, and all test-harness tools.
+1. **Owner**: finish local setup on Windows (docs/TESTING-WINDOWS.md, using PostgreSQL installed directly) and run the Phase 1 checklist on an iPhone and an Android phone.
+2. **Phase 2, all free and local**: verify openFDA food enforcement, CPSC and NHTSA (SOURCES.md); then items, normalization, two-way matching with scores, the expiry job, in-app inbox, email through a local Mailpit inbox, push on an Android development build, and the test-harness tools.
+3. Cloud accounts and paid services later, one at a time, in the order in docs/COST-PLAN.md.
 
 ### Known gaps / risks
 - Not yet run on a physical device or simulator (none available in the build environment).
