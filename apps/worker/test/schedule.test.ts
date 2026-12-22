@@ -55,23 +55,19 @@ describe('schedulerTick (database)', () => {
       'recall.run.cron',
       { value: '*/2 * * * *' },
     );
-    const sent: { queue: string; data: Record<string, unknown> }[] = [];
-    const enqueue = async (queue: string, data: object) => {
-      sent.push({ queue, data: data as Record<string, unknown> });
-    };
 
     // Only the enabled test simulator source is scheduled from the seed data.
     const t0 = new Date('2026-12-11T15:00:20Z');
-    const r1 = await schedulerTick(db.sql, enqueue, t0);
+    const r1 = await schedulerTick(db.sql, t0);
     expect(r1.fired.map((f) => f.key)).toEqual(['recall:test.simulator']);
     // Same minute again (another worker, or a retry): nothing new.
-    expect((await schedulerTick(db.sql, enqueue, new Date('2026-12-11T15:00:50Z'))).fired).toEqual([]);
+    expect((await schedulerTick(db.sql, new Date('2026-12-11T15:00:50Z'))).fired).toEqual([]);
     // Odd minute: nothing; next even minute: fires.
-    expect((await schedulerTick(db.sql, enqueue, new Date('2026-12-11T15:01:20Z'))).fired).toEqual([]);
+    expect((await schedulerTick(db.sql, new Date('2026-12-11T15:01:20Z'))).fired).toEqual([]);
     expect(
-      (await schedulerTick(db.sql, enqueue, new Date('2026-12-11T15:02:05Z'))).fired.map((f) => f.firedAt),
+      (await schedulerTick(db.sql, new Date('2026-12-11T15:02:05Z'))).fired.map((f) => f.firedAt),
     ).toEqual(['2026-12-11T15:02:00.000Z']);
-    expect(sent.filter((s) => s.queue === 'recall.fetch')).toHaveLength(2);
+    expect(await db.sql`select kind from public.worker_task where kind = 'recall.run'`).toHaveLength(2);
     const runs = await db.sql`select scheduled_for from public.recall_run order by scheduled_for`;
     expect(runs).toHaveLength(2);
 
@@ -83,8 +79,8 @@ describe('schedulerTick (database)', () => {
       'recall.run.cron',
       { value: '0 4 * * *' },
     );
-    expect((await schedulerTick(db.sql, enqueue, new Date('2026-12-11T15:04:05Z'))).fired).toEqual([]);
-    const at4 = await schedulerTick(db.sql, enqueue, new Date('2026-12-12T09:00:10Z'));
+    expect((await schedulerTick(db.sql, new Date('2026-12-11T15:04:05Z'))).fired).toEqual([]);
+    const at4 = await schedulerTick(db.sql, new Date('2026-12-12T09:00:10Z'));
     expect(at4.fired.map((f) => [f.key, f.firedAt])).toEqual([
       ['expiry', '2026-12-12T09:00:00.000Z'],
       ['recall:test.simulator', '2026-12-12T09:00:00.000Z'],

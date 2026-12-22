@@ -1,0 +1,36 @@
+[
+  {
+    "RecallID": 10234,
+    "RecallNumber": "27-045",
+    "RecallDate": "2026-12-18T00:00:00",
+    "Description": "This recall involves SnuggleCo baby bouncers sold in grey and blue.",
+    "URL": "https://www.cpsc.gov/Recalls/2027/SnuggleCo-Recalls-Baby-Bouncers",
+    "Title": "SnuggleCo Recalls Baby Bouncers Due to Fall Hazard",
+    "ConsumerContact": "SnuggleCo toll-free at 800-555-0100",
+    "LastPublishDate": "2026-12-18T00:00:00",
+    "Products": [
+      {
+        "Name": "SnuggleCo Baby Bouncer",
+        "Description": "Bouncer seat",
+        "Model": "Models SB100, SB200 and SB300",
+        "Type": "",
+        "CategoryID": "",
+        "NumberOfUnits": "About 20,000"
+      }
+    ],
+    "Inconjunctions": [],
+    "Images": [],
+    "Injuries": [{ "Name": "None reported" }],
+    "Manufacturers": [{ "Name": "SnuggleCo LLC", "CompanyID": "" }],
+    "Retailers": [{ "Name": "Sold at major retailers", "CompanyID": "" }],
+    "Importers": [],
+    "Distributors": [],
+    "ManufacturerCountries": [{ "Country": "China" }],
+    "ProductUPCs": [{ "UPC": "812345678905" }],
+    "Hazards": [
+      { "Name": "The seat can detach, posing a fall hazard.", "HazardType": "", "HazardTypeID": "" }
+    ],
+    "Remedies": [{ "Name": "Stop using and contact SnuggleCo for a free repair kit." }],
+    "RemedyOptions": []
+  }
+]

@@ -9,6 +9,7 @@ import {
   itemAction,
   listInbox,
   listItems,
+  lookupItemVehicles,
   markRead,
   matchFeedback,
   matchItem,
@@ -68,6 +69,7 @@ export function itemRoutes(deps: AppDeps) {
       const actor = await userActor(c, deps);
       const item = await createItem(deps.sql, actor, c.req.valid('json'));
       const matches = await matchItem(deps.sql, item, actor);
+      await lookupItemVehicles(deps.sql, actor, item);
       return c.json({ item, matches }, 201);
     },
   );
@@ -102,6 +104,7 @@ export function itemRoutes(deps: AppDeps) {
       const actor = await userActor(c, deps);
       const item = await updateItem(deps.sql, actor, c.req.valid('param').id, c.req.valid('json'));
       const matches = await matchItem(deps.sql, item, actor);
+      await lookupItemVehicles(deps.sql, actor, item);
       return c.json({ item, matches }, 200);
     },
   );

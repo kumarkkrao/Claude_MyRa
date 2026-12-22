@@ -1,0 +1,22 @@
+{
+  "Count": 1,
+  "Message": "Results returned successfully",
+  "results": [
+    {
+      "Manufacturer": "American Honda Motor Co.",
+      "NHTSACampaignNumber": "26V812000",
+      "parkIt": false,
+      "parkOutSide": false,
+      "overTheAirUpdate": false,
+      "ReportReceivedDate": "04/12/2026",
+      "Component": "AIR BAGS",
+      "Summary": "The driver air bag inflator may rupture.",
+      "Consequence": "A ruptured inflator can injure the driver.",
+      "Remedy": "Dealers will replace the inflator free of charge.",
+      "Notes": "Owners may contact Honda customer service.",
+      "ModelYear": "2020",
+      "Make": "HONDA",
+      "Model": "ACCORD"
+    }
+  ]
+}

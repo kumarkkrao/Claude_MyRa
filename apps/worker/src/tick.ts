@@ -3,24 +3,22 @@ import {
   claimFireTime,
   createRecallRun,
   dueFireTime,
+  enqueueTask,
   lastFire,
   loadSchedules,
   systemActor,
 } from '@mera/domain';
-
-export interface Enqueue {
-  (queue: string, data: object, opts?: { singletonKey?: string; priority?: number }): Promise<unknown>;
-}
 
 export interface TickResult {
   fired: { key: string; firedAt: string; runId?: string | null }[];
 }
 
 /**
- * One scheduler tick: for every configured schedule whose fire time is due, claim it and enqueue
- * the job. Safe to run concurrently on several workers and to retry.
+ * One scheduler tick (every minute): for each configured schedule whose fire time is due, claim it
+ * and queue the work. Safe to run on several workers at once and to retry. Also queues the hourly
+ * source watchdog.
  */
-export async function schedulerTick(sql: Sql, enqueue: Enqueue, now = new Date()): Promise<TickResult> {
+export async function schedulerTick(sql: Sql, now = new Date()): Promise<TickResult> {
   const fired: TickResult['fired'] = [];
   for (const spec of await loadSchedules(sql)) {
     const due = dueFireTime(spec, now, await lastFire(sql, spec.key));
@@ -28,22 +26,29 @@ export async function schedulerTick(sql: Sql, enqueue: Enqueue, now = new Date()
     const actor = systemActor();
     if (spec.sourceId) {
       const runId = await createRecallRun(sql, actor, spec.sourceId, 'schedule', due);
-      if (runId) {
-        await enqueue(
-          'recall.fetch',
-          { runId, sourceId: spec.sourceId, traceId: actor.traceId },
-          { singletonKey: `run:${runId}` },
+      if (runId)
+        await enqueueTask(
+          sql,
+          'recall.run',
+          { runId },
+          { dedupeKey: `run:${runId}`, traceId: actor.traceId },
         );
-      }
       fired.push({ key: spec.key, firedAt: due.toISOString(), runId });
     } else {
-      await enqueue(
+      await enqueueTask(
+        sql,
         'expiry.run',
-        { firedAt: due.toISOString(), traceId: actor.traceId },
-        { singletonKey: `expiry:${due.toISOString()}` },
+        { firedAt: due.toISOString() },
+        { dedupeKey: `expiry:${due.toISOString()}`, traceId: actor.traceId },
       );
       fired.push({ key: spec.key, firedAt: due.toISOString() });
     }
   }
+  await enqueueTask(
+    sql,
+    'source.watchdog',
+    {},
+    { dedupeKey: `watchdog:${now.toISOString().slice(0, 13)}`, maxAttempts: 1 },
+  );
   return { fired };
 }

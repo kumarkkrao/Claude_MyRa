@@ -13,11 +13,13 @@
     "@mera/db": "workspace:*",
     "@mera/domain": "workspace:*",
     "cron-parser": "^5.4.0",
-    "pg-boss": "^12.41.0"
+    "@mera/matching": "workspace:*",
+    "nodemailer": "^7.0.10"
   },
   "devDependencies": {
     "@mera/test-kit": "workspace:*",
     "@types/node": "^22.18.0",
-    "tsx": "^4.20.0"
+    "tsx": "^4.20.0",
+    "@types/nodemailer": "^7.0.3"
   }
 }

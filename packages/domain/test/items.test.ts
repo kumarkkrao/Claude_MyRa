@@ -197,7 +197,7 @@ describe('items', () => {
                      values (${h!.id}, ${p!.id}, ${cat['food.packaged']!}, ${user.id!}, 'manual')`;
       }
       await expect(createItem(db.sql, user, peanutButter())).rejects.toMatchObject({
-        code: 'forbidden',
+        code: 'limit_reached',
         details: expect.objectContaining({ upgrade: true, limit: 25 }),
       });
     } finally {

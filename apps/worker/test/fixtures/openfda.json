@@ -1,0 +1,43 @@
+{
+  "meta": { "results": { "skip": 0, "limit": 100, "total": 2 } },
+  "results": [
+    {
+      "status": "Ongoing",
+      "city": "Springfield",
+      "state": "IL",
+      "country": "United States",
+      "classification": "Class I",
+      "openfda": {},
+      "product_type": "Food",
+      "event_id": "98765",
+      "recalling_firm": "Acme Nut Butters, Inc.",
+      "address_1": "1 Main St",
+      "postal_code": "62701",
+      "voluntary_mandated": "Voluntary: Firm initiated",
+      "initial_firm_notification": "Letter",
+      "distribution_pattern": "Nationwide",
+      "recall_number": "F-0412-2027",
+      "product_description": "Acme Creamy Peanut Butter, 16 oz glass jar. UPC 0 41220 87654 3",
+      "product_quantity": "12,000 jars",
+      "reason_for_recall": "Product may be contaminated with Salmonella.",
+      "recall_initiation_date": "20261210",
+      "center_classification_date": "20261216",
+      "report_date": "20261217",
+      "code_info": "Lot codes: 4123A, 4124A and 4125A; Best By 06/15/2027 through 06/30/2027"
+    },
+    {
+      "status": "Completed",
+      "country": "United States",
+      "classification": "Class II",
+      "product_type": "Food",
+      "event_id": "98766",
+      "recalling_firm": "Green Valley Farms LLC",
+      "recall_number": "F-0413-2027",
+      "product_description": "Green Valley Baby Spinach, 5 oz clamshell",
+      "reason_for_recall": "Possible Listeria monocytogenes.",
+      "recall_initiation_date": "20261211",
+      "report_date": "20261217",
+      "code_info": "All lots"
+    }
+  ]
+}
