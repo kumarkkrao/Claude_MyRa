@@ -225,6 +225,8 @@ importers:
         specifier: ^22.18.0
         version: 22.20.8
 
+  packages/matching: {}
+
   packages/test-kit:
     dependencies:
       '@mera/db':
