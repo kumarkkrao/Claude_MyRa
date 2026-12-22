@@ -1,6 +1,16 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js';
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import { ActivityIndicator, View } from 'react-native';
 import 'react-native-url-polyfill/auto';
 import { setTokenProvider } from './api';
 import { ALLOW_DEV_TOKEN, SUPABASE_ANON_KEY, SUPABASE_URL } from './env';
@@ -48,9 +58,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     return () => unsub?.();
   }, []);
 
-  useEffect(() => {
-    setTokenProvider(async () => session?.access_token ?? devToken);
-  }, [session, devToken]);
+  // Set during render, not in an effect: screens fetch in their own effects, which run before
+  // this provider's, so the first request of a screen opened directly (a push tap) had no token.
+  const token = useRef<string | null>(null);
+  token.current = session?.access_token ?? devToken;
+  useMemo(() => setTokenProvider(async () => token.current), []);
 
   const signInWithDevToken = useCallback(async (token: string) => {
     await AsyncStorage.setItem(DEV_TOKEN_KEY, token.trim());
@@ -67,7 +79,18 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     () => ({ ready, session, signedIn: !!session || !!devToken, signInWithDevToken, signOut }),
     [ready, session, devToken, signInWithDevToken, signOut],
   );
-  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+  // Nothing renders until the saved sign-in is loaded, so no screen asks the API too early.
+  return (
+    <Ctx.Provider value={value}>
+      {ready ? (
+        children
+      ) : (
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+          <ActivityIndicator accessibilityLabel="Loading" />
+        </View>
+      )}
+    </Ctx.Provider>
+  );
 }
 
 export function useSession(): SessionState {

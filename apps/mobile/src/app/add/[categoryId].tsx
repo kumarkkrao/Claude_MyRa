@@ -1,35 +1,161 @@
 import { buildCategoryForm, defaultValues, t, validateValues, type FieldError } from '@mera/config-engine';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, Text } from 'react-native';
+import {
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import { Button } from '../../components/Button';
 import { DynamicForm } from '../../components/DynamicForm';
-import { s } from '../../components/theme';
+import { colors, s } from '../../components/theme';
 import { language, strings } from '../../i18n';
+import { api, ApiError } from '../../lib/api';
 import { useConfig } from '../../lib/config';
 
+interface CatalogHit {
+  id: string;
+  brand: string | null;
+  name: string;
+}
+
 /**
- * The confirm screen every entry mode ends on, built from the category's configuration.
- * Phase 1 validates on the device with the same rules the API enforces; saving arrives in Phase 2.
+ * The confirm screen every entry mode ends on: the product (catalogue search, or brand, name and
+ * barcode), then the category's own fields from configuration. Saving checks recalls at once.
  */
 export default function AddItem() {
-  const { categoryId } = useLocalSearchParams<{ categoryId: string }>();
+  const params = useLocalSearchParams<{
+    categoryId: string;
+    brand?: string;
+    name?: string;
+    upc?: string;
+    from?: string;
+  }>();
   const { bundle } = useConfig();
   const form = useMemo(
-    () => (bundle && categoryId ? buildCategoryForm(bundle, categoryId) : null),
-    [bundle, categoryId],
+    () => (bundle && params.categoryId ? buildCategoryForm(bundle, params.categoryId) : null),
+    [bundle, params.categoryId],
   );
   const [values, setValues] = useState<Record<string, unknown>>(() => (form ? defaultValues(form) : {}));
   const [errors, setErrors] = useState<FieldError[]>([]);
   const [checked, setChecked] = useState(false);
+  const [brand, setBrand] = useState(params.brand ?? '');
+  const [name, setName] = useState(params.name ?? '');
+  const [upc, setUpc] = useState(params.upc ?? '');
+  const [picked, setPicked] = useState<CatalogHit | null>(null);
+  const [hits, setHits] = useState<CatalogHit[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   if (!form) return <Text style={s.muted}>…</Text>;
   const today = new Date().toISOString().slice(0, 10);
+
+  const search = async (q: string) => {
+    if (q.trim().length < 3) return setHits([]);
+    try {
+      const r = await api<{ data: CatalogHit[] }>(
+        'GET',
+        `/v1/catalog/search?q=${encodeURIComponent(q)}&category_id=${params.categoryId}`,
+      );
+      setHits(r.data.slice(0, 5));
+    } catch {
+      setHits([]);
+    }
+  };
+
+  const save = async () => {
+    setChecked(true);
+    const v = validateValues(form, values, { language, today });
+    setErrors(v.errors);
+    if (!picked && !name.trim()) return setError(strings.product.nameRequired);
+    if (v.errors.length) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await api<{ item: { id: string }; matches: { level: string }[] }>('POST', '/v1/items', {
+        category_id: params.categoryId,
+        entry_mode: params.from === 'recall' ? 'recall_page' : picked ? 'search' : 'manual',
+        product: picked
+          ? { catalog_product_id: picked.id, identifiers: upc ? [{ type: 'UPC', value: upc }] : undefined }
+          : {
+              brand: brand.trim() || null,
+              name: name.trim(),
+              identifiers: upc.trim()
+                ? [{ type: upc.replace(/\D/g, '').length === 13 ? 'EAN' : 'UPC', value: upc.trim() }]
+                : [],
+            },
+        values,
+      });
+      const alerting = res.matches.some((m) => m.level !== 'not_affected');
+      router.replace(`/item/${res.item.id}`);
+      if (alerting) Alert.alert(strings.item.saved, strings.item.matchesNow);
+    } catch (e) {
+      if (e instanceof ApiError && e.code === 'validation_failed') {
+        const d = e.details as { errors?: FieldError[] } | undefined;
+        if (d?.errors) setErrors(d.errors);
+      }
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Stack.Screen options={{ title: t(form.category.name, language, form.category.key) }} />
       <ScrollView contentContainerStyle={s.screen} keyboardShouldPersistTaps="handled">
+        <Text style={s.h2}>{strings.product.section}</Text>
+        {picked ? (
+          <View style={s.card}>
+            <Text style={s.text}>{[picked.brand, picked.name].filter(Boolean).join(' ')}</Text>
+            <Button kind="secondary" title={strings.item.cancel} onPress={() => setPicked(null)} />
+          </View>
+        ) : (
+          <View style={{ gap: 8 }}>
+            <TextInput
+              style={s.input}
+              placeholder={strings.product.brand}
+              value={brand}
+              onChangeText={setBrand}
+              accessibilityLabel={strings.product.brand}
+            />
+            <TextInput
+              style={s.input}
+              placeholder={strings.product.name}
+              value={name}
+              accessibilityLabel={strings.product.name}
+              onChangeText={(v) => {
+                setName(v);
+                void search(`${brand} ${v}`);
+              }}
+            />
+            {hits.map((h) => (
+              <Pressable
+                key={h.id}
+                accessibilityRole="button"
+                onPress={() => (setPicked(h), setHits([]))}
+                style={{ paddingVertical: 8 }}
+              >
+                <Text style={{ color: colors.accent, fontSize: 16 }}>
+                  {strings.product.pick}: {[h.brand, h.name].filter(Boolean).join(' ')}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        )}
+        <TextInput
+          style={s.input}
+          placeholder={strings.product.barcode}
+          value={upc}
+          onChangeText={setUpc}
+          keyboardType="number-pad"
+          accessibilityLabel={strings.product.barcode}
+        />
         <DynamicForm
           form={form}
           values={values}
@@ -40,14 +166,8 @@ export default function AddItem() {
             if (checked) setErrors(validateValues(form, next, { language, today }).errors);
           }}
         />
-        <Button
-          title={strings.form.save}
-          onPress={() => {
-            setChecked(true);
-            setErrors(validateValues(form, values, { language, today }).errors);
-          }}
-        />
-        {checked && errors.length === 0 && <Text style={s.ok}>{strings.form.valid}</Text>}
+        {error && <Text style={s.error}>{error}</Text>}
+        <Button title={strings.form.save} onPress={() => void save()} disabled={busy} />
       </ScrollView>
     </KeyboardAvoidingView>
   );
