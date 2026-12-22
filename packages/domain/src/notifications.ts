@@ -342,3 +342,26 @@ export async function activePushTokens(sql: Sql, userId: string): Promise<string
     select expo_token from public.push_token where user_id = ${userId} and invalidated_at is null order by last_seen_at desc limit 10`;
   return rows.map((r) => r.expo_token);
 }
+
+/**
+ * Channel test: send a test message to one user on the chosen channels (all by default) and
+ * return the notification rows so their delivery status can be followed.
+ */
+export async function sendTestAlert(sql: Sql, actor: Actor, userId: string, channels?: Channel[]) {
+  const sentAt = new Date().toISOString();
+  return withTx(sql, actor, async (tx) => {
+    const eventId = await emitEvent(tx, {
+      type: 'test',
+      dedupeKey: `test:${userId}:${sentAt}:${actor.traceId}`,
+      householdId: null,
+      userIds: [userId],
+      channels: channels ?? ['inapp', 'push', 'email'],
+      isTest: true,
+      traceId: actor.traceId,
+      payload: { sent_at: sentAt },
+    });
+    return tx<{ id: string; channel: string; status: string; error: string | null }[]>`
+      select id, channel, status, error from public.notification where user_id = ${userId} and event_id = ${eventId}
+       order by channel`;
+  });
+}

@@ -307,7 +307,7 @@ async function enforceItemLimit(sql: Sql | TxSql, userId: string, h: WritableHou
     (usage?.n ?? 0) + 1,
   );
   if (!r.allowed)
-    throw new DomainError('forbidden', 'Your plan’s product limit is reached', {
+    throw new DomainError('limit_reached', 'Your plan’s product limit is reached', {
       reason: r.reason,
       limit: r.limit,
       upgrade: true,

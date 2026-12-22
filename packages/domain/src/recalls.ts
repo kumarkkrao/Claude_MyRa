@@ -312,3 +312,29 @@ export async function getRecall(sql: Sql, id: string) {
   const products = await recallProducts(sql, [id]);
   return { ...r, products };
 }
+
+/**
+ * "Add from a recall page": find a known recall from a pasted link (or a source reference), so the
+ * app can offer its products to add. Links are compared without protocol, "www." or a trailing slash.
+ */
+export async function findRecallByLink(sql: Sql, link: string) {
+  const key = link
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\/\//, '')
+    .replace(/^www\./, '')
+    .replace(/[#?].*$/, '')
+    .replace(/\/+$/, '');
+  if (!key) throw new DomainError('validation_failed', 'Paste a recall link');
+  const [r] = await sql<{ id: string }[]>`
+    select id from public.recall
+     where regexp_replace(regexp_replace(regexp_replace(lower(official_url), '^https?://', ''), '^www\.', ''), '[#?].*$|/+$', '', 'g') = ${key}
+        or lower(source_reference) = ${link.trim().toLowerCase()}
+     order by fetched_at desc limit 1`;
+  if (!r)
+    throw new DomainError(
+      'not_found',
+      'We do not know this recall yet. It may arrive with the next recall check.',
+    );
+  return getRecall(sql, r.id);
+}
