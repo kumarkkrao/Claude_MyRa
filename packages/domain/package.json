@@ -13,7 +13,8 @@
     "@mera/config-engine": "workspace:*",
     "@mera/db": "workspace:*",
     "cron-parser": "^5.10.7",
-    "zod": "^4.1.0"
+    "zod": "^4.1.0",
+    "@mera/matching": "workspace:*"
   },
   "devDependencies": {
     "@mera/test-kit": "workspace:*",

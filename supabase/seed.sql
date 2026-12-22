@@ -279,7 +279,15 @@ insert into public.app_setting (key, value, description, is_public) values
   ('legal.disclaimer', '{"en":"Mera is not the issuing authority. Always check the official notice."}', 'Shown on alerts.', true),
   ('admin.require_mfa', 'true', 'Require two-factor (AAL2) sessions for the admin console.', false),
   ('api.rate_limit', '{"per_minute":120,"burst":60}', 'Per-principal API rate limit.', false),
-  ('scheduler.tick_seconds', '60', 'How often the worker checks schedules.', false)
+  ('scheduler.tick_seconds', '60', 'How often the worker checks schedules.', false),
+  ('notify.default_channels', '{"recall.exact":["inapp","push","email"],"recall.likely":["inapp","push","email"],"recall.possible":["inapp","push"],"expiry.reminder":["inapp","push","email"],"test":["inapp","push","email"]}', 'Channels each event type uses until the user chooses (in-app is always on).', false),
+  ('notify.retry', '{"max_attempts":5,"base_seconds":30,"max_seconds":3600}', 'Delivery retries with exponential backoff.', false),
+  ('notify.fallback_order', '["push","email","sms"]', 'Channel to fall back to when one keeps failing.', false),
+  ('notify.email.from', '"Mera <alerts@mera.test>"', 'From address for email alerts (mera.test is a placeholder until there is a domain).', false),
+  ('notify.links', '{"app_base":"mera://"}', 'Deep-link base for push and email links.', false),
+  ('worker.poll_seconds', '2', 'How often the worker looks for new tasks and notifications to send.', false),
+  ('recall.match.max_items_per_recall', '100000', 'Safety cap on items matched by one recall in one run (larger fans out over several runs).', false),
+  ('harness.enabled', 'true', 'Allow the test tools (simulate, replay, clock override). Turn off in production.', false)
 on conflict (key) do nothing;
 
 -- Notification templates (English) -----------------------------------------------

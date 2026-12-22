@@ -47,17 +47,21 @@ export async function ensureUser(sql: Sql, ident: AuthIdentity, traceId: string)
   return withTx(sql, actor, async (tx) => {
     // No conflict target: a concurrent first request may collide on the email index before the
     // id index, and either collision means the profile is (being) created already.
-    await tx`insert into public.app_user (id, email) values (${ident.userId}, ${ident.email ?? null})
+    // example.test is a reserved test domain: those accounts are test users, whose test data
+    // (simulated recalls, clock changes) never reaches real users.
+    const isTest = /@example\.test$/i.test(ident.email ?? '');
+    await tx`insert into public.app_user (id, email, is_test) values (${ident.userId}, ${ident.email ?? null}, ${isTest})
              on conflict do nothing`;
     const [created] = await tx`select 1 from public.app_user where id = ${ident.userId}`;
     if (!created) {
       // The email belongs to a different account; keep this one without it rather than fail.
-      await tx`insert into public.app_user (id, email) values (${ident.userId}, null)
+      await tx`insert into public.app_user (id, email, is_test) values (${ident.userId}, null, ${isTest})
                on conflict (id) do nothing`;
     }
     const [hh] = await tx<{ id: string }[]>`
-      insert into public.household (name, owner_user_id, is_personal)
-      values ('My household', ${ident.userId}, true)
+      insert into public.household (name, owner_user_id, is_personal, is_test)
+      values ('My household', ${ident.userId}, true,
+              coalesce((select is_test from public.app_user where id = ${ident.userId}), false))
       on conflict (owner_user_id) where is_personal and deleted_at is null do nothing
       returning id`;
     if (hh) {

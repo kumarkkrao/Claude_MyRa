@@ -1,6 +1,6 @@
 import type { ConfigBundle, FeatureFlag, Plan, TrialSetting } from '@mera/config-engine';
 import { ConfigBundle as ConfigBundleSchema, TrialSetting as TrialSchema } from '@mera/config-engine';
-import type { Sql } from '@mera/db';
+import type { Sql, TxSql } from '@mera/db';
 
 export async function getConfigVersion(sql: Sql): Promise<number> {
   const [row] = await sql<
@@ -10,12 +10,12 @@ export async function getConfigVersion(sql: Sql): Promise<number> {
 }
 
 /** Read one app_setting value (server-side settings included). */
-export async function getSetting<T = unknown>(sql: Sql, key: string, fallback: T): Promise<T> {
+export async function getSetting<T = unknown>(sql: Sql | TxSql, key: string, fallback: T): Promise<T> {
   const [row] = await sql<{ value: T }[]>`select value from public.app_setting where key = ${key}`;
   return row ? row.value : fallback;
 }
 
-export async function loadPlans(sql: Sql): Promise<Plan[]> {
+export async function loadPlans(sql: Sql | TxSql): Promise<Plan[]> {
   const plans = await sql`
     select p.id, p.key, p.name, p.description, p.is_default, p.sort_order, p.trial_days, p.prices, p.is_active,
            coalesce(jsonb_object_agg(e.feature_key, e.value) filter (where e.feature_key is not null), '{}'::jsonb) as entitlements
@@ -24,11 +24,11 @@ export async function loadPlans(sql: Sql): Promise<Plan[]> {
   return plans as unknown as Plan[];
 }
 
-export async function loadFlags(sql: Sql): Promise<FeatureFlag[]> {
+export async function loadFlags(sql: Sql | TxSql): Promise<FeatureFlag[]> {
   return (await sql`select key, is_enabled, default_value, rules from public.feature_flag order by key`) as unknown as FeatureFlag[];
 }
 
-export async function loadTrial(sql: Sql): Promise<TrialSetting | null> {
+export async function loadTrial(sql: Sql | TxSql): Promise<TrialSetting | null> {
   const raw = await getSetting<unknown>(sql, 'trial.all_features', null);
   const parsed = TrialSchema.safeParse(raw);
   return parsed.success ? parsed.data : null;

@@ -1,0 +1,185 @@
+import type { Sql, TxSql } from '@mera/db';
+import { identifierFamily, normalizeIdentifier, normText } from '@mera/matching';
+import { z } from 'zod';
+import type { Actor } from './context.js';
+import { DomainError } from './errors.js';
+
+/** Identifier types a catalogue product can carry (table product_identifier). */
+export const PRODUCT_IDENTIFIER_TYPES = [
+  'UPC',
+  'EAN',
+  'GTIN',
+  'SKU',
+  'MODEL',
+  'MPN',
+  'NDC',
+  'VIN',
+  'ASIN',
+  'ISBN',
+  'OTHER',
+] as const;
+
+export const IdentifierInput = z.object({
+  type: z.enum(PRODUCT_IDENTIFIER_TYPES),
+  value: z.string().trim().min(1).max(100),
+});
+
+export const ProductInput = z
+  .object({
+    catalog_product_id: z.uuid().optional(),
+    brand: z.string().trim().max(200).nullish(),
+    name: z.string().trim().min(1).max(300).optional(),
+    identifiers: z.array(IdentifierInput).max(10).optional(),
+  })
+  .refine((p) => p.catalog_product_id || p.name, { message: 'Choose a catalogue product or enter its name' });
+export type ProductInput = z.infer<typeof ProductInput>;
+
+export interface CatalogProduct {
+  id: string;
+  category_id: string;
+  brand: string | null;
+  name: string;
+  data_quality: string;
+  identifiers: { type: string; value: string; normalized_value: string }[];
+}
+
+/** Types in the same identifier family as `type` (UPC, EAN and GTIN all compare as GTIN-14). */
+function familyTypes(type: string): string[] {
+  const fam = identifierFamily(type);
+  return PRODUCT_IDENTIFIER_TYPES.filter((t) => identifierFamily(t) === fam);
+}
+
+/** Find a product by an identifier (following merges). */
+export async function findProductByIdentifier(
+  sql: Sql | TxSql,
+  type: string,
+  value: string,
+): Promise<string | null> {
+  const norm = normalizeIdentifier(type, value);
+  if (!norm) return null;
+  const [r] = await sql<{ id: string }[]>`
+    select coalesce(p.merged_into_id, p.id) as id
+      from public.product_identifier pi join public.catalog_product p on p.id = pi.product_id
+     where pi.normalized_value = ${norm} and pi.type in ${sql(familyTypes(type))} and pi.is_current
+     order by p.data_quality = 'verified' desc, p.created_at limit 1`;
+  return r?.id ?? null;
+}
+
+async function addIdentifiers(
+  tx: TxSql,
+  productId: string,
+  ids: z.infer<typeof IdentifierInput>[],
+): Promise<void> {
+  for (const id of ids) {
+    const norm = normalizeIdentifier(id.type, id.value);
+    if (!norm) continue;
+    await tx`
+      insert into public.product_identifier (product_id, type, value, normalized_value)
+      select ${productId}, ${id.type}, ${id.value}, ${norm}
+       where not exists (select 1 from public.product_identifier
+                          where product_id = ${productId} and type = ${id.type} and normalized_value = ${norm})`;
+  }
+}
+
+/**
+ * The catalogue product for a new item: the one chosen, or the one with a matching identifier, or
+ * the one with the same brand and name in the category, or a new user-submitted product. A
+ * product found through any route gains the identifiers the user entered.
+ */
+export async function resolveProduct(
+  tx: TxSql,
+  actor: Actor,
+  categoryId: string,
+  input: ProductInput,
+  country: string,
+): Promise<string> {
+  const ids = input.identifiers ?? [];
+  if (input.catalog_product_id) {
+    const [p] = await tx<{ id: string }[]>`
+      select coalesce(merged_into_id, id) as id from public.catalog_product where id = ${input.catalog_product_id}`;
+    if (!p) throw new DomainError('not_found', 'Catalogue product not found');
+    await addIdentifiers(tx, p.id, ids);
+    return p.id;
+  }
+  for (const id of ids) {
+    const found = await findProductByIdentifier(tx, id.type, id.value);
+    if (found) {
+      await addIdentifiers(tx, found, ids);
+      return found;
+    }
+  }
+  // Same brand and name is the same product only when there is no barcode to tell them apart:
+  // a 16 oz and a 40 oz jar share a name but have different barcodes.
+  const brand = normText(input.brand ?? null);
+  const name = normText(input.name!);
+  const [same] = ids.length
+    ? []
+    : await tx<{ id: string }[]>`
+    select id from public.catalog_product
+     where category_id = ${categoryId} and status = 'active'
+       and normalized_name = ${name} and normalized_brand is not distinct from ${brand}
+     order by created_at limit 1`;
+  if (same) {
+    await addIdentifiers(tx, same.id, ids);
+    return same.id;
+  }
+  const [created] = await tx<{ id: string }[]>`
+    insert into public.catalog_product (category_id, brand, name, country, data_quality, source, created_by, is_test)
+    values (${categoryId}, ${input.brand ?? null}, ${input.name!}, ${country}, 'user_submitted', 'user', ${actor.id},
+            coalesce((select is_test from public.app_user where id = ${actor.id}), false))
+    returning id`;
+  await addIdentifiers(tx, created!.id, ids);
+  return created!.id;
+}
+
+export async function getProducts(sql: Sql | TxSql, ids: string[]): Promise<Map<string, CatalogProduct>> {
+  if (!ids.length) return new Map();
+  const rows = await sql<CatalogProduct[]>`
+    select p.id, p.category_id, p.brand, p.name, p.data_quality,
+           coalesce((select json_agg(json_build_object('type', i.type, 'value', i.value, 'normalized_value', i.normalized_value)
+                                     order by i.created_at)
+                       from public.product_identifier i where i.product_id = p.id and i.is_current), '[]'::json) as identifiers
+      from public.catalog_product p where p.id in ${sql(ids)}`;
+  return new Map(rows.map((r) => [r.id, r]));
+}
+
+/**
+ * Search the catalogue: an identifier finds its product directly; otherwise brand and name are
+ * compared after normalization (case, spacing and punctuation ignored) with trigram similarity,
+ * so "PEANUT butter", "peanut-butter" and "peanut buter" find the same product.
+ */
+export async function searchCatalog(
+  sql: Sql,
+  q: string,
+  opts: { categoryId?: string; limit?: number; minSimilarity?: number } = {},
+): Promise<(CatalogProduct & { score: number })[]> {
+  const limit = Math.min(opts.limit ?? 20, 50);
+  const digits = q.replace(/\D/g, '');
+  const hits: string[] = [];
+  if (digits.length >= 8) {
+    for (const type of ['GTIN', 'NDC'] as const) {
+      const id = await findProductByIdentifier(sql, type, q);
+      if (id) hits.push(id);
+    }
+  }
+  const norm = normText(q);
+  const rows = norm
+    ? await sql<{ id: string; score: number }[]>`
+        select id, greatest(similarity(coalesce(normalized_brand, '') || ' ' || normalized_name, ${norm}),
+                            word_similarity(${norm}, coalesce(normalized_brand, '') || ' ' || normalized_name)) as score
+          from public.catalog_product
+         where status = 'active'
+           and (${opts.categoryId ?? null}::uuid is null or category_id = ${opts.categoryId ?? null})
+           and ((coalesce(normalized_brand, '') || ' ' || normalized_name) % ${norm}
+                or ${norm} <% (coalesce(normalized_brand, '') || ' ' || normalized_name))
+         order by score desc limit ${limit}`
+    : [];
+  const min = opts.minSimilarity ?? 0.3;
+  const scored = new Map<string, number>(hits.map((id) => [id, 1]));
+  for (const r of rows) if (r.score >= min && !scored.has(r.id)) scored.set(r.id, Number(r.score));
+  const products = await getProducts(sql, [...scored.keys()]);
+  return [...scored.entries()]
+    .map(([id, score]) => ({ ...products.get(id)!, score }))
+    .filter((p) => p.id)
+    .slice(0, limit);
+}
