@@ -1121,6 +1121,18 @@
             "required": false,
             "name": "category_id",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "search",
+                "confirm"
+              ]
+            },
+            "required": false,
+            "name": "purpose",
+            "in": "query"
           }
         ],
         "responses": {

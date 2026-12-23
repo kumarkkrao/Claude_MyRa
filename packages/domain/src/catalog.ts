@@ -3,12 +3,13 @@ import {
   identifierFamily,
   normalizeIdentifier,
   normText,
+  tidyProductText,
   parseScannedCode,
   type ScannedCode,
 } from '@mera/matching';
 import { z } from 'zod';
 import type { Actor } from './context.js';
-import { findDuplicatesFor, qualityBonus } from './catalog-dedupe.js';
+import { closeSettledPairs, findDuplicatesFor, qualityBonus } from './catalog-dedupe.js';
 import { DomainError } from './errors.js';
 
 /** Identifier types a catalogue product can carry (table product_identifier). */
@@ -88,6 +89,7 @@ async function addIdentifiers(
        where not exists (select 1 from public.product_identifier
                           where product_id = ${productId} and type = ${id.type} and normalized_value = ${norm})`;
   }
+  if (ids.length) await closeSettledPairs(tx, productId);
 }
 
 /**
@@ -103,6 +105,8 @@ export async function resolveProduct(
   country: string,
 ): Promise<string> {
   const ids = input.identifiers ?? [];
+  // One way of writing names in the catalogue (see tidyProductText).
+  input = { ...input, brand: tidyProductText(input.brand), name: tidyProductText(input.name) ?? input.name };
   if (input.catalog_product_id) {
     const [p] = await tx<{ id: string }[]>`
       select coalesce(merged_into_id, id) as id from public.catalog_product where id = ${input.catalog_product_id}`;

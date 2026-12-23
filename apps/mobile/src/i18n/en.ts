@@ -90,6 +90,10 @@ export const en = {
     name: 'Product name',
     barcode: 'Barcode (UPC / EAN), optional',
     nameRequired: 'Enter the product name',
+    sameAs:
+      'MERA already has "{name}". Is yours the same product? Using it means you get the same recall alerts as everyone else who has it.',
+    useThis: 'Yes, use this product',
+    different: 'No, mine is different',
     barcodeLabel: 'Barcode',
     barcodeGuide:
       'The striped code with 12 or 13 digits under it, usually on the back or bottom of the package, for example 0 12000 16115 5. Scan it with the camera instead of typing. Medicines may also have a small square code; scanning that fills in the lot and expiry too.',

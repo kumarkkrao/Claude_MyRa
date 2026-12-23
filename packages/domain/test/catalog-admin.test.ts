@@ -110,6 +110,33 @@ describe('catalogue clean-up', () => {
     expect(await openPairWith(a.catalog_product_id)).toBeUndefined();
   });
 
+  it('writes names one way, whatever the typing', async () => {
+    const r = await add('ZESTWELL', 'LEMON BARS 12OZ');
+    expect(await adminCatalogProduct(db.sql, r.catalog_product_id)).toMatchObject({
+      brand: 'Zestwell',
+      name: 'Lemon Bars 12 oz',
+    });
+    // Typed differently later, it is the same product (no duplicate made).
+    const again = await add('Zestwell', 'lemon bars 12 oz');
+    expect(again.catalog_product_id).toBe(r.catalog_product_id);
+  });
+
+  it('a pair closes itself once the two products get different barcodes', async () => {
+    const a = await add('Northvale', 'Fruit Drops Lemon');
+    const b = await add('Northvale', 'Fruit Drops Lime');
+    expect(await openPairWith(b.catalog_product_id)).toBeDefined();
+    const withBarcode = (productId: string, upc: string) =>
+      createItem(db.sql, user, {
+        category_id: cat['food.packaged'],
+        product: { catalog_product_id: productId, identifiers: [{ type: 'UPC', value: upc }] },
+        values: {},
+      });
+    await withBarcode(a.catalog_product_id, '036000291469');
+    expect(await openPairWith(b.catalog_product_id)).toBeDefined(); // one barcode only: still open
+    await withBarcode(b.catalog_product_id, '036000291476');
+    expect(await openPairWith(b.catalog_product_id)).toBeUndefined();
+  });
+
   it('ranks verified products first in search', async () => {
     const plain = await add('Tidewell', 'Organic Almond Milk');
     const verified = await add('Tidewell', 'Organic Almond Milk Unsweetened');

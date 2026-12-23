@@ -95,3 +95,23 @@ export async function qualityBonus(sql: Sql | TxSql): Promise<Record<string, num
     llm_extracted: -0.05,
   });
 }
+
+/**
+ * Close open pairs that a new identifier has settled: if the two products now carry different codes
+ * of the same kind (two barcodes, two model numbers) and share none, they are different products.
+ */
+export async function closeSettledPairs(sql: Sql | TxSql, productId: string): Promise<number> {
+  const res = await sql`
+    with ids as (
+      select product_id, ${sql.unsafe(FAMILY_SQL)} as fam, normalized_value
+        from public.product_identifier where is_current
+    )
+    update public.duplicate_candidate d
+       set status = 'not_duplicate', reviewed_at = now()
+     where d.status = 'open' and ${productId} in (d.product_a, d.product_b)
+       and exists (select 1 from ids a join ids b on a.fam = b.fam and a.normalized_value <> b.normalized_value
+                    where a.product_id = d.product_a and b.product_id = d.product_b)
+       and not exists (select 1 from ids a join ids b on a.fam = b.fam and a.normalized_value = b.normalized_value
+                        where a.product_id = d.product_a and b.product_id = d.product_b)`;
+  return res.count;
+}

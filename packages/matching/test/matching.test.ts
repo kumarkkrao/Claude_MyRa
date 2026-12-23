@@ -3,6 +3,7 @@ import {
   DEFAULT_SETTINGS,
   parseScannedCode,
   isVin,
+  tidyProductText,
   type MatchItem,
   type MatchRecallProduct,
   gs1CheckDigit,
@@ -269,6 +270,16 @@ describe('scanned codes (GS1)', () => {
       expiry: '2027-02-28',
       lot: 'LOT 42',
     });
+  });
+
+  it('writes product names one way', () => {
+    expect(tidyProductText('  CRUNCHWELL  ')).toBe('Crunchwell');
+    expect(tidyProductText('HONEY-OAT GRANOLA 16OZ')).toBe('Honey-Oat Granola 16 oz');
+    expect(tidyProductText('sparkling water with lime 12 fl oz')).toBe('Sparkling Water with Lime 12 fl oz');
+    expect(tidyProductText('iPhone 15 Case')).toBe('iPhone 15 Case');
+    expect(tidyProductText('McCormick Black Pepper 3oz.')).toBe('McCormick Black Pepper 3 oz');
+    expect(tidyProductText('3M')).toBe('3M');
+    expect(tidyProductText('   ')).toBeNull();
   });
 
   it('expands a UPC-E barcode to its UPC-A', () => {

@@ -6,6 +6,7 @@ import {
   getItem,
   getRecallForUser,
   lookupCodeForUser,
+  dedupeSettings,
   getSetting,
   itemAction,
   listInbox,
@@ -176,13 +177,23 @@ export function itemRoutes(deps: AppDeps) {
       path: '/v1/catalog/search',
       tags: ['Catalogue'],
       summary: 'Find catalogue products by barcode, or by brand and name (case, spacing and typos ignored)',
-      request: { query: z.object({ q: z.string().min(1).max(200), category_id: z.uuid().optional() }) },
+      request: {
+        query: z.object({
+          q: z.string().min(1).max(200),
+          category_id: z.uuid().optional(),
+          /** confirm: only products alike enough to be the same one (the catalog.dedupe threshold). */
+          purpose: z.enum(['search', 'confirm']).optional(),
+        }),
+      },
       responses: { 200: json(AnyObject, 'Products'), ...errorResponses },
     }),
     async (c) => {
       await userActor(c, deps);
       const q = c.req.valid('query');
-      const min = await getSetting<number>(deps.sql, 'search.min_similarity', 0.3);
+      const min =
+        q.purpose === 'confirm'
+          ? (await dedupeSettings(deps.sql)).min_similarity
+          : await getSetting<number>(deps.sql, 'search.min_similarity', 0.3);
       return c.json(
         { data: await searchCatalog(deps.sql, q.q, { categoryId: q.category_id, minSimilarity: min }) },
         200,

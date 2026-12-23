@@ -30,6 +30,7 @@ interface CatalogHit {
   id: string;
   brand: string | null;
   name: string;
+  score?: number;
 }
 
 /**
@@ -103,6 +104,8 @@ export default function AddItem() {
   const [hits, setHits] = useState<CatalogHit[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [similar, setSimilar] = useState<CatalogHit | null>(null);
+  const [newConfirmed, setNewConfirmed] = useState(false);
 
   if (!form) return <Text style={s.muted}>…</Text>;
   // What MERA can match on, from the fields' matching types in configuration.
@@ -165,6 +168,19 @@ export default function AddItem() {
         return f ? t(f.attribute.label, language, f.key) : e.field;
       });
       return setError(`${strings.form.fixFields}: ${[...new Set(labels)].join(', ')}`);
+    }
+    // Before a new product without a barcode joins the catalogue, offer the one MERA may already have.
+    if (!picked && !upc.trim() && !newConfirmed) {
+      try {
+        const q = [brand, name].filter((x) => x.trim()).join(' ');
+        const r = await api<{ data: CatalogHit[] }>(
+          'GET',
+          `/v1/catalog/search?q=${encodeURIComponent(q)}&category_id=${params.categoryId}&purpose=confirm`,
+        );
+        if (r.data[0]) return setSimilar(r.data[0]);
+      } catch {
+        // Search is a help, not a gate: save anyway.
+      }
     }
     setBusy(true);
     setError(null);
@@ -285,7 +301,32 @@ export default function AddItem() {
           }}
         />
         {error && <Text style={s.error}>{error}</Text>}
-        <Button title={strings.form.save} onPress={() => void save()} disabled={busy} />
+        {similar && (
+          <View style={s.note}>
+            <Text style={s.text}>
+              {strings.product.sameAs.replace(
+                '{name}',
+                [similar.brand, similar.name].filter(Boolean).join(' '),
+              )}
+            </Text>
+            <Button
+              title={strings.product.useThis}
+              onPress={() => {
+                setPicked(similar);
+                setSimilar(null);
+              }}
+            />
+            <Button
+              kind="secondary"
+              title={strings.product.different}
+              onPress={() => {
+                setNewConfirmed(true);
+                setSimilar(null);
+              }}
+            />
+          </View>
+        )}
+        {!similar && <Button title={strings.form.save} onPress={() => void save()} disabled={busy} />}
       </ScrollView>
     </KeyboardAvoidingView>
   );

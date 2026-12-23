@@ -1,6 +1,6 @@
 import type { Sql, TxSql } from '@mera/db';
 import { can } from '@mera/config-engine';
-import type { ScannedCode } from '@mera/matching';
+import { tidyProductText, type ScannedCode } from '@mera/matching';
 import { type CodeLookup, lookupCode } from './catalog.js';
 import { getSetting, loadFlags, loadPlans, loadTrial } from './config.js';
 import { memberHouseholds } from './items.js';
@@ -105,8 +105,8 @@ export function readOpenFoodFacts(body: unknown, provider: LookupProvider): Foun
     .map((x) => x.trim())
     .filter(Boolean);
   return {
-    brand: brands.length ? brands[brands.length - 1]! : null,
-    name,
+    brand: tidyProductText(brands.length ? brands[brands.length - 1]! : null),
+    name: tidyProductText(name) ?? name,
     category_key: provider.category_key,
     size: clean(p.quantity),
     image_url: clean(p.image_front_url) ?? clean(p.image_url),

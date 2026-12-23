@@ -1,8 +1,8 @@
 import type { Sql, TxSql } from '@mera/db';
-import { isValidGtin, normalizeIdentifier, normText } from '@mera/matching';
+import { isValidGtin, normalizeIdentifier, normText, tidyProductText } from '@mera/matching';
 import { z } from 'zod';
 import { findProductByIdentifier } from './catalog.js';
-import { dedupeSettings, findDuplicatesFor } from './catalog-dedupe.js';
+import { closeSettledPairs, dedupeSettings, findDuplicatesFor } from './catalog-dedupe.js';
 import { getSetting } from './config.js';
 import { type Actor, withTx } from './context.js';
 import { DomainError } from './errors.js';
@@ -321,7 +321,7 @@ export async function importCatalogCsv(sql: Sql, actor: Actor, raw: unknown) {
         return v === '' ? null : v;
       };
       const categoryId = cats.get(get('category') ?? '');
-      const name = get('name');
+      const name = tidyProductText(get('name'));
       if (!categoryId) {
         results.push({ line, outcome: 'error', message: `Unknown category "${get('category') ?? ''}"` });
         continue;
@@ -345,7 +345,7 @@ export async function importCatalogCsv(sql: Sql, actor: Actor, raw: unknown) {
         results.push({ line, outcome: 'error', message: `Not a valid ${bad.join(', ')}` });
         continue;
       }
-      const brand = get('brand');
+      const brand = tidyProductText(get('brand'));
       const label = [brand, name].filter(Boolean).join(' ');
       let productId: string | null = null;
       for (const id of ids) {
@@ -377,6 +377,7 @@ export async function importCatalogCsv(sql: Sql, actor: Actor, raw: unknown) {
            where not exists (select 1 from public.product_identifier
                               where type = ${id.type} and normalized_value = ${id.norm} and issuer = '' and is_current)`;
       if (outcome === 'created') await findDuplicatesFor(tx, productId);
+      else if (ids.length) await closeSettledPairs(tx, productId);
       results.push({ line, outcome, product_id: productId, label });
     }
     if (input.dry_run) throw new DryRun();

@@ -86,3 +86,35 @@ export function containment(a: string | null | undefined, b: string | null | und
 export function nameSimilarity(a: string | null | undefined, b: string | null | undefined): number {
   return Math.max(similarity(a, b), containment(a, b));
 }
+
+const UNITS = 'fl oz|oz|ml|l|g|kg|mg|lb|lbs|ct|qt|pt|gal|pk|pack|count';
+const SMALL_WORDS = new Set(['a', 'an', 'and', 'or', 'of', 'with', 'in', 'for', 'the', 'to', 'by']);
+
+/**
+ * The one way product brands and names are written in MERA: spaces tidied, sizes as "16 oz",
+ * and text typed in ALL CAPS or all lower case put in Title Case ("CRUNCHWELL" → "Crunchwell").
+ * Mixed case is kept as typed ("iPhone", "McCormick"). Matching ignores case anyway; this keeps the
+ * catalogue readable and consistent.
+ */
+export function tidyProductText(t: string | null | undefined): string | null {
+  let s = (t ?? '').replace(/\s+/g, ' ').trim();
+  if (!s) return null;
+  const letters = s.replace(/[^A-Za-z]/g, '');
+  if (letters.length >= 4 && (letters === letters.toUpperCase() || letters === letters.toLowerCase())) {
+    s = s
+      .toLowerCase()
+      .split(' ')
+      .map((w, i) =>
+        i > 0 && SMALL_WORDS.has(w)
+          ? w
+          : w.replace(/(^|[-/(&+])([a-z])/g, (_m, p: string, c: string) => p + c.toUpperCase()),
+      )
+      .join(' ');
+  }
+  // "16oz", "16 OZ", "16 Oz." → "16 oz"; "2x" pack counts are left alone.
+  s = s.replace(
+    new RegExp(`(\\d)\\s*(${UNITS})\\.?(?=$|[\\s,;)/])`, 'gi'),
+    (_m, d: string, u: string) => `${d} ${u.toLowerCase()}`,
+  );
+  return s;
+}
