@@ -201,6 +201,23 @@ from (values
 join public.attribute_definition a on a.key = r.attr_key
 where not exists (select 1 from public.validation_rule v where v.target_id = a.id and v.rule_type = r.rule_type);
 
+-- Field guides (the (i) next to a field). Set only where none is set, so console edits stay.
+update public.attribute_definition a set find_guide = g.guide::jsonb
+from (values
+  ('lot_number', '{"en":"Printed or stamped on the package, usually next to the expiry or best-before date: on the lid, the bottom of a can or jar, the crimp of a bag, or the end flap of a box. It may say LOT, L, Batch or B, followed by letters and numbers, for example LOT 2A41B, L24123 or B: 0412 3. On medicine boxes it is beside EXP. Recalls usually list affected lots, so this is what tells Mera whether yours is one of them."}'),
+  ('expiry_date', '{"en":"Near the lot number, after EXP, Use by or Best if used by. Written in many ways: 01/2027, JAN 27, 2027-01-31 or 310127. If only a month is given, use the last day of that month."}'),
+  ('best_before_date', '{"en":"Printed after Best before, Best by or BB, usually near the lot number. Enter it as year-month-day; if only a month is given, use the last day of that month."}'),
+  ('serial_number', '{"en":"On a sticker or plate on the back, base or inside the battery cover, after S/N, SN or Serial. Usually 8 to 20 letters and numbers. Also on the box and the receipt."}'),
+  ('model_number', '{"en":"On the rating label on the back, base or inside the door: after Model, Model No., MOD or M/N, for example KDTM404KPS or HB-1234. It is not the serial number, which is unique to your unit."}'),
+  ('manufacture_date', '{"en":"On the product''s label or a moulded date wheel, after MFD, Mfg., Manufactured or DOM. Car seats: on the label on the side or base. Tyres: the last 4 digits of the DOT code (2319 means week 23 of 2019)."}'),
+  ('vin', '{"en":"17 letters and numbers (never I, O or Q). Look through the windscreen at the driver''s-side corner of the dashboard, or on the sticker on the driver''s door frame. Also on your registration, title and insurance card. The door-frame sticker usually has a barcode you can scan."}'),
+  ('ndc', '{"en":"The National Drug Code on medicine boxes and bottles, near the top of the front or the barcode: 10 digits in three groups, for example NDC 0573-0175-11. Scanning the barcode fills it in for you."}'),
+  ('model_year', '{"en":"The year the vehicle model was made for: on your registration or title. It is the 10th character of the VIN (for example Y = 2000, 3 = 2003, A = 2010)."}'),
+  ('vehicle_make', '{"en":"The manufacturer, for example Ford, Toyota or Honda: on the registration and the badge on the vehicle."}'),
+  ('vehicle_model', '{"en":"For example Accord, F-150 or Corolla: on the badge on the back of the vehicle and on the registration."}')
+) as g(key, guide)
+where a.key = g.key and a.find_guide is null;
+
 -- Plans and entitlements --------------------------------------------------------------
 -- Prices are placeholders: edit them in the admin console (Plans).
 insert into public.plan (key, name, description, is_default, sort_order, trial_days, prices) values

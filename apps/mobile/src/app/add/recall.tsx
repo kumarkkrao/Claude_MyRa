@@ -1,12 +1,11 @@
-import { t } from '@mera/config-engine';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { CategoryList } from '../../components/CategoryList';
 import { Button } from '../../components/Button';
 import { colors, s } from '../../components/theme';
-import { language, strings } from '../../i18n';
+import { strings } from '../../i18n';
 import { api, ApiError } from '../../lib/api';
-import { useConfig } from '../../lib/config';
 
 interface RecallProduct {
   brand: string | null;
@@ -20,17 +19,11 @@ interface RecallProduct {
  * page, once the product is in My items.
  */
 export default function AddFromRecall() {
-  const { bundle } = useConfig();
   const [query, setQuery] = useState('');
   const [products, setProducts] = useState<RecallProduct[] | null>(null);
   const [unknown, setUnknown] = useState(false);
   const [product, setProduct] = useState<RecallProduct | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const active = (bundle?.categories ?? []).filter((c) => c.is_active);
-  // Each main category followed by its own sub-categories, as on the "Add an item" screen.
-  const cats = active
-    .filter((c) => !c.parent_id)
-    .flatMap((root) => [root, ...active.filter((c) => c.parent_id === root.id)]);
 
   const go = (categoryId: string) => {
     const p = product;
@@ -110,16 +103,7 @@ export default function AddFromRecall() {
             <Text style={s.text}>{[product.brand, product.product_name].filter(Boolean).join(' ')}</Text>
           )}
           <Text style={s.h2}>{strings.recallLink.category}</Text>
-          {cats.map((c) => (
-            <Pressable
-              key={c.id}
-              accessibilityRole="button"
-              onPress={() => go(c.id)}
-              style={{ paddingVertical: 8, paddingLeft: c.parent_id ? 12 : 0 }}
-            >
-              <Text style={{ color: colors.accent, fontSize: 16 }}>{t(c.name, language, c.key)}</Text>
-            </Pressable>
-          ))}
+          <CategoryList card={false} onPick={go} />
         </View>
       )}
     </ScrollView>

@@ -7,6 +7,7 @@ import { Button } from '../../components/Button';
 import { s } from '../../components/theme';
 import { language, strings } from '../../i18n';
 import { api } from '../../lib/api';
+import { categoryPath } from '../../lib/categories';
 import { useConfig } from '../../lib/config';
 import { productLabel, useLoad, type ItemDetail, type Match } from '../../lib/items';
 
@@ -124,6 +125,7 @@ export default function ItemScreen() {
     >
       <Stack.Screen options={{ title: productLabel(item.product) }} />
       <Text style={s.h1}>{productLabel(item.product)}</Text>
+      <Text style={s.muted}>{categoryPath(bundle, item.category_id)}</Text>
       {item.product.identifiers.length > 0 && (
         <Text style={s.muted}>{item.product.identifiers.map((i) => `${i.type} ${i.value}`).join(' · ')}</Text>
       )}

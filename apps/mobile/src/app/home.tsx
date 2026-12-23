@@ -5,6 +5,8 @@ import { Bell, LevelBadge } from '../components/Bell';
 import { Button } from '../components/Button';
 import { colors, s } from '../components/theme';
 import { strings } from '../i18n';
+import { categoryPath } from '../lib/categories';
+import { useConfig } from '../lib/config';
 import { productLabel, useLoad, type Item } from '../lib/items';
 import { enablePush, onNotificationTap } from '../lib/push';
 import { useSession } from '../lib/session';
@@ -13,6 +15,7 @@ import { useMe } from '../lib/useMe';
 export default function Home() {
   const { me, ent, error: meError } = useMe();
   const { signOut } = useSession();
+  const { bundle } = useConfig();
   const [showDone, setShowDone] = useState(false);
   const { data, error, loading, reload } = useLoad<{ data: Item[] }>(
     showDone ? '/v1/items' : '/v1/items?status=active',
@@ -85,6 +88,7 @@ export default function Home() {
             style={[s.card, item.status !== 'active' && { opacity: 0.6 }]}
           >
             <Text style={s.text}>{productLabel(item.product)}</Text>
+            <Text style={s.muted}>{categoryPath(bundle, item.category_id)}</Text>
             {item.top_match && <LevelBadge level={item.top_match.level} />}
             {item.top_match && (
               <Text style={s.muted} numberOfLines={2}>

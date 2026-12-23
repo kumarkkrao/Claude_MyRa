@@ -65,6 +65,8 @@ export const AttributeDefinition = z.object({
   key: z.string(),
   label: I18n,
   help_text: I18n.nullable(),
+  /** Where to find the value on the product and what it looks like (behind an info icon). */
+  find_guide: I18n.nullable().optional(),
   data_type: DataType,
   units: z.array(z.string()).nullable(),
   picklist_id: z.string().nullable(),

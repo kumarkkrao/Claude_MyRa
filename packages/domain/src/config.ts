@@ -70,7 +70,7 @@ export async function loadConfigBundle(sql: Sql, country: string, language: stri
             from public.category
            where countries is null or ${country} = any(countries)
            order by sort_order, key`,
-    sql`select id, key, label, help_text, data_type, units, picklist_id, reference_entity, is_matching_key,
+    sql`select id, key, label, help_text, find_guide, data_type, units, picklist_id, reference_entity, is_matching_key,
                  matching_identifier_type, storage_column, is_system, is_active
             from public.attribute_definition order by key`,
     sql`select category_id, attribute_id, section, display_order, is_required, default_value, visibility_rule,

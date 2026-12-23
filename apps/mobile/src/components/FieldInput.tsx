@@ -1,6 +1,7 @@
 import { t, type FormField } from '@mera/config-engine';
 import { Pressable, Switch, Text, TextInput, View } from 'react-native';
 import { language, strings } from '../i18n';
+import { InfoLabel } from './InfoLabel';
 import { colors, s } from './theme';
 
 interface Props {
@@ -150,10 +151,7 @@ export function FieldInput({ field, value, error, onChange }: Props) {
 
   return (
     <View style={{ gap: 6 }}>
-      <Text style={s.text}>
-        {label}
-        {field.required ? <Text style={s.error}> *</Text> : null}
-      </Text>
+      <InfoLabel label={label} required={field.required} guide={t(a.find_guide ?? null, language) || null} />
       {help ? <Text style={s.muted}>{help}</Text> : null}
       {control}
       {error ? (

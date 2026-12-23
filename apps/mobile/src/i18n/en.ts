@@ -87,6 +87,9 @@ export const en = {
     name: 'Product name',
     barcode: 'Barcode (UPC / EAN), optional',
     nameRequired: 'Enter the product name',
+    barcodeLabel: 'Barcode',
+    barcodeGuide:
+      'The striped code with 12 or 13 digits under it, usually on the back or bottom of the package, for example 0 12000 16115 5. Scan it with the camera instead of typing. Medicines may also have a small square code; scanning that fills in the lot and expiry too.',
     fromCatalogue: "From Mera's product list: the same for everyone who has this product.",
     change: 'Not this product',
     yours: 'Your details',
@@ -160,6 +163,7 @@ export const en = {
     required: 'Required',
     save: 'Save',
     fixFields: 'Please fill in or correct',
+    whereToFind: 'Where to find it',
     valid: 'All details look good.',
     photoSoon: 'Photos arrive with the scanning features.',
     yes: 'Yes',

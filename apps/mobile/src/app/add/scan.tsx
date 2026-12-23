@@ -1,11 +1,11 @@
-import { t } from '@mera/config-engine';
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from 'expo-camera';
 import { router, Stack } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { ScrollView, Text, TextInput, View } from 'react-native';
+import { CategoryList } from '../../components/CategoryList';
 import { Button } from '../../components/Button';
-import { colors, s } from '../../components/theme';
-import { language, strings } from '../../i18n';
+import { s } from '../../components/theme';
+import { strings } from '../../i18n';
 import { api } from '../../lib/api';
 import { useConfig } from '../../lib/config';
 
@@ -62,6 +62,10 @@ export default function Scan() {
       // An outside database knew it: open its category's form with the details filled in.
       const suggested = r.suggestion && cats.find((c) => c.key === r.suggestion!.category_key);
       if (suggested) return confirm(r, suggested.id);
+      // A VIN is a car and a drug code a medicine, even when no database knows the product.
+      const byCode = r.scan.vin ? 'vehicles.cars' : r.scan.ndc ? 'medicine.otc' : null;
+      const byCodeId = byCode && cats.find((c) => c.key === byCode);
+      if (byCodeId) return confirm(r, byCodeId.id);
       setResult(r);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -105,9 +109,6 @@ export default function Scan() {
     lastRead.current = { data: e.data, at: now };
     if (prev && prev.data === e.data && now - prev.at < 2000) void look(e.data, e.type);
   };
-  const ordered = cats
-    .filter((c) => !c.parent_id)
-    .flatMap((r) => [r, ...cats.filter((c) => c.parent_id === r.id)]);
 
   return (
     <ScrollView contentContainerStyle={s.screen} keyboardShouldPersistTaps="handled">
@@ -160,16 +161,7 @@ export default function Scan() {
           </Text>
           <Text style={s.muted}>{strings.scan.unknown}</Text>
           {result.external === 'not_entitled' && <Text style={s.muted}>{strings.scan.premiumLookup}</Text>}
-          {ordered.map((c) => (
-            <Pressable
-              key={c.id}
-              accessibilityRole="button"
-              onPress={() => confirm(result, c.id)}
-              style={{ paddingVertical: 8, paddingLeft: c.parent_id ? 12 : 0 }}
-            >
-              <Text style={{ color: colors.accent, fontSize: 16 }}>{t(c.name, language, c.key)}</Text>
-            </Pressable>
-          ))}
+          <CategoryList card={false} onPick={(id) => confirm(result, id)} />
           <Button
             kind="secondary"
             title={strings.scan.again}

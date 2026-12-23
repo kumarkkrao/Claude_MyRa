@@ -11,6 +11,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { InfoLabel } from '../../components/InfoLabel';
 import { Button } from '../../components/Button';
 import { DynamicForm } from '../../components/DynamicForm';
 import { colors, s } from '../../components/theme';
@@ -237,6 +238,7 @@ export default function AddItem() {
             ))}
           </View>
         )}
+        <InfoLabel label={strings.product.barcodeLabel} guide={strings.product.barcodeGuide} />
         <TextInput
           style={s.input}
           placeholder={strings.product.barcode}
