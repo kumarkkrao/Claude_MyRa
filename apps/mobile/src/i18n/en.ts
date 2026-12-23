@@ -87,6 +87,11 @@ export const en = {
     name: 'Product name',
     barcode: 'Barcode (UPC / EAN), optional',
     nameRequired: 'Enter the product name',
+    fromCatalogue: "From Mera's product list: the same for everyone who has this product.",
+    change: 'Not this product',
+    yours: 'Your details',
+    yoursHelp:
+      'Only your household sees these: your lot number, dates, quantity, store, price and where you keep it.',
     search: 'Search the catalogue',
     pick: 'Use this product',
   },

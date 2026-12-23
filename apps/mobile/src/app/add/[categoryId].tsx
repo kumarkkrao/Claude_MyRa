@@ -177,7 +177,8 @@ export default function AddItem() {
         {picked ? (
           <View style={s.card}>
             <Text style={s.text}>{[picked.brand, picked.name].filter(Boolean).join(' ')}</Text>
-            <Button kind="secondary" title={strings.item.cancel} onPress={() => setPicked(null)} />
+            <Text style={s.muted}>{strings.product.fromCatalogue}</Text>
+            <Button kind="secondary" title={strings.product.change} onPress={() => setPicked(null)} />
           </View>
         ) : (
           <View style={{ gap: 8 }}>
@@ -227,6 +228,8 @@ export default function AddItem() {
           </View>
         )}
         {windowNote && <Text style={s.muted}>{windowNote}</Text>}
+        <Text style={s.h2}>{strings.product.yours}</Text>
+        <Text style={s.muted}>{strings.product.yoursHelp}</Text>
         <DynamicForm
           form={form}
           values={values}

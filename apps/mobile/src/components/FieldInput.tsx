@@ -116,6 +116,23 @@ export function FieldInput({ field, value, error, onChange }: Props) {
     case 'file':
       control = <Text style={s.muted}>{strings.form.photoSoon}</Text>;
       break;
+    case 'date':
+      // Digits only, with the dashes added as you type: 20270115 → 2027-01-15.
+      control = (
+        <TextInput
+          accessibilityLabel={label}
+          style={s.input}
+          keyboardType="number-pad"
+          maxLength={10}
+          placeholder={strings.form.datePlaceholder}
+          value={typeof value === 'string' ? value : ''}
+          onChangeText={(txt) => {
+            const v = typeDate(typeof value === 'string' ? value : '', txt);
+            onChange(v === '' ? null : v);
+          }}
+        />
+      );
+      break;
     default:
       control = (
         <TextInput
@@ -124,7 +141,7 @@ export function FieldInput({ field, value, error, onChange }: Props) {
           multiline={a.data_type === 'long_text'}
           autoCapitalize={a.data_type === 'url' ? 'none' : 'sentences'}
           keyboardType={a.data_type === 'url' ? 'url' : 'default'}
-          placeholder={a.data_type === 'date' ? strings.form.datePlaceholder : undefined}
+          placeholder={undefined}
           value={typeof value === 'string' ? value : ''}
           onChangeText={(txt) => onChange(txt === '' ? null : txt)}
         />
@@ -146,4 +163,13 @@ export function FieldInput({ field, value, error, onChange }: Props) {
       ) : null}
     </View>
   );
+}
+
+/** Format a date as it is typed (YYYY-MM-DD). Deleting a dash deletes the digit before it. */
+export function typeDate(prev: string, typed: string): string {
+  let digits = typed.replace(/\D/g, '').slice(0, 8);
+  if (typed.length < prev.length && digits === prev.replace(/\D/g, '')) digits = digits.slice(0, -1);
+  if (digits.length <= 4) return digits;
+  if (digits.length <= 6) return `${digits.slice(0, 4)}-${digits.slice(4)}`;
+  return `${digits.slice(0, 4)}-${digits.slice(4, 6)}-${digits.slice(6)}`;
 }
