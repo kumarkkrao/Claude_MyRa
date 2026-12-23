@@ -81,6 +81,7 @@ export const CONFIG_ENTITIES = {
       typical_shelf_life_days: z.number().int().positive().nullable().optional(),
       opened_shelf_life_days: z.number().int().positive().nullable().optional(),
       countries: z.array(z.string()).nullable().optional(),
+      uses_barcode: z.boolean().nullable().optional(),
       is_active: z.boolean().default(true),
     }),
   },

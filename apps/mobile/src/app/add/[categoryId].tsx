@@ -1,4 +1,11 @@
-import { buildCategoryForm, defaultValues, t, validateValues, type FieldError } from '@mera/config-engine';
+import {
+  buildCategoryForm,
+  defaultValues,
+  t,
+  usesBarcode,
+  validateValues,
+  type FieldError,
+} from '@mera/config-engine';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import {
@@ -105,6 +112,7 @@ export default function AddItem() {
   };
   const typeOf = (f: { attribute: { matching_identifier_type?: string | null } }) =>
     f.attribute.matching_identifier_type ?? '';
+  const barcode = bundle ? usesBarcode(bundle, form.category.id) : true;
   const idFields = form.fields.filter((f) => ID_TYPES.includes(typeOf(f)));
   const batchFields = form.fields.filter((f) => BATCH_TYPES.includes(typeOf(f)));
   const hasId = upc.trim() !== '' || idFields.some(filled);
@@ -119,8 +127,14 @@ export default function AddItem() {
             ? strings.precision.oneYear
             : strings.precision.years.replace('{n}', String(Math.round(windowDays / 365))),
         );
+  // Without a barcode box (cars), name the category's own identifying fields instead.
+  const idLabels = idFields
+    .map((f) => t(f.attribute.label, language, f.key))
+    .join(` ${strings.precision.or} `);
   const precisionNote = !hasId
-    ? strings.precision.noIdentifier
+    ? barcode || !idLabels
+      ? strings.precision.noIdentifier
+      : strings.precision.noIdentifierFields.replace('{fields}', idLabels)
     : batchFields.length > 0 && !hasBatch
       ? strings.precision.noBatch
       : null;
@@ -238,16 +252,20 @@ export default function AddItem() {
             ))}
           </View>
         )}
-        <InfoLabel label={strings.product.barcodeLabel} guide={strings.product.barcodeGuide} />
-        <TextInput
-          style={s.input}
-          placeholder={strings.product.barcode}
-          value={upc}
-          onChangeText={setUpc}
-          keyboardType="number-pad"
-          accessibilityLabel={strings.product.barcode}
-        />
-        {params.from === 'scan' && upc !== '' && <Text style={s.muted}>{strings.scan.checkNumber}</Text>}
+        {barcode && (
+          <>
+            <InfoLabel label={strings.product.barcodeLabel} guide={strings.product.barcodeGuide} />
+            <TextInput
+              style={s.input}
+              placeholder={strings.product.barcode}
+              value={upc}
+              onChangeText={setUpc}
+              keyboardType="number-pad"
+              accessibilityLabel={strings.product.barcode}
+            />
+            {params.from === 'scan' && upc !== '' && <Text style={s.muted}>{strings.scan.checkNumber}</Text>}
+          </>
+        )}
         {precisionNote && (
           <View style={s.note} accessibilityRole="alert">
             <Text style={s.text}>{precisionNote}</Text>

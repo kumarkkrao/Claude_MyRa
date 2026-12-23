@@ -73,6 +73,9 @@ export const en = {
   precision: {
     noIdentifier:
       'No barcode or model number yet. MERA can then only spot possible recalls by brand and name, which may not be your product. Add the barcode (or model number) to get alerts only for the product you have.',
+    or: 'or',
+    noIdentifierFields:
+      'No {fields} yet. Without it MERA can only spot possible recalls by brand and name, which may not be your vehicle or product.',
     /** {years} is filled in from the admin setting for this category. */
     recallWindow:
       'MERA checks this type of product against recalls from the last {years}. Older recalls show up only if your lot number or date matches.',

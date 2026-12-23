@@ -56,6 +56,8 @@ export const Category = z.object({
   typical_shelf_life_days: z.number().nullable(),
   opened_shelf_life_days: z.number().nullable(),
   countries: z.array(z.string()).nullable(),
+  /** Products carry a shop barcode; null = as the parent category (true at the top). */
+  uses_barcode: z.boolean().nullable().optional(),
   is_active: z.boolean(),
 });
 export type Category = z.infer<typeof Category>;

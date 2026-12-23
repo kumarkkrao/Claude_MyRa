@@ -201,6 +201,15 @@ from (values
 join public.attribute_definition a on a.key = r.attr_key
 where not exists (select 1 from public.validation_rule v where v.target_id = a.id and v.rule_type = r.rule_type);
 
+-- Cars: no shop barcode; quantity, store and price inherited from the top level are switched off.
+update public.category set uses_barcode = false where key = 'vehicles.cars' and uses_barcode is null;
+insert into public.category_attribute (category_id, attribute_id, section, display_order, is_required, show_in_list, is_active)
+select c.id, a.id, 'purchase', x.ord, false, false, false
+from (values ('quantity', 10), ('store', 30), ('price', 40)) as x(attr_key, ord)
+join public.category c on c.key = 'vehicles.cars'
+join public.attribute_definition a on a.key = x.attr_key
+on conflict (category_id, attribute_id) do nothing;
+
 -- Field guides (the (i) next to a field). Set only where none is set, so console edits stay.
 update public.attribute_definition a set find_guide = g.guide::jsonb
 from (values

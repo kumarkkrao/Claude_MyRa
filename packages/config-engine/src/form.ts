@@ -47,6 +47,14 @@ export function categoryLineage(bundle: Pick<ConfigBundle, 'categories'>, catego
   return out;
 }
 
+/** Whether products in this category carry a shop barcode (the nearest category that says so decides). */
+export function usesBarcode(bundle: Pick<ConfigBundle, 'categories'>, categoryId: string): boolean {
+  const set = categoryLineage(bundle, categoryId)
+    .reverse()
+    .find((c) => c.uses_barcode != null);
+  return set?.uses_barcode ?? true;
+}
+
 /**
  * Build the form for a category. Assignments are inherited from ancestors; a child category's
  * assignment for the same attribute overrides its parent's (order, required, section, etc.).

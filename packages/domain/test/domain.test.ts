@@ -1,4 +1,4 @@
-import { buildCategoryForm, validateValues } from '@mera/config-engine';
+import { buildCategoryForm, usesBarcode, validateValues } from '@mera/config-engine';
 import { createTestDb, newUserId, type TestDb } from '@mera/test-kit';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
@@ -151,6 +151,18 @@ describe('metadata-driven configuration', () => {
     const form2 = buildCategoryForm(await loadConfigBundle(db.sql, 'US', 'en'), cat.id as string);
     const r = validateValues(form2, { helmet_standard: 'CPSC', helmet_size: 'xl' });
     expect(r.errors.map((e) => `${e.field}:${e.code}`)).toEqual(['helmet_colour:required']);
+  });
+
+  it('cars: no barcode box and no quantity, store or price; car seats keep quantity', async () => {
+    const bundle = await loadConfigBundle(db.sql, 'US', 'en');
+    const id = (k: string) => bundle.categories.find((c) => c.key === k)!.id;
+    const keys = (k: string) => buildCategoryForm(bundle, id(k)).fields.map((f) => f.key);
+    expect(usesBarcode(bundle, id('vehicles.cars'))).toBe(false);
+    expect(usesBarcode(bundle, id('vehicles.car_seats'))).toBe(true);
+    expect(usesBarcode(bundle, id('food.dairy'))).toBe(true);
+    expect(keys('vehicles.cars')).toEqual(expect.arrayContaining(['vin', 'purchase_date']));
+    expect(keys('vehicles.cars').filter((k) => ['quantity', 'store', 'price'].includes(k))).toEqual([]);
+    expect(keys('vehicles.car_seats')).toContain('quantity');
   });
 
   it('audits every change with actor, old and new values', async () => {
