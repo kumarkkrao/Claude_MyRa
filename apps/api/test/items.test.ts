@@ -74,6 +74,9 @@ describe('items API', () => {
       `/v1/recalls/lookup?url=${encodeURIComponent('fda.gov/safety/recalls/acme-granola/')}`,
     );
     expect(found.status).toBe(200);
+    // Record first: the lookup gives only what is needed to pick the product.
+    expect(Object.keys(found.body).sort()).toEqual(['products', 'recall_id']);
+    expect((await call('GET', `/v1/recalls/${found.body.recall_id}`)).status).toBe(404);
     const product = found.body.products[0];
     expect(product.identifiers[0]).toMatchObject({ type: 'UPC', normalized_value: '00036000291452' });
 
@@ -89,6 +92,7 @@ describe('items API', () => {
     });
     expect(created.status).toBe(201);
     expect(created.body.matches).toEqual([expect.objectContaining({ level: 'exact', notified: true })]);
+    expect((await call('GET', `/v1/recalls/${found.body.recall_id}`)).status).toBe(200);
 
     const inbox = await call('GET', '/v1/inbox');
     expect(inbox.body.unread).toBe(1);

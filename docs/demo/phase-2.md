@@ -40,8 +40,8 @@ Publish the same simulated recall again: keep the generated JSON and its `source
 ## 5. Add from a recall page (the 60-second exit test)
 
 1. Console → **Recalls**: open the simulated recall and copy its notice link (`https://example.test/recall`). Or use a real recall once step 6 has run.
-2. App → **Add from a recall link**, paste the link, **Find recall**, tap the product, choose **Food → Packaged food**, **Save**.
-3. The item opens already flagged. A dialog says it matches a recall, and the bell has the alert. Console → **Latency**, *Item saved → in-app alert*: well under 60 seconds (it happens while saving).
+2. App → **Add from a recall link**, paste the link (or type a recall number such as `H-0289-2027`), **Find recall**, tap the product you have, choose **Food → Packaged food**, **Save**. Record first, show second: the app shows nothing about the recall until the product is in My items.
+3. The item opens already flagged, and each label explains itself (for example, *Probably recalled* says Mera doesn't know the lot number yet). A dialog says it matches a recall, and the bell has the alert. Console → **Latency**, *Item saved → in-app alert*: well under 60 seconds (it happens while saving).
 
 ## 6. Real US recalls
 

@@ -41,6 +41,22 @@ export const en = {
     not_affected: 'Not affected',
     community: 'Reported by users',
   } as Record<string, string>,
+  /** Plain-language meaning of each match label, shown under it. */
+  levelHelp: {
+    exact:
+      'Your barcode and lot number (or date) match this recall. Stop using the product and follow the advice below.',
+    likely:
+      'The barcode or model matches this recall, but Mera does not know your lot number or date yet. Not every lot is always recalled: add yours to confirm.',
+    possible:
+      'The brand and product name look like a recalled product, but no barcode or model number matches. Check the official notice to see if yours is included.',
+    not_affected: 'This product is in a recall, but your lot number or date is outside the recalled range.',
+    community: 'Other users reported a problem with this product. It is not an official recall.',
+  } as Record<string, string>,
+  /** One-line hint on the items list. */
+  levelHint: {
+    likely: 'Add the lot number to confirm',
+    possible: 'Check the official notice',
+  } as Record<string, string>,
   product: {
     section: 'Product',
     brand: 'Brand',
@@ -77,11 +93,14 @@ export const en = {
   },
   recallLink: {
     title: 'Add from a recall link',
-    help: 'Paste the link to a recall notice (FDA, CPSC, NHTSA). If Mera knows the recall, pick the product to add it.',
-    placeholder: 'https://…',
+    help: 'Paste the link to a recall notice (FDA, CPSC, NHTSA) or type its recall number. Then pick the product you have: it is added to My items, where you see what the recall means for it.',
+    placeholder: 'Link or recall number',
     find: 'Find recall',
-    products: 'Products in this recall',
+    products: 'Which of these do you have?',
     category: 'Choose its category',
+    notKnown:
+      'Mera does not know this recall yet. It may arrive with the next recall check. You can still add the product now: Mera checks it against every new recall.',
+    addAnyway: 'Add the product anyway',
   },
   inbox: {
     title: 'Alerts',

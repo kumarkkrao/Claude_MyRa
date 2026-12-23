@@ -63,6 +63,9 @@ export default function Home() {
                 {item.top_match.recall_title}
               </Text>
             )}
+            {item.top_match && strings.levelHint[item.top_match.level] && (
+              <Text style={[s.muted, { fontWeight: '600' }]}>{strings.levelHint[item.top_match.level]}</Text>
+            )}
             <View style={s.row}>
               {item.expiry_date && (
                 <Text style={s.muted}>

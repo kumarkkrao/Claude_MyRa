@@ -4,7 +4,7 @@ import {
   deleteItem,
   findRecallByLink,
   getItem,
-  getRecall,
+  getRecallForUser,
   getSetting,
   itemAction,
   listInbox,
@@ -211,13 +211,13 @@ export function itemRoutes(deps: AppDeps) {
       method: 'get',
       path: '/v1/recalls/{id}',
       tags: ['Recalls'],
-      summary: 'A recall and its products',
+      summary: 'A recall matched to one of your items',
       request: { params: IdParam },
       responses: { 200: json(AnyObject, 'Recall'), ...errorResponses },
     }),
     async (c) => {
-      await userActor(c, deps);
-      return c.json(await getRecall(deps.sql, c.req.valid('param').id), 200);
+      const actor = await userActor(c, deps);
+      return c.json(await getRecallForUser(deps.sql, actor.id!, c.req.valid('param').id), 200);
     },
   );
 

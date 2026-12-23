@@ -336,5 +336,24 @@ export async function findRecallByLink(sql: Sql, link: string) {
       'not_found',
       'We do not know this recall yet. It may arrive with the next recall check.',
     );
-  return getRecall(sql, r.id);
+  // Record first, show second: only what is needed to pick the product. The recall itself
+  // (hazard, advice, lots) is shown on the item's page once the product is in My items.
+  const products = await recallProducts(sql, [r.id]);
+  return {
+    recall_id: r.id,
+    products: products.map((p) => ({
+      brand: p.brand,
+      product_name: p.product_name,
+      identifiers: p.identifiers,
+    })),
+  };
+}
+
+/** A recall for an app user: only one matched to an item in one of their households. */
+export async function getRecallForUser(sql: Sql, userId: string, id: string) {
+  const [m] = await sql`select 1 from public.recall_match rm
+    join public.household_member hm on hm.household_id = rm.household_id
+   where rm.recall_id = ${id} and hm.user_id = ${userId} limit 1`;
+  if (!m) throw new DomainError('not_found', 'Recall not found');
+  return getRecall(sql, id);
 }

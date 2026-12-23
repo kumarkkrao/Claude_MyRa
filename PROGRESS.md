@@ -52,7 +52,13 @@ Owner decision (2026-12-22): local and free first, then one paid service at a ti
   - Fixed: a screen opened directly (a push tap) used to call the API before the saved sign-in had loaded.
 - **Start script**: opens the worker window by default.
 - **Demo script**: [docs/demo/phase-2.md](docs/demo/phase-2.md).
-- **Tests**: 110 passing (20 matching, 24 config engine, 29 domain, 19 API, 18 worker).
+- **Tests**: 111 passing (20 matching, 24 config engine, 30 domain, 19 API, 18 worker).
+
+### Owner feedback during the run-through (2026-12-23)
+- Each match label now explains itself on the item page ("Probably recalled: the barcode matches, but Mera does not know your lot number yet..."), and the list shows a short hint ("Add the lot number to confirm").
+- Record first, show second: adding from a recall link only asks which product you have; the recall is shown on the item's page once it is in My items. Recalls Mera doesn't know yet can still be added as a product.
+- Usage analytics without personal data, and Mera as a joined-up recall database: recorded as product decisions (ARCHITECTURE §13, Q13–Q16), built in later phases.
+- Fixed: saving a recall source or notification template in the console was refused ("Unrecognized keys").
 
 ### Phase 2 exit tests
 - Item added from a recall link alerts in under 60 s: it is flagged before the save returns (API test). Locally the alert was in the inbox within the request.

@@ -28,7 +28,8 @@ function MatchCard({ m, item, onChange }: { m: Match; item: ItemDetail; onChange
   return (
     <View style={s.card}>
       <LevelBadge level={m.level} />
-      <Text style={s.text}>{m.recall_title}</Text>
+      {strings.levelHelp[m.level] && <Text style={s.text}>{strings.levelHelp[m.level]}</Text>}
+      <Text style={[s.text, { fontWeight: '600' }]}>{m.recall_title}</Text>
       <Text style={s.muted}>
         {strings.item.score} {m.score}/100 · {m.source_name}
       </Text>
@@ -128,6 +129,7 @@ export default function ItemScreen() {
       {open.map((m) => (
         <MatchCard key={m.id} m={m} item={item} onChange={() => void reload()} />
       ))}
+      {checked.length > 0 && <Text style={s.muted}>{strings.levelHelp.not_affected}</Text>}
       {checked.length > 0 && (
         <Text style={s.muted}>
           {strings.item.notAffected}: {checked.map((m) => m.recall_title).join('; ')}

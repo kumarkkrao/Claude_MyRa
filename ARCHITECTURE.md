@@ -326,6 +326,15 @@ The owner asked for a US-first build that keeps global in mind, with non-US item
 | Q11 | Yes: exact-match recall SMS is never dropped by rate limits. |
 | Q12 | Staging fetches real US sources hourly once Phase 2 adapters exist (an admin setting). |
 
+### Owner decisions (2026-12-23)
+
+| # | Decision |
+|---|---|
+| Q13 | **Explain every match label.** Each label (Recalled, Probably recalled, Possible recall, Not affected, Community reported) carries a plain-language reason in the app: what matched and what the user can do to confirm. Strings live in the app's translations. |
+| Q14 | **Record first, show second.** A product the user finds (catalogue search, recall link or recall number, later scan and receipt) is added to My items before anything about a recall is shown. `/v1/recalls/lookup` returns only the products to pick from; `/v1/recalls/{id}` serves only recalls matched to the user's own items. The item records how it was added (`entry_mode`). Unknown recalls can still be added as a product. |
+| Q15 | **Usage analytics without personal data.** Aggregate questions ("how many households own product X, in which state, bought when, how many acted on its recall") are answered from catalogue products, items and match feedback, grouped by product and region, never by person. Rules: no names, emails, phone numbers, addresses or exact locations in analytics; household ids stay internal and are never exported; any reported group needs at least `analytics.min_group_size` households (an app setting, default 20); users can opt out in privacy settings, and the privacy policy says so. Built as read-only views for the console, then exports, in a later phase. |
+| Q16 | **Mera as a recall database.** Every source's raw record is kept unchanged, and every recall is normalized into one format with revisions (§4). The long-term aim is a complete, searchable recall record across agencies and countries (like the agencies' own databases, but joined up), with a public search page and API in a later phase, subject to each source's terms (SOURCES.md). |
+
 ### Phase 1 implementation notes
 
 - **Field storage.** System fields (lot, expiry, purchase date, …) are `attribute_definition` rows with `storage_column` mapping to a `user_item` column. All other fields live in `user_item.attributes` (JSONB). So admins can order and require core fields like any other field.
