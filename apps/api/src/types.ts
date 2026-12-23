@@ -1,4 +1,4 @@
-import type { FetchFn } from '@mera/domain';
+import type { FetchFn, PartnerPrincipal } from '@mera/domain';
 import type { Sql } from '@mera/db';
 import type { Env } from './env.js';
 
@@ -21,6 +21,8 @@ export type AppEnv = {
   Variables: {
     traceId: string;
     auth: AuthInfo | undefined;
+    /** A manufacturer signed in with an API key (never at the same time as a user). */
+    partner: PartnerPrincipal | undefined;
     /** Rate-limit and idempotency principal: user id, or client IP for anonymous calls. */
     principal: string;
     staffRoles: string[];

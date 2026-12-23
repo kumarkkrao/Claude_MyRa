@@ -340,6 +340,10 @@ insert into public.app_setting (key, value, description, is_public) values
   ('catalog.dedupe', '{"min_similarity":0.55,"min_brand_similarity":0.5,"scan_limit":5000}', 'Likely duplicates for the console queue: brand-and-name similarity (0-1) at least min_similarity in the same main category, brands at least min_brand_similarity alike when both are known, and no conflicting barcode, model number, drug code or VIN. A shared identifier always counts. scan_limit caps one full catalogue scan.', false),
   ('catalog.quality_rank', '{"verified":0.15,"external_source":0.05,"user_submitted":0,"llm_extracted":-0.05}', 'Added to a product''s search score by its data quality, so verified products come first.', false),
   ('catalog.import.max_rows', '5000', 'Most rows in one CSV catalogue import.', false),
+  ('partner.api_key_prefix', '"mera_pk"', 'Start of every manufacturer API key (the rest is random). Keys are shown once and stored only as a hash.', false),
+  ('partner.email.require_auth', 'true', 'Recall emails count only when the mail passed DKIM or SPF for the sender''s domain (reported by the inbound mail service), besides coming from an approved address.', false),
+  ('partner.email.address', '"recalls@mera.test"', 'Where manufacturers send recall emails (placeholder until there is a domain and an inbound mail service).', true),
+  ('recall.import.max_rows', '5000', 'Most rows in one recall CSV import.', false),
   ('harness.enabled', 'true', 'Allow the test tools (simulate, replay, clock override). Turn off in production.', false)
 on conflict (key) do nothing;
 
@@ -371,5 +375,9 @@ insert into public.recall_source (key, adapter_key, name, countries, category_ke
   ('us.fda.announcements', 'rss',         'FDA recall announcements (same day)', '{US}', '{food,medicine,supplements,cosmetics,pet,baby}', 'official', false, 168, '{"url":"https://www.fda.gov/about-fda/contact-fda/stay-informed/rss-feeds/recalls/rss.xml","countries":["US"],"category_keys":["food","medicine","supplements","cosmetics","pet","baby"],"initial_days":30}'),
   ('us.usda.fsis',    'fsis_recalls',        'USDA FSIS (meat, poultry, eggs)', '{US}', '{food}', 'official', false, 336, '{"history_days":730,"backfill_window_days":730}'),
   ('test.simulator',  'simulator',           'Test simulator',           '{US}', null, 'official', true, 100000, '{}')
+on conflict (key) do nothing;
+-- Recalls an admin imports from CSV: received, not fetched ("push"), and matched at once.
+insert into public.recall_source (key, adapter_key, name, countries, trust_level, is_enabled, processing_mode, expected_max_quiet_hours)
+values ('admin.import', 'push', 'Imported by an admin (CSV)', '{US}', 'official', true, 'immediate', 100000)
 on conflict (key) do nothing;
 update public.recall_source set is_test = true where key = 'test.simulator';

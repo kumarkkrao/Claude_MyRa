@@ -103,6 +103,17 @@ Checked by calling each API live and running each adapter through the whole pipe
   - Together they took about 2 minutes and sent no alerts.
 - Old recalls do not flood users: `notify.recall_max_age_days` (per category) keeps recalls older than the limit off push and email unless the user's lot or date matches exactly. They are still shown on the matching item, with the date announced.
 
+## Recalls sent to MERA (Phase 3)
+
+Not fetched from a website, so nothing to verify upstream; each is a `push` source.
+
+| Source | How recalls arrive | Trust | Checks |
+|---|---|---|---|
+| `partner.<slug>` (one per manufacturer) | `POST /v1/partner/recalls` with the organisation's API key, or email to the recall address in the template | `verified_manufacturer` (counts as official) | Organisation verified by staff; every product's brand approved for it; email only from an approved address and passing DKIM or SPF; first `require_review_first_n` recalls held for review. See docs/MANUFACTURERS.md. |
+| `admin.import` | Console → Import recalls (CSV), by staff | `official` | Dry run first; import refused while any row has a problem. |
+
+The inbound mail service is not chosen yet (it needs MERA's own domain). Until then, staff paste an email under Manufacturers → Submissions, which runs the same checks.
+
 ## Phase 3 product lookups (verified 2026-12-23)
 
 Asked only when a scanned or typed code is not in MERA's catalogue, and only for households whose plan

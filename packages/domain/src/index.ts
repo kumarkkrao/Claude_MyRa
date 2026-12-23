@@ -16,3 +16,5 @@ export * from './matching.js';
 export * from './runs.js';
 export * from './expiry.js';
 export * from './pipeline-admin.js';
+export * from './partners.js';
+export * from './recall-text.js';

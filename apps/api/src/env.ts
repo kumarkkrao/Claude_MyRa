@@ -11,6 +11,11 @@ const EnvSchema = z.object({
   JWT_AUDIENCE: z.string().default('authenticated'),
   CORS_ORIGINS: z.string().default('http://localhost:3000,http://localhost:8081'),
   PUBLIC_API_URL: z.string().default('http://localhost:8787'),
+  /**
+   * Shared secret the inbound mail service sends (header x-mera-inbound-secret) with each recall
+   * email it forwards. Unset: the inbound-email hook is off.
+   */
+  INBOUND_EMAIL_SECRET: z.string().min(24).optional(),
 });
 export type Env = z.infer<typeof EnvSchema>;
 

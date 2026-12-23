@@ -1,4 +1,4 @@
-import type { Sql } from '@mera/db';
+import type { Sql, TxSql } from '@mera/db';
 import { CronExpressionParser } from 'cron-parser';
 import { getSetting } from './config.js';
 import { type Actor, withTx } from './context.js';
@@ -51,7 +51,7 @@ export async function loadSchedules(sql: Sql): Promise<(ScheduleSpec & { sourceI
     getSetting<string>(sql, 'expiry.run.cron', '0 4 * * *'),
     getSetting<string>(sql, 'expiry.run.tz', 'America/New_York'),
     sql<RecallSourceRow[]>`select id, key, is_enabled, schedule_cron, schedule_tz, processing_mode
-                            from public.recall_source where is_enabled order by key`,
+                            from public.recall_source where is_enabled and adapter_key <> 'push' order by key`,
   ]);
   return [
     { key: 'expiry', cron: expiryCron, tz: expiryTz },
@@ -99,4 +99,17 @@ export async function createRecallRun(
       returning id`;
     return r?.id ?? null;
   });
+}
+
+/** When a source's next scheduled run is due (its own schedule, or the global recall schedule). */
+export async function nextRecallRunAt(sql: Sql | TxSql, sourceId: string): Promise<Date> {
+  const [src] = await sql<{ schedule_cron: string | null; schedule_tz: string | null }[]>`
+    select schedule_cron, schedule_tz from public.recall_source where id = ${sourceId}`;
+  const cron = src?.schedule_cron ?? (await getSetting<string>(sql, 'recall.run.cron', '0 4 * * *'));
+  const tz = src?.schedule_tz ?? (await getSetting<string>(sql, 'recall.run.tz', 'America/New_York'));
+  try {
+    return CronExpressionParser.parse(cron, { currentDate: new Date(), tz }).next().toDate();
+  } catch {
+    return new Date();
+  }
 }

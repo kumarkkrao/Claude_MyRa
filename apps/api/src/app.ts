@@ -9,6 +9,7 @@ import { adminRoutes } from './routes/admin.js';
 import { itemRoutes } from './routes/items.js';
 import { meRoutes } from './routes/me.js';
 import { catalogAdminRoutes } from './routes/catalog-admin.js';
+import { partnerAdminRoutes, partnerRoutes } from './routes/partners.js';
 import { pipelineRoutes } from './routes/pipeline.js';
 import { publicRoutes } from './routes/public.js';
 import type { AppDeps, AppEnv } from './types.js';
@@ -47,7 +48,7 @@ export function createApp(deps: AppDeps, verifier: TokenVerifier = createVerifie
       exposeHeaders: ['x-trace-id', 'etag', 'idempotent-replay', 'retry-after'],
     }),
   );
-  app.use('/v1/*', authenticate(verifier));
+  app.use('/v1/*', authenticate(verifier, deps));
   app.use('/v1/*', rateLimit(deps));
   app.use('/v1/*', idempotency(deps));
 
@@ -57,11 +58,18 @@ export function createApp(deps: AppDeps, verifier: TokenVerifier = createVerifie
   app.route('/', adminRoutes(deps));
   app.route('/', pipelineRoutes(deps));
   app.route('/', catalogAdminRoutes(deps));
+  app.route('/', partnerRoutes(deps));
+  app.route('/', partnerAdminRoutes(deps));
 
   app.openAPIRegistry.registerComponent('securitySchemes', 'bearerAuth', {
     type: 'http',
     scheme: 'bearer',
     bearerFormat: 'JWT',
+  });
+  app.openAPIRegistry.registerComponent('securitySchemes', 'partnerKey', {
+    type: 'http',
+    scheme: 'bearer',
+    description: 'Manufacturer API key (mera_pk_...), issued in the MERA console. Keep it secret.',
   });
   app.doc31('/v1/openapi.json', {
     openapi: '3.1.0',

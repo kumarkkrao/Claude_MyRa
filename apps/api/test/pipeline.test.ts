@@ -1,4 +1,4 @@
-import { grantStaffRole, systemActor } from '@mera/domain';
+import { grantStaffRole, matchRecall, systemActor } from '@mera/domain';
 import { createTestDb, newUserId, type TestDb } from '@mera/test-kit';
 import { SignJWT } from 'jose';
 import { randomUUID } from 'node:crypto';
@@ -67,6 +67,7 @@ describe('console pipeline API', () => {
     expect((await call('GET', '/v1/admin/sources', tester)).status).toBe(403);
     const sources = await call('GET', '/v1/admin/sources', reader);
     expect(sources.body.data.map((s: { key: string }) => s.key)).toEqual([
+      'admin.import',
       'us.cpsc',
       'us.fda.announcements',
       'us.nhtsa',
@@ -100,6 +101,75 @@ describe('console pipeline API', () => {
       data_quality: 'verified',
     });
     expect(verified.body).toMatchObject({ data_quality: 'verified', merged_from: [{ id: pair.b.id }] });
+  });
+
+  it('a verified manufacturer posts a recall with its API key and the owner of the item is alerted', async () => {
+    // The person with the product.
+    const ownerId = newUserId();
+    const owner = await token(ownerId, 'owner@mail.invalid', 'aal1');
+    const [food] = await db.sql<{ id: string }[]>`select id from public.category where key = 'food.packaged'`;
+    const item = await call('POST', '/v1/items', owner, {
+      category_id: food!.id,
+      product: {
+        brand: 'Pinecrest',
+        name: 'Trail Mix',
+        identifiers: [{ type: 'UPC', value: '036000291520' }],
+      },
+      values: { expiry_date: '2027-06-01' },
+    });
+    expect(item.status).toBe(201);
+
+    // Staff set up the manufacturer in the console.
+    const org = await call('POST', '/v1/admin/partners', admin, {
+      name: 'Pinecrest Foods',
+      require_review_first_n: 0,
+    });
+    expect(org.status).toBe(200);
+    expect(
+      (await call('POST', `/v1/admin/partners/${org.body.id}/keys`, admin, { env: 'production' })).status,
+    ).toBe(409);
+    await call('POST', `/v1/admin/partners/${org.body.id}/brands`, admin, { add: ['Pinecrest'] });
+    await call('PATCH', `/v1/admin/partners/${org.body.id}`, admin, { status: 'verified' });
+    expect(
+      (await call('POST', `/v1/admin/partners/${org.body.id}/keys`, reader, { env: 'production' })).status,
+    ).toBe(403);
+    const key = await call('POST', `/v1/admin/partners/${org.body.id}/keys`, admin, { env: 'production' });
+    expect(key.body.api_key).toMatch(/^mera_pk_/);
+
+    // The manufacturer posts.
+    expect(
+      (await call('POST', '/v1/partner/recalls', 'mera_pk_pk0000000000000000_' + '0'.repeat(64), {})).status,
+    ).toBe(401);
+    expect(
+      (await call('POST', '/v1/admin/partners', key.body.api_key, { name: 'Someone Else' })).status,
+    ).toBe(401);
+    const posted = await call('POST', '/v1/partner/recalls', key.body.api_key, {
+      sourceReference: 'PC-1',
+      title: 'Pinecrest Trail Mix recalled',
+      countries: ['US'],
+      severity: 'class_i',
+      products: [
+        { brand: 'Pinecrest', name: 'Trail Mix', identifiers: [{ type: 'UPC', value: '036000291520' }] },
+      ],
+    });
+    expect(posted).toMatchObject({ status: 200, body: { status: 'published', outcome: 'new' } });
+    await matchRecall(db.sql, posted.body.recall_id); // what the worker does at once
+    await db.sql`update public.worker_task set status = 'done' where kind = 'match.recall' and status = 'pending'`;
+    const alerts = await call('GET', '/v1/inbox', owner);
+    expect(JSON.stringify(alerts.body)).toContain('Pinecrest');
+
+    const wrong = await call('POST', '/v1/partner/recalls', key.body.api_key, {
+      sourceReference: 'PC-2',
+      title: 'Not ours',
+      countries: ['US'],
+      products: [{ brand: 'Zestwell', name: 'Bars' }],
+    });
+    expect(wrong).toMatchObject({ status: 422, body: { status: 'rejected' } });
+    const mine = await call('GET', '/v1/partner/submissions', key.body.api_key);
+    expect(mine.body.data.map((s: { status: string }) => s.status)).toEqual(['rejected', 'published']);
+    const detail = await call('GET', `/v1/admin/partners/${org.body.id}`, reader);
+    expect(detail.body.keys[0]).not.toHaveProperty('secret_hash');
+    expect(JSON.stringify(detail.body)).not.toContain(key.body.api_key.slice(-64));
   });
 
   it('queues a simulated recall run and shows it in runs and the worker queue', async () => {

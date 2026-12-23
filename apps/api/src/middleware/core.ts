@@ -1,4 +1,4 @@
-import { DomainError, getSetting } from '@mera/domain';
+import { authenticatePartnerKey, DomainError, getSetting } from '@mera/domain';
 import type { Context, MiddlewareHandler } from 'hono';
 import { createHash, randomUUID } from 'node:crypto';
 import type { TokenVerifier } from '../auth.js';
@@ -29,11 +29,21 @@ export const trace: MiddlewareHandler<AppEnv> = async (c, next) => {
   }
 };
 
-/** Attach auth info when a bearer token is present. Routes decide whether auth is required. */
-export function authenticate(verify: TokenVerifier): MiddlewareHandler<AppEnv> {
+/**
+ * Attach auth info when a bearer token is present. Routes decide whether auth is required.
+ * A token with no dots is a manufacturer API key (sign-in tokens are JWTs, which have two).
+ */
+export function authenticate(verify: TokenVerifier, deps?: AppDeps): MiddlewareHandler<AppEnv> {
   return async (c, next) => {
     const header = c.req.header('authorization');
-    if (header?.startsWith('Bearer ')) {
+    c.set('partner', undefined);
+    if (header?.startsWith('Bearer ') && deps && !header.slice(7).includes('.')) {
+      const partner = await authenticatePartnerKey(deps.sql, header.slice(7));
+      if (!partner) throw new DomainError('unauthenticated', 'Invalid or revoked API key');
+      c.set('auth', undefined);
+      c.set('partner', partner);
+      c.set('principal', `partner:${partner.credentialId}`);
+    } else if (header?.startsWith('Bearer ')) {
       try {
         const auth = await verify(header.slice(7));
         c.set('auth', auth);

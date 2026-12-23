@@ -352,13 +352,25 @@ Balance = `SUM(amount) WHERE status='posted'`; `app_user.credits_balance` is a c
 ## 8. Partners
 
 ### partner_org
-| id | name | status (`applied, verified, suspended`) | require_review_first_n int | verified_by, verified_at | contact (business) | is_sandbox |
+| id | name | slug (unique; names its recall source `partner.<slug>`) | status (`applied, verified, suspended`) | require_review_first_n int | verified_by, verified_at | contact (business) | notes | is_sandbox |
+
+Each organisation gets its own `recall_source` (adapter `push`, trust `verified_manufacturer`, processing `immediate` unless staff change it; `partner.<slug>.sandbox` with `is_test` for sandbox keys). Push sources are left out of the schedule and the quiet-source watchdog.
 
 ### partner_brand
 | org_id | brand | normalized_brand | approved_by | approved_at |
 
 ### partner_credential
 | id | org_id | kind (`oauth_client, api_key`) | client_id | secret_hash | scopes text[] | env (`sandbox, production`) | last_used_at | revoked_at |
+
+API keys look like `mera_pk_<client_id>_<64 hex>`; only the SHA-256 of the secret part is stored, and the full key is shown once. Scopes `recalls:write`, `recalls:read`.
+
+### partner_email_sender  (Phase 3)
+| id | org_id | email (lower case; unique among active) | approved_by, approved_at | revoked_at |
+
+### partner_submission  (Phase 3)
+| id | org_id | channel (`api, email, console_csv`) | status (`published, held_for_review, rejected`) | source_reference | payload (as received) | sender | credential_id | recall_id | errors | reviewed_by, reviewed_at |
+
+Every recall a manufacturer sends is kept here whatever happened to it.
 
 ### webhook_endpoint / webhook_delivery
 | endpoint: id, org_id, url, events text[], secret_ref, is_active |

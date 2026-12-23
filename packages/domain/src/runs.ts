@@ -186,7 +186,7 @@ export async function finishRun(
 export async function sourceWatchdog(sql: Sql): Promise<{ quiet: string[] }> {
   const quiet = await sql<{ id: string; key: string; name: string; last_success_at: Date | null }[]>`
     select id, key, name, last_success_at from public.recall_source
-     where is_enabled and not is_test
+     where is_enabled and not is_test and adapter_key <> 'push'
        and coalesce(last_success_at, created_at) < now() - expected_max_quiet_hours * interval '1 hour'`;
   for (const s of quiet) {
     await withTx(sql, { type: 'system', id: null, traceId: 'watchdog' }, async (tx) => {
