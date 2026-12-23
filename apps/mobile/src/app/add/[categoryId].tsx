@@ -35,19 +35,43 @@ export default function AddItem() {
     name?: string;
     upc?: string;
     from?: string;
+    productId?: string;
+    lot?: string;
+    expiry?: string;
+    bestBefore?: string;
+    serial?: string;
+    manufactured?: string;
+    ndc?: string;
   }>();
   const { bundle } = useConfig();
   const form = useMemo(
     () => (bundle && params.categoryId ? buildCategoryForm(bundle, params.categoryId) : null),
     [bundle, params.categoryId],
   );
-  const [values, setValues] = useState<Record<string, unknown>>(() => (form ? defaultValues(form) : {}));
+  // Values read from a scanned code fill the fields this category has.
+  const [values, setValues] = useState<Record<string, unknown>>(() => {
+    if (!form) return {};
+    const v = defaultValues(form);
+    const has = (k: string) => form.fields.some((f) => f.key === k);
+    const scanned: Record<string, string | undefined> = {
+      lot_number: params.lot,
+      expiry_date: params.expiry,
+      best_before_date: params.bestBefore,
+      serial_number: params.serial,
+      manufacture_date: params.manufactured,
+      ndc: params.ndc,
+    };
+    for (const [k, val] of Object.entries(scanned)) if (val && has(k)) v[k] = val;
+    return v;
+  });
   const [errors, setErrors] = useState<FieldError[]>([]);
   const [checked, setChecked] = useState(false);
   const [brand, setBrand] = useState(params.brand ?? '');
   const [name, setName] = useState(params.name ?? '');
   const [upc, setUpc] = useState(params.upc ?? '');
-  const [picked, setPicked] = useState<CatalogHit | null>(null);
+  const [picked, setPicked] = useState<CatalogHit | null>(
+    params.productId ? { id: params.productId, brand: params.brand ?? null, name: params.name ?? '' } : null,
+  );
   const [hits, setHits] = useState<CatalogHit[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -105,7 +129,14 @@ export default function AddItem() {
     try {
       const res = await api<{ item: { id: string }; matches: { level: string }[] }>('POST', '/v1/items', {
         category_id: params.categoryId,
-        entry_mode: params.from === 'recall' ? 'recall_page' : picked ? 'search' : 'manual',
+        entry_mode:
+          params.from === 'recall'
+            ? 'recall_page'
+            : params.from === 'scan'
+              ? 'barcode'
+              : picked
+                ? 'search'
+                : 'manual',
         product: picked
           ? { catalog_product_id: picked.id, identifiers: upc ? [{ type: 'UPC', value: upc }] : undefined }
           : {

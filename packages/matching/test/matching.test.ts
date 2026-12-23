@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_SETTINGS,
+  parseScannedCode,
   type MatchItem,
   type MatchRecallProduct,
   gs1CheckDigit,
@@ -233,5 +234,49 @@ describe('scoreMatch', () => {
       recalled(),
     ])!;
     expect(best).toMatchObject({ level: 'exact', productIndex: 1 });
+  });
+});
+
+describe('scanned codes (GS1)', () => {
+  it('reads a plain UPC and EAN', () => {
+    expect(parseScannedCode('041220876549')).toMatchObject({
+      gtin: '00041220876549',
+      barcode: '041220876549',
+    });
+    expect(parseScannedCode('4006381333931')).toMatchObject({
+      gtin: '04006381333931',
+      barcode: '4006381333931',
+    });
+  });
+
+  it('reads a medicine DataMatrix: GTIN, expiry, lot and serial in one scan', () => {
+    // Raw scanner output: FNC1 is the GS character (0x1d) after each variable-length field.
+    const scan = parseScannedCode(']d201003001234567851727013110A1B2C3\x1d21SN998877');
+    expect(scan).toMatchObject({
+      gtin: '00300123456785',
+      barcode: '300123456785',
+      ndc: '0012345678',
+      expiry: '2027-01-31',
+      lot: 'A1B2C3',
+      serial: 'SN998877',
+    });
+  });
+
+  it('reads the printed form with brackets, and day 00 as the end of the month', () => {
+    expect(parseScannedCode('(01)00041220876549(17)270200(10)LOT 42')).toMatchObject({
+      gtin: '00041220876549',
+      expiry: '2027-02-28',
+      lot: 'LOT 42',
+    });
+  });
+
+  it('expands a UPC-E barcode to its UPC-A', () => {
+    // 04252614 is the UPC-E form of 042100005264.
+    expect(parseScannedCode('04252614', 'upc_e')).toMatchObject({ barcode: '042100005264' });
+  });
+
+  it('leaves unknown text alone (a QR link is not a product)', () => {
+    expect(parseScannedCode('https://example.com/menu')).toMatchObject({ gtin: null, lot: null });
+    expect(parseScannedCode('041220876543')).toMatchObject({ gtin: null }); // bad check digit
   });
 });

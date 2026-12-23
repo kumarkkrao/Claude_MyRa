@@ -13,3 +13,4 @@ export type {
   MatchWeights,
   ItemDateType,
 } from './score';
+export * from './gs1.js';

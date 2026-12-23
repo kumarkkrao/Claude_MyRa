@@ -1,5 +1,11 @@
 import type { Sql, TxSql } from '@mera/db';
-import { identifierFamily, normalizeIdentifier, normText } from '@mera/matching';
+import {
+  identifierFamily,
+  normalizeIdentifier,
+  normText,
+  parseScannedCode,
+  type ScannedCode,
+} from '@mera/matching';
 import { z } from 'zod';
 import type { Actor } from './context.js';
 import { DomainError } from './errors.js';
@@ -182,4 +188,32 @@ export async function searchCatalog(
     .map(([id, score]) => ({ ...products.get(id)!, score }))
     .filter((p) => p.id)
     .slice(0, limit);
+}
+
+/** A scanned or typed code, what it says, and the catalogue product it belongs to (if known). */
+export interface CodeLookup {
+  scan: ScannedCode;
+  product: CatalogProduct | null;
+  /** Identifiers to save with a new product when none was found. */
+  identifiers: { type: string; value: string }[];
+}
+
+/**
+ * Look up a code from the camera or typed in: a barcode, a GS1 DataMatrix / QR (GTIN plus lot,
+ * expiry and serial), or a US drug code. Mera's own catalogue first; outside databases come later.
+ */
+export async function lookupCode(sql: Sql | TxSql, code: string, symbology?: string): Promise<CodeLookup> {
+  const scan = parseScannedCode(code, symbology);
+  const identifiers: { type: string; value: string }[] = [];
+  if (scan.barcode)
+    identifiers.push({ type: scan.barcode.length === 13 ? 'EAN' : 'UPC', value: scan.barcode });
+  else if (scan.gtin) identifiers.push({ type: 'GTIN', value: scan.gtin });
+  if (scan.ndc) identifiers.push({ type: 'NDC', value: scan.ndc });
+  let productId: string | null = null;
+  for (const id of identifiers) {
+    productId = await findProductByIdentifier(sql, id.type, id.value);
+    if (productId) break;
+  }
+  const product = productId ? ((await getProducts(sql, [productId])).get(productId) ?? null) : null;
+  return { scan, product, identifiers };
 }

@@ -33,6 +33,20 @@
         {
           "color": "#0b5cad"
         }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Mera uses the camera to scan barcodes and read labels on the products you add.",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Mera reads labels and receipts from photos you choose.",
+          "cameraPermission": "Mera uses the camera to photograph labels and receipts."
+        }
       ]
     ],
     "experiments": {

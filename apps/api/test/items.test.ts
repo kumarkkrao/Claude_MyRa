@@ -161,6 +161,38 @@ describe('items API', () => {
     ]);
   });
 
+  it('looks up a scanned code: barcode to product, DataMatrix to lot, expiry and serial', async () => {
+    const created = await call('POST', '/v1/items', {
+      category_id: cat['medicine.otc'] ?? cat['medicine'],
+      entry_mode: 'barcode',
+      product: {
+        brand: 'Scanwell',
+        name: 'Pain Relief 100 ct',
+        identifiers: [{ type: 'UPC', value: '300123456785' }],
+      },
+      values: { expiry_date: '2027-01-31' },
+    });
+    expect(created.body).toMatchObject({ item: expect.anything() });
+
+    // The DataMatrix on the same box: GTIN, expiry, lot and serial in one code (GS = FNC1).
+    const dm = await call(
+      'GET',
+      `/v1/catalog/lookup?code=${encodeURIComponent('01003001234567851727013110A1B2C3\x1d21SN998877')}`,
+    );
+    expect(dm.status).toBe(200);
+    expect(dm.body.scan).toMatchObject({
+      lot: 'A1B2C3',
+      expiry: '2027-01-31',
+      serial: 'SN998877',
+      ndc: '0012345678',
+    });
+    expect(dm.body.product).toMatchObject({ brand: 'Scanwell', name: 'Pain Relief 100 ct' });
+
+    const unknown = await call('GET', '/v1/catalog/lookup?code=041220876549');
+    expect(unknown.body.product).toBeNull();
+    expect(unknown.body.identifiers).toEqual([{ type: 'UPC', value: '041220876549' }]);
+  });
+
   it('finds catalogue products despite case, punctuation and typos', async () => {
     for (const q of ['GRANOLA clusters', 'granola-clusters', 'granola clustrs']) {
       const r = await call('GET', `/v1/catalog/search?q=${encodeURIComponent(q)}`);

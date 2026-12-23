@@ -5,6 +5,7 @@ import {
   findRecallByLink,
   getItem,
   getRecallForUser,
+  lookupCode,
   getSetting,
   itemAction,
   listInbox,
@@ -186,6 +187,26 @@ export function itemRoutes(deps: AppDeps) {
         { data: await searchCatalog(deps.sql, q.q, { categoryId: q.category_id, minSimilarity: min }) },
         200,
       );
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      security: bearer,
+      method: 'get',
+      path: '/v1/catalog/lookup',
+      tags: ['Catalogue'],
+      summary:
+        'A scanned or typed code: what it says (barcode, lot, expiry, serial) and its catalogue product',
+      request: {
+        query: z.object({ code: z.string().min(1).max(500), symbology: z.string().max(40).optional() }),
+      },
+      responses: { 200: json(AnyObject, 'Lookup'), ...errorResponses },
+    }),
+    async (c) => {
+      await userActor(c, deps);
+      const q = c.req.valid('query');
+      return c.json(await lookupCode(deps.sql, q.code, q.symbology), 200);
     },
   );
 

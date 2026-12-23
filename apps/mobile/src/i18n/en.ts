@@ -23,6 +23,7 @@ export const en = {
       'No items yet. Add what you buy and own, and Mera watches for recalls and reminds you before things expire.',
     add: 'Add an item',
     addFromRecall: 'Add from a recall link',
+    scan: 'Scan a barcode',
     plan: 'Plan',
     trial: 'All features are on during the test period',
     debug: 'Debug',
@@ -114,6 +115,20 @@ export const en = {
     cancel: 'Cancel',
     notAffected: 'Checked: not affected',
     estimated: 'estimated',
+  },
+  scan: {
+    title: 'Scan a barcode',
+    help: 'Point the camera at the barcode or the square code on the package. Medicine codes also fill in the lot, expiry and serial number.',
+    permission: 'Mera needs the camera to scan barcodes.',
+    allow: 'Allow the camera',
+    noCamera: 'The camera is not available here. Type the barcode instead.',
+    typed: 'Or type the barcode',
+    look: 'Look up',
+    notBarcode: 'That code is not a product barcode. Try the barcode with numbers under it.',
+    unknown:
+      'This barcode is not in Mera yet. Choose its category, then add the name: the next person who scans it will find it.',
+    found: 'Found',
+    again: 'Scan again',
   },
   recallLink: {
     title: 'Add from a recall link',

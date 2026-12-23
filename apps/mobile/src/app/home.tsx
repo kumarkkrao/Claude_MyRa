@@ -47,6 +47,7 @@ export default function Home() {
             {me && <Text style={s.muted}>{me.user.email ?? me.user.id}</Text>}
             {ent?.trial_all_features && <Text style={s.ok}>{strings.home.trial}</Text>}
             <Button title={strings.home.add} onPress={() => router.push('/add')} />
+            <Button kind="secondary" title={strings.home.scan} onPress={() => router.push('/add/scan')} />
             <Button
               kind="secondary"
               title={strings.home.addFromRecall}
