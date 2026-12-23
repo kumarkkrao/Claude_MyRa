@@ -4,8 +4,10 @@ import type {
   CategoryAttribute,
   ConfigBundle,
   Picklist,
+  ProductTextConfig,
   ValidationRule,
 } from './types';
+import { t } from './i18n';
 
 export interface FormField {
   key: string;
@@ -53,6 +55,40 @@ export function usesBarcode(bundle: Pick<ConfigBundle, 'categories'>, categoryId
     .reverse()
     .find((c) => c.uses_barcode != null);
   return set?.uses_barcode ?? true;
+}
+
+/** The brand and name settings for a category: for each, the nearest category that sets it. */
+export function productIdentity(
+  bundle: Pick<ConfigBundle, 'categories'>,
+  categoryId: string,
+): { brand: ProductTextConfig; name: ProductTextConfig } {
+  const lineage = categoryLineage(bundle, categoryId).reverse();
+  const pick = (k: 'brand' | 'name') =>
+    lineage.find((c) => c.product_identity?.[k])?.product_identity?.[k] ?? {};
+  return { brand: pick('brand'), name: pick('name') };
+}
+
+/**
+ * Fill a derive template ("{vehicle_model} {model_year}") from an item's values. Picklist fields give
+ * their label. Null when nothing could be filled in.
+ */
+export function deriveProductText(
+  form: Pick<CategoryForm, 'fields'>,
+  template: string,
+  values: Record<string, unknown>,
+  language = 'en',
+): string | null {
+  const out = template
+    .replace(/\{([a-z][a-z0-9_]*)\}/g, (_m, key: string) => {
+      const v = values[key];
+      if (v === undefined || v === null || v === '') return '';
+      const f = form.fields.find((x) => x.key === key);
+      const option = f?.picklist?.values.find((o) => o.key === v);
+      return option ? t(option.label, language, option.key) : String(v);
+    })
+    .replace(/\s+/g, ' ')
+    .trim();
+  return out || null;
 }
 
 /**

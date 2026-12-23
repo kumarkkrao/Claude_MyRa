@@ -32,16 +32,18 @@ export const IdentifierInput = z.object({
   value: z.string().trim().min(1).max(100),
 });
 
-export const ProductInput = z
-  .object({
-    catalog_product_id: z.uuid().optional(),
-    brand: z.string().trim().max(200).nullish(),
-    name: z.string().trim().min(1).max(300).optional(),
-    identifiers: z.array(IdentifierInput).max(10).optional(),
-    /** The outside database the details came from (a `catalog.lookup` provider key), if any. */
-    source: z.string().max(60).optional(),
-  })
-  .refine((p) => p.catalog_product_id || p.name, { message: 'Choose a catalogue product or enter its name' });
+/** A product's fields without the name check (a category may build the name from fields). */
+export const ProductFields = z.object({
+  catalog_product_id: z.uuid().optional(),
+  brand: z.string().trim().max(200).nullish(),
+  name: z.string().trim().min(1).max(300).optional(),
+  identifiers: z.array(IdentifierInput).max(10).optional(),
+  /** The outside database the details came from (a `catalog.lookup` provider key), if any. */
+  source: z.string().max(60).optional(),
+});
+export const ProductInput = ProductFields.refine((p) => p.catalog_product_id || p.name, {
+  message: 'Choose a catalogue product or enter its name',
+});
 export type ProductInput = z.infer<typeof ProductInput>;
 
 export interface CatalogProduct {

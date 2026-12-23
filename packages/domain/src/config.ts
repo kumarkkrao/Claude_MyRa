@@ -66,7 +66,7 @@ export async function loadConfigBundle(sql: Sql, country: string, language: stri
     sql`select code, name, is_enabled, languages, default_language, default_time_zone, date_format, currency, sms_available
             from public.country_config order by code`,
     sql`select id, parent_id, key, name, icon, sort_order, expiry_date_types, default_reminder_offsets,
-                 typical_shelf_life_days, opened_shelf_life_days, countries, uses_barcode, is_active
+                 typical_shelf_life_days, opened_shelf_life_days, countries, uses_barcode, product_identity, is_active
             from public.category
            where countries is null or ${country} = any(countries)
            order by sort_order, key`,

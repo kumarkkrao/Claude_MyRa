@@ -44,6 +44,25 @@ export const Country = z.object({
 });
 export type Country = z.infer<typeof Country>;
 
+/** How one of the product's own words (brand or name) is asked for in a category. */
+export const ProductTextConfig = z.object({
+  label: I18n.optional(),
+  placeholder: I18n.optional(),
+  /**
+   * Built from the item's own fields instead of typed, e.g. "{vehicle_model} {model_year}". A picklist
+   * field gives its label. The box is not shown.
+   */
+  derive: z.string().max(200).optional(),
+});
+export type ProductTextConfig = z.infer<typeof ProductTextConfig>;
+
+/** The product's brand and name for a category; null = as the parent category. */
+export const ProductIdentity = z.object({
+  brand: ProductTextConfig.optional(),
+  name: ProductTextConfig.optional(),
+});
+export type ProductIdentity = z.infer<typeof ProductIdentity>;
+
 export const Category = z.object({
   id: z.string(),
   parent_id: z.string().nullable(),
@@ -58,6 +77,8 @@ export const Category = z.object({
   countries: z.array(z.string()).nullable(),
   /** Products carry a shop barcode; null = as the parent category (true at the top). */
   uses_barcode: z.boolean().nullable().optional(),
+  /** Labels for the product's brand and name, or how they are built from fields (cars). */
+  product_identity: ProductIdentity.nullable().optional(),
   is_active: z.boolean(),
 });
 export type Category = z.infer<typeof Category>;

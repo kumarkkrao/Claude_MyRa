@@ -1,6 +1,6 @@
-import { buildCategoryForm, t } from '@mera/config-engine';
-import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { buildCategoryForm, t, type CategoryForm } from '@mera/config-engine';
+import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { Alert, Linking, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
 import { LevelBadge } from '../../components/Bell';
 import { Button } from '../../components/Button';
@@ -11,7 +11,22 @@ import { categoryPath } from '../../lib/categories';
 import { useConfig } from '../../lib/config';
 import { productLabel, useLoad, type ItemDetail, type Match } from '../../lib/items';
 
-function MatchCard({ m, item, onChange }: { m: Match; item: ItemDetail; onChange(): void }) {
+/** Matching types that narrow a product to a batch (lot, serial, dates). */
+const BATCH_TYPES = ['LOT', 'SERIAL', 'EXPIRY', 'BEST_BEFORE', 'MANUFACTURED'];
+
+function MatchCard({
+  m,
+  item,
+  form,
+  vinCheckUrl,
+  onChange,
+}: {
+  m: Match;
+  item: ItemDetail;
+  form: CategoryForm | null;
+  vinCheckUrl: string | null;
+  onChange(): void;
+}) {
   const [lot, setLot] = useState(item.lot ?? '');
   const [busy, setBusy] = useState(false);
   const act = async (fn: () => Promise<unknown>) => {
@@ -25,11 +40,23 @@ function MatchCard({ m, item, onChange }: { m: Match; item: ItemDetail; onChange
       setBusy(false);
     }
   };
-  const needsLot = m.level === 'likely' && !m.matched_fields.includes('lot');
+  // What would confirm this match depends on the category: a lot box only where there is a lot field;
+  // a vehicle is confirmed by its VIN on the official site.
+  const lotField = form?.fields.find((f) => f.attribute.matching_identifier_type === 'LOT');
+  const hasBatch = form?.fields.some((f) => BATCH_TYPES.includes(f.attribute.matching_identifier_type ?? ''));
+  const vinField = form?.fields.find((f) => f.attribute.matching_identifier_type === 'VIN');
+  const vin = vinField ? (item.values[vinField.key] as string | undefined) : undefined;
+  const needsLot = m.level === 'likely' && !!lotField && !m.matched_fields.includes('lot');
+  const help =
+    m.level === 'likely' && vinField
+      ? strings.levelHelp.likelyVehicle
+      : m.level === 'likely' && !hasBatch
+        ? strings.levelHelp.likelyNoBatch
+        : strings.levelHelp[m.level];
   return (
     <View style={s.card}>
       <LevelBadge level={m.level} />
-      {strings.levelHelp[m.level] && <Text style={s.text}>{strings.levelHelp[m.level]}</Text>}
+      {help && <Text style={s.text}>{help}</Text>}
       <Text style={[s.text, { fontWeight: '600' }]}>{m.recall_title}</Text>
       <Text style={s.muted}>
         {strings.item.score} {m.score}/100 · {m.source_name}
@@ -57,6 +84,13 @@ function MatchCard({ m, item, onChange }: { m: Match; item: ItemDetail; onChange
           onPress={() => void Linking.openURL(m.official_url!)}
         />
       )}
+      {m.level !== 'not_affected' && vinCheckUrl && vin && (
+        <Button
+          kind="secondary"
+          title={strings.item.checkVin}
+          onPress={() => void Linking.openURL(vinCheckUrl.replace('{vin}', encodeURIComponent(vin)))}
+        />
+      )}
       {needsLot && (
         <View style={{ gap: 8 }}>
           <Text style={s.text}>{strings.item.addLot}</Text>
@@ -74,7 +108,7 @@ function MatchCard({ m, item, onChange }: { m: Match; item: ItemDetail; onChange
             onPress={() =>
               void act(() =>
                 api('PATCH', `/v1/items/${item.id}`, {
-                  values: { lot_number: lot.trim() },
+                  values: { [lotField!.key]: lot.trim() },
                   version: item.version,
                 }),
               )
@@ -110,10 +144,21 @@ export default function ItemScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { bundle } = useConfig();
   const { data: item, error, loading, reload } = useLoad<ItemDetail>(`/v1/items/${id}`);
+  // Back from editing: show the saved details and any new matches.
+  useFocusEffect(
+    useCallback(() => {
+      void reload();
+    }, [reload]),
+  );
   if (!item) return <Text style={[s.screen, error ? s.error : s.muted]}>{error ?? '…'}</Text>;
   const form = bundle ? buildCategoryForm(bundle, item.category_id, { includeInactive: true }) : null;
   const open = item.matches.filter((m) => m.level !== 'not_affected' && m.status !== 'dismissed');
   const checked = item.matches.filter((m) => m.level === 'not_affected');
+  const vinUrls = (bundle?.settings['recall.vin_check_url'] ?? {}) as Record<string, string>;
+  const vinCheckUrl = vinUrls[item.country ?? 'US'] ?? null;
+  // A vehicle's recalls are fetched from NHTSA just after it is saved; say so for a few minutes.
+  const vehicle = form?.fields.some((f) => f.attribute.matching_identifier_type === 'VIN');
+  const justAdded = item.created_at && Date.now() - new Date(item.created_at).getTime() < 10 * 60_000;
   const action = async (a: 'used' | 'discarded' | 'restore') => {
     await api('POST', `/v1/items/${item.id}/actions`, { action: a });
     void reload();
@@ -130,15 +175,39 @@ export default function ItemScreen() {
         <Text style={s.muted}>{item.product.identifiers.map((i) => `${i.type} ${i.value}`).join(' · ')}</Text>
       )}
       {open.map((m) => (
-        <MatchCard key={m.id} m={m} item={item} onChange={() => void reload()} />
+        <MatchCard
+          key={m.id}
+          m={m}
+          item={item}
+          form={form}
+          vinCheckUrl={vinCheckUrl}
+          onChange={() => void reload()}
+        />
       ))}
+      {vehicle && justAdded && item.matches.length === 0 && (
+        <Text style={s.note}>{strings.item.checkingVehicle}</Text>
+      )}
       {checked.length > 0 && <Text style={s.muted}>{strings.levelHelp.not_affected}</Text>}
       {checked.length > 0 && (
         <Text style={s.muted}>
           {strings.item.notAffected}: {checked.map((m) => m.recall_title).join('; ')}
         </Text>
       )}
-      <Text style={s.h2}>{strings.item.details}</Text>
+      <View style={[s.row, { justifyContent: 'space-between', alignItems: 'center' }]}>
+        <Text style={s.h2}>{strings.item.details}</Text>
+        {item.status === 'active' && (
+          <Button
+            kind="secondary"
+            title={strings.item.edit}
+            onPress={() =>
+              router.push({
+                pathname: '/add/[categoryId]',
+                params: { categoryId: item.category_id, itemId: item.id },
+              })
+            }
+          />
+        )}
+      </View>
       <View style={s.card}>
         {form?.sections.flatMap((sec) =>
           sec.fields

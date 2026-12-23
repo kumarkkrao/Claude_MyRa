@@ -307,11 +307,19 @@ export async function importCatalogCsv(sql: Sql, actor: Actor, raw: unknown) {
 
   const results: ImportRow[] = [];
   const run = async (tx: TxSql) => {
-    const cats = new Map(
-      (await tx<{ id: string; key: string }[]>`select id, key from public.category where is_active`).map(
-        (c) => [c.key, c.id],
-      ),
-    );
+    const catRows = await tx<
+      { id: string; key: string; parent_id: string | null; uses_barcode: boolean | null }[]
+    >`
+      select id, key, parent_id, uses_barcode from public.category where is_active`;
+    const cats = new Map(catRows.map((c) => [c.key, c.id]));
+    // Whether a category's products carry a shop barcode: the nearest category that says so decides,
+    // as in the app's form.
+    const byId = new Map(catRows.map((c) => [c.id, c]));
+    const barcodeIn = (id: string): boolean => {
+      for (let c = byId.get(id); c; c = c.parent_id ? byId.get(c.parent_id) : undefined)
+        if (c.uses_barcode != null) return c.uses_barcode;
+      return true;
+    };
     const [u] = await tx<{ is_test: boolean }[]>`select is_test from public.app_user where id = ${actor.id}`;
     for (const [i, r] of rows.entries()) {
       const line = i + 2;
@@ -343,6 +351,14 @@ export async function importCatalogCsv(sql: Sql, actor: Actor, raw: unknown) {
       }
       if (bad.length) {
         results.push({ line, outcome: 'error', message: `Not a valid ${bad.join(', ')}` });
+        continue;
+      }
+      if (!barcodeIn(categoryId) && ids.some((x) => ['UPC', 'EAN', 'GTIN'].includes(x.type))) {
+        results.push({
+          line,
+          outcome: 'error',
+          message: `Products in ${get('category')} have no shop barcode`,
+        });
         continue;
       }
       const brand = tidyProductText(get('brand'));

@@ -17,7 +17,6 @@ on conflict (code) do nothing;
 -- Picklists -----------------------------------------------------------------
 insert into public.picklist (key, name) values
   ('storage_location', '{"en":"Storage location"}'),
-  ('vehicle_make',     '{"en":"Vehicle make"}'),
   ('dosage_form',      '{"en":"Dosage form"}')
 on conflict (key) do nothing;
 
@@ -35,13 +34,7 @@ join (values
   ('dosage_form', 'capsule', '{"en":"Capsule"}', 2),
   ('dosage_form', 'liquid',  '{"en":"Liquid"}', 3),
   ('dosage_form', 'cream',   '{"en":"Cream / ointment"}', 4),
-  ('dosage_form', 'other',   '{"en":"Other"}', 99),
-  ('vehicle_make', 'ford', '{"en":"Ford"}', 1),
-  ('vehicle_make', 'toyota', '{"en":"Toyota"}', 2),
-  ('vehicle_make', 'honda', '{"en":"Honda"}', 3),
-  ('vehicle_make', 'chevrolet', '{"en":"Chevrolet"}', 4),
-  ('vehicle_make', 'tesla', '{"en":"Tesla"}', 5),
-  ('vehicle_make', 'other', '{"en":"Other"}', 99)
+  ('dosage_form', 'other',   '{"en":"Other"}', 99)
 ) as v(picklist_key, key, label, sort_order) on v.picklist_key = p.key
 on conflict (picklist_id, key) do nothing;
 
@@ -71,6 +64,8 @@ from (values
   ('medicine', 'medicine.otc',  '{"en":"Over-the-counter"}',  'pill',      1, '{expiry,opened_shelf_life}', '{"expiry":[30,7,1,0]}', null, null),
   ('medicine', 'medicine.rx',   '{"en":"Prescription"}',      'rx',        2, '{expiry,opened_shelf_life}', '{"expiry":[30,7,1,0]}', null, null),
   ('baby', 'baby.formula',      '{"en":"Infant formula"}',    'bottle',    1, '{expiry,opened_shelf_life}', '{"expiry":[14,3,1,0]}', null, 30),
+  ('baby', 'baby.food',         '{"en":"Baby food and snacks"}', 'baby_food', 2, '{expiry,best_before}', '{"expiry":[7,1],"best_before":[7,1]}', null, null),
+  ('baby', 'baby.gear',         '{"en":"Baby gear (cribs, strollers, carriers)"}', 'stroller', 3, '{}', '{}', null, null),
   ('vehicles', 'vehicles.cars', '{"en":"Cars and trucks"}',   'car',       1, '{service_due}', '{"service_due":[14,0]}', null, null),
   ('vehicles', 'vehicles.car_seats', '{"en":"Car seats"}',    'car_seat',  2, '{expiry}', '{"expiry":[90,30,0]}', null, null),
   ('vehicles', 'vehicles.tires','{"en":"Tires"}',             'tire',      3, '{}', '{}', null, null)
@@ -98,7 +93,7 @@ from (values
   ('storage_location',  '{"en":"Storage location"}',    null,                                              'picklist',null, 'storage_location', false, null, 'location', true),
   ('model_number',      '{"en":"Model number"}',        '{"en":"Usually on a label on the back or base"}', 'text',    null, null, true,  'MODEL',  null, false),
   ('vin',               '{"en":"VIN"}',                 '{"en":"17 characters, on the dashboard or door"}','text',    null, null, true,  'VIN',    null, false),
-  ('vehicle_make',      '{"en":"Make"}',                null,                                              'picklist',null, 'vehicle_make', false, null, null, false),
+  ('vehicle_make',      '{"en":"Make"}',                null,                                              'text',    null, null,           false, null, null, false),
   ('vehicle_model',     '{"en":"Model"}',               null,                                              'text',    null, null, false, null,     null, false),
   ('model_year',        '{"en":"Model year"}',          null,                                              'number',  null, null, true,  'MODEL_YEAR', null, false),
   ('manufacture_date',  '{"en":"Date of manufacture"}', null,                                              'date',    null, null, true,  'MANUFACTURED', null, false),
@@ -165,10 +160,10 @@ from (values
   ('other', 'model_number','identity', 20, false, false, null),
   ('other', 'expiry_date', 'dates',    10, false, true,  null),
   -- vehicles
-  ('vehicles.cars', 'vin',              'identity', 10, true,  true,  null),
-  ('vehicles.cars', 'vehicle_make',     'identity', 20, false, true,  null),
-  ('vehicles.cars', 'vehicle_model',    'identity', 30, false, true,  null),
-  ('vehicles.cars', 'model_year',       'identity', 40, false, true,  null),
+  ('vehicles.cars', 'vin',              'identity', 10, false, true,  null),
+  ('vehicles.cars', 'vehicle_make',     'identity', 20, true,  true,  null),
+  ('vehicles.cars', 'vehicle_model',    'identity', 30, true,  true,  null),
+  ('vehicles.cars', 'model_year',       'identity', 40, true,  true,  null),
   ('vehicles.cars', 'service_due_date', 'dates',    10, false, false, null),
   ('vehicles.car_seats', 'model_number',     'identity', 10, true,  true,  null),
   ('vehicles.car_seats', 'serial_number',    'identity', 20, false, false, null),
@@ -209,6 +204,39 @@ from (values ('quantity', 10), ('store', 30), ('price', 40)) as x(attr_key, ord)
 join public.category c on c.key = 'vehicles.cars'
 join public.attribute_definition a on a.key = x.attr_key
 on conflict (category_id, attribute_id) do nothing;
+
+-- Baby gear (cribs, strollers, carriers): recalled by model number and date code, not by lot or
+-- expiry; the inherited expiry, lot and opened dates are switched off.
+insert into public.category_attribute (category_id, attribute_id, section, display_order, is_required, show_in_list, is_active)
+select c.id, a.id, x.section, x.ord, x.req, x.list, x.active
+from (values
+  ('model_number',     'identity', 10, true,  true,  true),
+  ('serial_number',    'identity', 20, false, false, true),
+  ('manufacture_date', 'identity', 30, false, false, true),
+  ('expiry_date',      'dates',    10, false, false, false),
+  ('lot_number',       'identity', 40, false, false, false),
+  ('opened_date',      'dates',    30, false, false, false)
+) as x(attr_key, section, ord, req, list, active)
+join public.category c on c.key = 'baby.gear'
+join public.attribute_definition a on a.key = x.attr_key
+on conflict (category_id, attribute_id) do nothing;
+
+-- How each category asks for the product's brand and name (console: Categories, product_identity).
+-- Cars build theirs from make, model and year. Set only where none is set, so console edits stay.
+update public.category c set product_identity = x.pi::jsonb
+from (values
+  ('vehicles.cars', '{"brand":{"label":{"en":"Make"},"derive":"{vehicle_make}"},"name":{"label":{"en":"Model"},"derive":"{vehicle_model} {model_year}"}}'),
+  ('vehicles.car_seats', '{"name":{"label":{"en":"Car seat name"},"placeholder":{"en":"Car seat name, e.g. 4Ever DLX"}}}'),
+  ('vehicles.tires', '{"brand":{"placeholder":{"en":"Brand, e.g. Michelin"}},"name":{"label":{"en":"Tire line"},"placeholder":{"en":"Tire line, e.g. Defender T+H"}}}'),
+  ('food', '{"name":{"placeholder":{"en":"Product name and size, e.g. Honey Oat Granola 16 oz"}}}'),
+  ('medicine', '{"name":{"placeholder":{"en":"Name as on the box, e.g. Children''s Ibuprofen Oral Suspension"}}}'),
+  ('supplements', '{"name":{"placeholder":{"en":"Name as on the bottle, e.g. Vitamin D3 2000 IU"}}}'),
+  ('baby.gear', '{"name":{"placeholder":{"en":"Product, e.g. Folding Crib or Travel Stroller"}}}'),
+  ('appliances', '{"name":{"placeholder":{"en":"Product, e.g. Stand Mixer 5 qt"}}}'),
+  ('electronics', '{"name":{"placeholder":{"en":"Product, e.g. Wireless Earbuds"}}}'),
+  ('toys', '{"name":{"placeholder":{"en":"Toy, e.g. Wooden Train Set"}}}')
+) as x(key, pi)
+where c.key = x.key and c.product_identity is null;
 
 -- Field guides (the (i) next to a field). Set only where none is set, so console edits stay.
 update public.attribute_definition a set find_guide = g.guide::jsonb
@@ -335,13 +363,14 @@ insert into public.app_setting (key, value, description, is_public) values
         "attribution":"U.S. FDA National Drug Code Directory"},
        {"key":"nhtsa.vpic","name":"NHTSA vehicle decoder","kind":"vpic","codes":"vin","enabled":true,
         "url":"https://vpic.nhtsa.dot.gov/api/vehicles/DecodeVinValues/{code}?format=json","category_key":"vehicles.cars",
-        "attribution":"NHTSA vPIC"}
-     ]}', 'Outside product databases asked when a scanned code is not in MERA (needs the catalog.external_lookup entitlement). Asked in this order; only the code is sent. Answers are kept cache_days (misses miss_cache_days). Turn one off with "enabled": false.', false),
+        "attribution":"NHTSA vPIC","free":true}
+     ]}', 'Outside product databases asked when a scanned code is not in MERA (needs the catalog.external_lookup entitlement, except providers marked "free": true). Asked in this order; only the code is sent. Answers are kept cache_days (misses miss_cache_days). Turn one off with "enabled": false.', false),
   ('catalog.dedupe', '{"min_similarity":0.55,"min_brand_similarity":0.5,"scan_limit":5000}', 'Likely duplicates for the console queue: brand-and-name similarity (0-1) at least min_similarity in the same main category, brands at least min_brand_similarity alike when both are known, and no conflicting barcode, model number, drug code or VIN. A shared identifier always counts. scan_limit caps one full catalogue scan.', false),
   ('catalog.quality_rank', '{"verified":0.15,"external_source":0.05,"user_submitted":0,"llm_extracted":-0.05}', 'Added to a product''s search score by its data quality, so verified products come first.', false),
   ('catalog.import.max_rows', '5000', 'Most rows in one CSV catalogue import.', false),
   ('partner.api_key_prefix', '"mera_pk"', 'Start of every manufacturer API key (the rest is random). Keys are shown once and stored only as a hash.', false),
   ('partner.email.require_auth', 'true', 'Recall emails count only when the mail passed DKIM or SPF for the sender''s domain (reported by the inbound mail service), besides coming from an approved address.', false),
+  ('recall.vin_check_url', '{"US":"https://www.nhtsa.gov/recalls?vin={vin}"}', 'Per country: the official page where a person checks whether their own vehicle (by VIN) is in a recall. Shown as "Check my VIN" on a vehicle''s recall. {vin} is replaced by the item''s VIN.', true),
   ('partner.email.address', '"recalls@mera.test"', 'Where manufacturers send recall emails (placeholder until there is a domain and an inbound mail service).', true),
   ('recall.import.max_rows', '5000', 'Most rows in one recall CSV import.', false),
   ('harness.enabled', 'true', 'Allow the test tools (simulate, replay, clock override). Turn off in production.', false)

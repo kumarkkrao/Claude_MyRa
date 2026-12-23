@@ -4,14 +4,24 @@ import {
   can,
   type CategoryForm,
   type ConfigBundle,
+  deriveProductText,
+  productIdentity,
+  usesBarcode,
   validateValues,
 } from '@mera/config-engine';
 import { normalizeIdentifier, vehicleKey } from '@mera/matching';
 import { z } from 'zod';
-import { resolveProduct, ProductInput, getProducts, type CatalogProduct } from './catalog.js';
+import {
+  resolveProduct,
+  ProductFields,
+  type ProductInput,
+  getProducts,
+  type CatalogProduct,
+} from './catalog.js';
 import { getSetting, loadConfigBundle, loadFlags, loadPlans, loadTrial } from './config.js';
 import { type Actor, withTx } from './context.js';
 import { DomainError } from './errors.js';
+import { fillFromCodes, type FetchFn } from './product-lookup.js';
 import { addDays, type HouseholdClock, householdToday } from './time.js';
 
 export const ENTRY_MODES = [
@@ -28,7 +38,8 @@ export const ENTRY_MODES = [
 export const CreateItemInput = z.object({
   household_id: z.uuid().optional(),
   category_id: z.uuid(),
-  product: ProductInput,
+  /** Brand and name, unless the category builds them from fields (cars). */
+  product: ProductFields.default({}),
   values: z.record(z.string(), z.unknown()).default({}),
   entry_mode: z.enum(ENTRY_MODES).default('manual'),
 });
@@ -36,7 +47,9 @@ export type CreateItemInput = z.input<typeof CreateItemInput>;
 
 export const UpdateItemInput = z
   .object({
-    values: z.record(z.string(), z.unknown()),
+    values: z.record(z.string(), z.unknown()).default({}),
+    /** A different product (e.g. a typo in the name fixed). Categories that build it from fields ignore this. */
+    product: ProductFields.optional(),
     /** Optimistic concurrency: the version the client last saw. */
     version: z.number().int().positive().optional(),
     reminder_offsets_override: z
@@ -315,7 +328,12 @@ async function enforceItemLimit(sql: Sql | TxSql, userId: string, h: WritableHou
 }
 
 /** Add an item. Validates against the category's configuration, the same rules the app shows. */
-export async function createItem(sql: Sql, actor: Actor, raw: unknown): Promise<ItemRow> {
+export async function createItem(
+  sql: Sql,
+  actor: Actor,
+  raw: unknown,
+  opts: SaveItemOptions = {},
+): Promise<ItemRow> {
   if (actor.type !== 'user' || !actor.id) throw new DomainError('unauthenticated', 'Sign in required');
   const parsed = CreateItemInput.safeParse(raw);
   if (!parsed.success)
@@ -325,8 +343,12 @@ export async function createItem(sql: Sql, actor: Actor, raw: unknown): Promise<
   await enforceItemLimit(sql, actor.id, h);
   const bundle = await bundleFor(sql, h.country);
   const form = formOrThrow(bundle, input.category_id);
-  const v = validateValues(form, input.values, { today: householdToday(h) });
+  const given = opts.lookup
+    ? (await fillFromCodes(sql, actor.id, form, input.values, opts.lookup)).values
+    : input.values;
+  const v = validateValues(form, given, { today: householdToday(h) });
   if (!v.ok) validationError(v.errors);
+  const product = productForCategory(bundle, form, input.product, v.cleaned);
   const { columns, attributes } = splitValues(form, v.cleaned);
 
   // A category with a typical shelf life suggests an expiry date, marked as estimated.
@@ -338,7 +360,7 @@ export async function createItem(sql: Sql, actor: Actor, raw: unknown): Promise<
   }
 
   return withTx(sql, actor, async (tx) => {
-    const productId = await resolveProduct(tx, actor, input.category_id, input.product, h.country);
+    const productId = await resolveProduct(tx, actor, input.category_id, product, h.country);
     const row = {
       household_id: h.id,
       catalog_product_id: productId,
@@ -359,6 +381,54 @@ export async function createItem(sql: Sql, actor: Actor, raw: unknown): Promise<
   });
 }
 
+/** Options for saving an item from the API: outside lookups that may fill empty fields. */
+export interface SaveItemOptions {
+  /** Look up codes the item carries (a VIN) to fill fields left empty. Off when not given. */
+  lookup?: { fetchFn?: FetchFn };
+}
+
+const BARCODE_TYPES = new Set(['UPC', 'EAN', 'GTIN', 'GTIN14', 'GTIN13', 'GTIN12', 'GTIN8']);
+
+/**
+ * The product as the category's form defines it: a category that builds the brand and name from
+ * fields (cars: make, model, year) always does so; a category without shop barcodes takes none;
+ * a VIN belongs to the item (one vehicle), never to the shared product.
+ */
+function productForCategory(
+  bundle: ConfigBundle,
+  form: CategoryForm,
+  product: ProductInput,
+  values: Record<string, unknown>,
+): ProductInput {
+  const ids = (product.identifiers ?? []).filter((i) => i.type.toUpperCase() !== 'VIN');
+  if (!usesBarcode(bundle, form.category.id) && ids.some((i) => BARCODE_TYPES.has(i.type.toUpperCase())))
+    throw new DomainError('validation_failed', 'Products in this category have no shop barcode', {
+      errors: [{ field: 'barcode', code: 'not_used', message: 'This category has no barcode' }],
+    });
+  const identity = productIdentity(bundle, form.category.id);
+  if (!identity.brand.derive && !identity.name.derive) {
+    if (!product.catalog_product_id && !product.name)
+      validationError([
+        { field: 'product', code: 'required', message: 'Choose a catalogue product or enter its name' },
+      ]);
+    return { ...product, identifiers: ids };
+  }
+  const brand = identity.brand.derive
+    ? deriveProductText(form, identity.brand.derive, values)
+    : product.brand;
+  const name = identity.name.derive ? deriveProductText(form, identity.name.derive, values) : product.name;
+  if (!name)
+    validationError([
+      { field: 'product', code: 'required', message: 'Fill in the fields the product name is built from' },
+    ]);
+  return {
+    brand: brand ?? null,
+    name: name!,
+    identifiers: ids,
+    ...(product.source && { source: product.source }),
+  };
+}
+
 async function loadItemForWrite(sql: Sql | TxSql, userId: string, itemId: string) {
   const households = await memberHouseholds(sql, userId);
   if (!households.length) throw new DomainError('not_found', 'Item not found');
@@ -372,7 +442,13 @@ async function loadItemForWrite(sql: Sql | TxSql, userId: string, itemId: string
 }
 
 /** Change an item's details. Changing the lot or a date re-scores its matches (see matching). */
-export async function updateItem(sql: Sql, actor: Actor, itemId: string, raw: unknown): Promise<ItemRow> {
+export async function updateItem(
+  sql: Sql,
+  actor: Actor,
+  itemId: string,
+  raw: unknown,
+  opts: SaveItemOptions = {},
+): Promise<ItemRow> {
   if (!actor.id) throw new DomainError('unauthenticated', 'Sign in required');
   const parsed = UpdateItemInput.safeParse(raw);
   if (!parsed.success)
@@ -380,10 +456,12 @@ export async function updateItem(sql: Sql, actor: Actor, itemId: string, raw: un
   const { item, h } = await loadItemForWrite(sql, actor.id, itemId);
   if (parsed.data.version !== undefined && parsed.data.version !== item.version)
     throw new DomainError('conflict', 'This item was changed elsewhere; reload it and try again');
-  const form = formOrThrow(await bundleFor(sql, h.country), item.category_id);
+  const bundle = await bundleFor(sql, h.country);
+  const form = formOrThrow(bundle, item.category_id);
   const previous = itemValues(form, item);
-  const merged = { ...previous, ...parsed.data.values };
+  let merged: Record<string, unknown> = { ...previous, ...parsed.data.values };
   for (const [k, val] of Object.entries(parsed.data.values)) if (val === null) delete merged[k];
+  if (opts.lookup) merged = (await fillFromCodes(sql, actor.id, form, merged, opts.lookup)).values;
   const v = validateValues(form, merged, { today: householdToday(h), previous });
   if (!v.ok) validationError(v.errors);
   const { columns, attributes } = splitValues(form, v.cleaned);
@@ -396,12 +474,21 @@ export async function updateItem(sql: Sql, actor: Actor, itemId: string, raw: un
     }
   }
   if ('expiry_date' in parsed.data.values) columns.expiry_estimated = false;
+  // A new product when one was given, or when the category builds it from fields that changed.
+  const identity = productIdentity(bundle, form.category.id);
+  const derived = !!(identity.brand.derive || identity.name.derive);
+  const newProduct =
+    derived || parsed.data.product
+      ? productForCategory(bundle, form, parsed.data.product ?? {}, v.cleaned)
+      : null;
   return withTx(sql, actor, async (tx) => {
     const set: Record<string, unknown> = {
       ...columns,
       attributes: tx.json(attributes as never),
       version: item.version + 1,
     };
+    if (newProduct)
+      set.catalog_product_id = await resolveProduct(tx, actor, item.category_id, newProduct, h.country);
     if (parsed.data.reminder_offsets_override !== undefined)
       set.reminder_offsets_override = parsed.data.reminder_offsets_override
         ? tx.json(parsed.data.reminder_offsets_override)

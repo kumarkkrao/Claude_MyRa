@@ -16,6 +16,15 @@
 - **Manufacturer recall posting** (owner request 2026-12-23; owner test Step 16 passed: item on the phone, recall posted with an API key, alert received): console → Manufacturers. Staff add and verify an organisation, approve its brands and the email addresses it may send from, and issue API keys (shown once, stored as a hash; sandbox keys reach only test accounts). Recalls arrive by `POST /v1/partner/recalls` or by email in the template (docs/MANUFACTURERS.md); each organisation has its own source with trust `verified_manufacturer`, matched immediately. A brand the organisation is not approved for is refused; the first N recalls can be held for review; every submission is kept. Email needs an inbound mail service on MERA's own domain (not chosen yet); until then staff can paste an email in the console, with the same checks. `scripts/windows/post-recall.ps1` posts a test recall with a key.
 - **Recall CSV import** (console → Pipeline → Import recalls): one row per affected product; dry run first; recalls are matched and alerted at once (source `admin.import`).
 
+- **Forms fit each category** (owner review 2026-12-24):
+  - Cars are named from make, model and year (`category.product_identity`, editable in the console); no brand or name boxes. Two people with the same car share one product; the VIN stays on each person's own item.
+  - A VIN typed in full fills make, model and year at once (NHTSA vPIC, free for every plan: `"free": true` on the provider in `catalog.lookup`); the server does the same when an item arrives with only a VIN. Make is now free text: the five-make list sent every other make to "Other", which could never be looked up. Make, model and year are required for cars (NHTSA looks recalls up by them); the VIN is optional.
+  - A car's recall card says to check the VIN on NHTSA's site (`recall.vin_check_url`, per country) instead of asking for a lot number; the lot box shows only where the category has a lot field.
+  - Items can be edited (item page → Edit details): the same form, with what changed sent; a typo in the product name moves the item to the right product; a car's new year does so by itself.
+  - Labels and examples for brand and name per category (tires: "Tire line"; medicine: "as on the box"; and others).
+  - New sub-categories Baby gear (model number required; no expiry, lot or opened dates) and Baby food.
+  - Intake points follow the same rules: a barcode is refused for a category without one (app, API and catalogue CSV), a VIN never goes on the shared product, recall imports and manufacturer posts must name categories that exist.
+
 ### Phase 3 next
 - Optional: email posting end to end once MERA has its own domain and an inbound mail service (the pasted-email path in the console works now).
 - 3.4 Label and receipt photos (on-server text reading, free).

@@ -1,5 +1,5 @@
 import type { Sql, TxSql } from '@mera/db';
-import { can } from '@mera/config-engine';
+import { can, type CategoryForm } from '@mera/config-engine';
 import { tidyProductText, type ScannedCode } from '@mera/matching';
 import { type CodeLookup, lookupCode } from './catalog.js';
 import { getSetting, loadFlags, loadPlans, loadTrial } from './config.js';
@@ -16,6 +16,8 @@ export interface LookupProvider {
   category_key: string;
   rx_category_key?: string;
   attribution: string;
+  /** Asked for everyone, whatever their plan (e.g. decoding a VIN, which is a safety lookup). */
+  free?: boolean;
 }
 
 export interface LookupSettings {
@@ -157,7 +159,7 @@ export function readVpic(body: unknown, provider: LookupProvider, vin: string): 
   const model = clean(r.Model);
   const year = Number(clean(r.ModelYear));
   const values: Record<string, string | number> = { vin };
-  values.vehicle_make = make.toLowerCase();
+  values.vehicle_make = tidyCase(make);
   if (model) values.vehicle_model = model;
   if (Number.isInteger(year) && year > 1900) values.model_year = year;
   return {
@@ -254,12 +256,12 @@ async function askProvider(
 export async function externalLookup(
   sql: Sql | TxSql,
   scan: ScannedCode,
-  opts: { fetchFn?: FetchFn } = {},
+  opts: { fetchFn?: FetchFn; onlyFree?: boolean } = {},
 ): Promise<LookupSuggestion | null> {
   const settings = await loadLookupSettings(sql);
   const fetchFn = opts.fetchFn ?? ((url, init) => fetch(url, init));
   const asks = settings.providers
-    .filter((p) => p.enabled)
+    .filter((p) => p.enabled && (!opts.onlyFree || p.free))
     .map((p) => ({ p, code: codeFor(p, scan) }))
     .filter((x): x is { p: LookupProvider; code: string } => !!x.code);
   const answers = await Promise.all(asks.map(({ p, code }) => askProvider(sql, settings, p, code, fetchFn)));
@@ -283,6 +285,41 @@ export async function lookupCodeForUser(
   const r = await lookupCode(sql, code, symbology);
   if (r.product || (!r.scan.barcode && !r.scan.gtin && !r.scan.ndc && !r.scan.vin))
     return { ...r, external: 'skipped' };
-  if (!(await userCan(sql, userId, 'catalog.external_lookup'))) return { ...r, external: 'not_entitled' };
-  return { ...r, suggestion: await externalLookup(sql, r.scan, opts), external: 'asked' };
+  const entitled = await userCan(sql, userId, 'catalog.external_lookup');
+  // Without the entitlement, only providers marked free are asked (a VIN decode, for one).
+  const suggestion = await externalLookup(sql, r.scan, { ...opts, onlyFree: !entitled });
+  if (!entitled && !suggestion) return { ...r, external: 'not_entitled' };
+  return { ...r, suggestion, external: 'asked' };
+}
+
+/**
+ * Fill an item's empty fields from a code it carries (today: a VIN gives make, model and year), so
+ * an item saved with only a VIN can still be checked for recalls. Only fields the category's form
+ * has are filled, and nothing the person typed is replaced.
+ */
+export async function fillFromCodes(
+  sql: Sql,
+  userId: string,
+  form: Pick<CategoryForm, 'fields'>,
+  values: Record<string, unknown>,
+  opts: { fetchFn?: FetchFn } = {},
+): Promise<{ values: Record<string, unknown>; filledFrom: string | null }> {
+  const empty = (k: string) => values[k] === undefined || values[k] === null || values[k] === '';
+  for (const f of form.fields) {
+    if (f.attribute.matching_identifier_type !== 'VIN' || empty(f.key)) continue;
+    if (!form.fields.some((x) => x.key !== f.key && x.attribute.is_matching_key && empty(x.key))) continue;
+    const r = await lookupCodeForUser(sql, userId, String(values[f.key]), undefined, opts);
+    const suggestion = r.suggestion as LookupSuggestion | undefined;
+    const found: Record<string, unknown> = suggestion?.values ?? {};
+    const out = { ...values };
+    let filled = false;
+    for (const [k, v] of Object.entries(found)) {
+      if (form.fields.some((x) => x.key === k) && empty(k) && v !== null && v !== '') {
+        out[k] = v;
+        filled = true;
+      }
+    }
+    return { values: out, filledFrom: filled ? (suggestion?.provider_name ?? null) : null };
+  }
+  return { values, filledFrom: null };
 }

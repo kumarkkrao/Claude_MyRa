@@ -29,6 +29,8 @@ export interface Item {
   expiry_estimated: boolean;
   version: number;
   product: { id: string; brand: string | null; name: string; identifiers: { type: string; value: string }[] };
+  created_at?: string;
+  country?: string;
   top_match: { level: string; score: number; recall_title: string; match_id: string } | null;
   next_reminder_on: string | null;
 }

@@ -1,13 +1,15 @@
 import {
   buildCategoryForm,
   defaultValues,
+  deriveProductText,
+  productIdentity,
   t,
   usesBarcode,
   validateValues,
   type FieldError,
 } from '@mera/config-engine';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
   KeyboardAvoidingView,
@@ -25,6 +27,9 @@ import { colors, s } from '../../components/theme';
 import { language, strings } from '../../i18n';
 import { api, ApiError } from '../../lib/api';
 import { useConfig } from '../../lib/config';
+import type { ItemDetail } from '../../lib/items';
+
+const VIN_RE = /^[A-HJ-NPR-Z0-9]{17}$/i;
 
 interface CatalogHit {
   id: string;
@@ -36,6 +41,8 @@ interface CatalogHit {
 /**
  * The confirm screen every entry mode ends on: the product (catalogue search, or brand, name and
  * barcode), then the category's own fields from configuration. Saving checks recalls at once.
+ * With `itemId` it edits that item instead. A category can build the product's name from its fields
+ * (cars: make, model, year), set in the console under Categories → product_identity.
  */
 export default function AddItem() {
   const params = useLocalSearchParams<{
@@ -55,6 +62,8 @@ export default function AddItem() {
     values?: string;
     source?: string;
     sourceName?: string;
+    /** Edit this item instead of adding one. */
+    itemId?: string;
   }>();
   const { bundle } = useConfig();
   const form = useMemo(
@@ -106,8 +115,71 @@ export default function AddItem() {
   const [error, setError] = useState<string | null>(null);
   const [similar, setSimilar] = useState<CatalogHit | null>(null);
   const [newConfirmed, setNewConfirmed] = useState(false);
+  const [filledFrom, setFilledFrom] = useState<string | null>(params.sourceName ?? null);
+  const [editing, setEditing] = useState<ItemDetail | null>(null);
+  const lastVin = useRef<string | null>(null);
 
-  if (!form) return <Text style={s.muted}>…</Text>;
+  // Editing: load the item and fill the form with what it has.
+  useEffect(() => {
+    if (!params.itemId || !form) return;
+    void api<ItemDetail>('GET', `/v1/items/${params.itemId}`).then((it) => {
+      setEditing(it);
+      const v: Record<string, unknown> = {};
+      for (const f of form.fields) if (it.values[f.key] != null) v[f.key] = it.values[f.key];
+      setValues(v);
+      setPicked({ id: it.product.id, brand: it.product.brand, name: it.product.name });
+      setBrand(it.product.brand ?? '');
+      setName(it.product.name);
+    });
+  }, [params.itemId, form]);
+
+  if (!form || (params.itemId && !editing)) return <Text style={s.muted}>…</Text>;
+  // How this category asks for the brand and name, or builds them from fields (console setting).
+  const identity = bundle ? productIdentity(bundle, form.category.id) : { brand: {}, name: {} };
+  const derived = !!(identity.brand.derive || identity.name.derive);
+  const derivedLabel = derived
+    ? [
+        identity.brand.derive ? deriveProductText(form, identity.brand.derive, values, language) : null,
+        identity.name.derive ? deriveProductText(form, identity.name.derive, values, language) : null,
+      ]
+        .filter(Boolean)
+        .join(' ')
+    : '';
+  const derivedFrom = [identity.brand.derive, identity.name.derive]
+    .flatMap((tpl) => [...(tpl ?? '').matchAll(/\{([a-z0-9_]+)\}/g)].map((m) => m[1]!))
+    .map((k) => form.fields.find((f) => f.key === k))
+    .filter((f): f is NonNullable<typeof f> => !!f)
+    .map((f) => t(f.attribute.label, language, f.key));
+  const brandLabel = t(identity.brand.placeholder ?? identity.brand.label, language, strings.product.brand);
+  const nameLabel = t(identity.name.placeholder ?? identity.name.label, language, strings.product.name);
+
+  // A VIN typed in full is decoded at once (free): make, model and year fill the empty fields.
+  const decodeVin = async (vin: string, current: Record<string, unknown>) => {
+    if (lastVin.current === vin) return;
+    lastVin.current = vin;
+    try {
+      const r = await api<{
+        suggestion?: { provider_name: string; values?: Record<string, unknown> } | null;
+      }>('GET', `/v1/catalog/lookup?code=${encodeURIComponent(vin)}`);
+      const found = r.suggestion?.values ?? {};
+      const next = { ...current };
+      let filled = false;
+      for (const [k, v] of Object.entries(found)) {
+        const f = form.fields.find((x) => x.key === k);
+        const empty = next[k] === undefined || next[k] === null || next[k] === '';
+        if (f && empty && v != null && v !== '') {
+          next[k] = f.attribute.data_type === 'number' ? Number(v) : v;
+          filled = true;
+        }
+      }
+      if (filled) {
+        setValues(next);
+        setFilledFrom(r.suggestion!.provider_name);
+      }
+    } catch {
+      // Decoding is a help: the person can type make, model and year.
+    }
+  };
   // What MERA can match on, from the fields' matching types in configuration.
   const filled = (f: { key: string }) => {
     const v = values[f.key];
@@ -160,7 +232,7 @@ export default function AddItem() {
     setChecked(true);
     const v = validateValues(form, values, { language, today });
     setErrors(v.errors);
-    if (!picked && !name.trim()) return setError(strings.product.nameRequired);
+    if (!derived && !picked && !name.trim()) return setError(strings.product.nameRequired);
     if (v.errors.length) {
       // Say what is missing next to the Save button, where the user is looking.
       const labels = v.errors.map((e) => {
@@ -170,7 +242,7 @@ export default function AddItem() {
       return setError(`${strings.form.fixFields}: ${[...new Set(labels)].join(', ')}`);
     }
     // Before a new product without a barcode joins the catalogue, offer the one MERA may already have.
-    if (!picked && !upc.trim() && !newConfirmed) {
+    if (!derived && !editing && !picked && !upc.trim() && !newConfirmed) {
       try {
         const q = [brand, name].filter((x) => x.trim()).join(' ');
         const r = await api<{ data: CatalogHit[] }>(
@@ -184,6 +256,33 @@ export default function AddItem() {
     }
     setBusy(true);
     setError(null);
+    if (editing) {
+      try {
+        // Send what changed; a field emptied is sent as null so it is cleared.
+        const changed: Record<string, unknown> = {};
+        for (const f of form.fields) {
+          const before = editing.values[f.key] ?? null;
+          const now = values[f.key] === '' || values[f.key] === undefined ? null : values[f.key];
+          if (JSON.stringify(before) !== JSON.stringify(now)) changed[f.key] = now;
+        }
+        const productChanged = !derived && !picked;
+        await api('PATCH', `/v1/items/${editing.id}`, {
+          values: changed,
+          version: editing.version,
+          ...(productChanged && { product: { brand: brand.trim() || null, name: name.trim() } }),
+        });
+        router.back();
+      } catch (e) {
+        if (e instanceof ApiError && e.code === 'validation_failed') {
+          const d = e.details as { errors?: FieldError[] } | undefined;
+          if (d?.errors) setErrors(d.errors);
+        }
+        setError(e instanceof Error ? e.message : String(e));
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
     try {
       const res = await api<{ item: { id: string }; matches: { level: string }[] }>('POST', '/v1/items', {
         category_id: params.categoryId,
@@ -195,16 +294,18 @@ export default function AddItem() {
               : picked
                 ? 'search'
                 : 'manual',
-        product: picked
-          ? { catalog_product_id: picked.id, identifiers: upc ? [{ type: 'UPC', value: upc }] : undefined }
-          : {
-              brand: brand.trim() || null,
-              name: name.trim(),
-              ...(params.source && { source: params.source }),
-              identifiers: upc.trim()
-                ? [{ type: upc.replace(/\D/g, '').length === 13 ? 'EAN' : 'UPC', value: upc.trim() }]
-                : [],
-            },
+        product: derived
+          ? {}
+          : picked
+            ? { catalog_product_id: picked.id, identifiers: upc ? [{ type: 'UPC', value: upc }] : undefined }
+            : {
+                brand: brand.trim() || null,
+                name: name.trim(),
+                ...(params.source && { source: params.source }),
+                identifiers: upc.trim()
+                  ? [{ type: upc.replace(/\D/g, '').length === 13 ? 'EAN' : 'UPC', value: upc.trim() }]
+                  : [],
+              },
         values,
       });
       const alerting = res.matches.some((m) => m.level !== 'not_affected');
@@ -223,35 +324,44 @@ export default function AddItem() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Stack.Screen options={{ title: t(form.category.name, language, form.category.key) }} />
+      <Stack.Screen
+        options={{
+          title: editing ? strings.item.edit : t(form.category.name, language, form.category.key),
+        }}
+      />
       <ScrollView contentContainerStyle={s.screen} keyboardShouldPersistTaps="handled">
         <Text style={s.h2}>{strings.product.section}</Text>
-        {picked ? (
+        {filledFrom && <Text style={s.note}>{strings.scan.filledFrom.replace('{source}', filledFrom)}</Text>}
+        {derived ? (
+          <View style={s.card}>
+            <Text style={s.text}>{derivedLabel || '—'}</Text>
+            <Text style={s.muted}>
+              {strings.product.derivedFrom.replace('{fields}', derivedFrom.join(', '))}
+            </Text>
+          </View>
+        ) : picked ? (
           <View style={s.card}>
             <Text style={s.text}>{[picked.brand, picked.name].filter(Boolean).join(' ')}</Text>
-            <Text style={s.muted}>{strings.product.fromCatalogue}</Text>
+            <Text style={s.muted}>{editing ? strings.product.current : strings.product.fromCatalogue}</Text>
             <Button kind="secondary" title={strings.product.change} onPress={() => setPicked(null)} />
           </View>
         ) : (
           <View style={{ gap: 8 }}>
-            {params.sourceName && (
-              <Text style={s.note}>{strings.scan.filledFrom.replace('{source}', params.sourceName)}</Text>
-            )}
             <TextInput
               style={s.input}
-              placeholder={strings.product.brand}
+              placeholder={brandLabel}
               value={brand}
               onChangeText={setBrand}
-              accessibilityLabel={strings.product.brand}
+              accessibilityLabel={t(identity.brand.label, language, strings.product.brand)}
             />
             <TextInput
               style={s.input}
-              placeholder={strings.product.name}
+              placeholder={nameLabel}
               value={name}
-              accessibilityLabel={strings.product.name}
+              accessibilityLabel={t(identity.name.label, language, strings.product.name)}
               onChangeText={(v) => {
                 setName(v);
-                void search(`${brand} ${v}`);
+                if (!editing) void search(`${brand} ${v}`);
               }}
             />
             {hits.map((h) => (
@@ -268,7 +378,7 @@ export default function AddItem() {
             ))}
           </View>
         )}
-        {barcode && (
+        {barcode && !editing && (
           <>
             <InfoLabel label={strings.product.barcodeLabel} guide={strings.product.barcodeGuide} />
             <TextInput
@@ -298,6 +408,13 @@ export default function AddItem() {
             const next = { ...values, [k]: v };
             setValues(next);
             if (checked) setErrors(validateValues(form, next, { language, today }).errors);
+            const f = form.fields.find((x) => x.key === k);
+            if (
+              f?.attribute.matching_identifier_type === 'VIN' &&
+              typeof v === 'string' &&
+              VIN_RE.test(v.trim())
+            )
+              void decodeVin(v.trim().toUpperCase(), next);
           }}
         />
         {error && <Text style={s.error}>{error}</Text>}
@@ -326,7 +443,13 @@ export default function AddItem() {
             />
           </View>
         )}
-        {!similar && <Button title={strings.form.save} onPress={() => void save()} disabled={busy} />}
+        {!similar && (
+          <Button
+            title={editing ? strings.form.saveChanges : strings.form.save}
+            onPress={() => void save()}
+            disabled={busy}
+          />
+        )}
       </ScrollView>
     </KeyboardAvoidingView>
   );

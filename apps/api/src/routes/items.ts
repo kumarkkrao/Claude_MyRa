@@ -69,7 +69,9 @@ export function itemRoutes(deps: AppDeps) {
     }),
     async (c) => {
       const actor = await userActor(c, deps);
-      const item = await createItem(deps.sql, actor, c.req.valid('json'));
+      const item = await createItem(deps.sql, actor, c.req.valid('json'), {
+        lookup: { fetchFn: deps.fetchFn },
+      });
       const matches = await matchItem(deps.sql, item, actor);
       await lookupItemVehicles(deps.sql, actor, item);
       return c.json({ item, matches }, 201);
@@ -104,7 +106,9 @@ export function itemRoutes(deps: AppDeps) {
     }),
     async (c) => {
       const actor = await userActor(c, deps);
-      const item = await updateItem(deps.sql, actor, c.req.valid('param').id, c.req.valid('json'));
+      const item = await updateItem(deps.sql, actor, c.req.valid('param').id, c.req.valid('json'), {
+        lookup: { fetchFn: deps.fetchFn },
+      });
       const matches = await matchItem(deps.sql, item, actor);
       await lookupItemVehicles(deps.sql, actor, item);
       return c.json({ item, matches }, 200);

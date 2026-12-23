@@ -59,6 +59,9 @@ export const en = {
       'Your barcode and lot number (or date) match this recall. Stop using the product and follow the advice below.',
     likely:
       'The barcode or model matches this recall, but MERA does not know your lot number or date yet. Not every lot is always recalled: add yours to confirm.',
+    likelyVehicle:
+      'This recall covers your make, model and year, but not always every vehicle. Check your VIN on the official site to see if yours is included, or ask a dealer.',
+    likelyNoBatch: 'This recall covers your product. Check the official notice to see if yours is included.',
     possible:
       'The brand and product name look like a recalled product, but no barcode or model number matches. Check the official notice to see if yours is included.',
     not_affected: 'This product is in a recall, but your lot number or date is outside the recalled range.',
@@ -90,6 +93,8 @@ export const en = {
     name: 'Product name',
     barcode: 'Barcode (UPC / EAN), optional',
     nameRequired: 'Enter the product name',
+    derivedFrom: 'Named from {fields} below.',
+    current: 'The product this item is. Change it if it was picked or typed wrongly.',
     sameAs:
       'MERA already has "{name}". Is yours the same product? Using it means you get the same recall alerts as everyone else who has it.',
     useThis: 'Yes, use this product',
@@ -100,8 +105,7 @@ export const en = {
     fromCatalogue: "From MERA's product list: the same for everyone who has this product.",
     change: 'Not this product',
     yours: 'Your details',
-    yoursHelp:
-      'Only your household sees these: your lot number, dates, quantity, store, price and where you keep it.',
+    yoursHelp: 'Only your household sees these details about your own one.',
     search: 'Search the catalogue',
     pick: 'Use this product',
   },
@@ -126,6 +130,9 @@ export const en = {
     markDiscarded: 'Thrown away',
     restore: 'Put back',
     delete: 'Remove item',
+    edit: 'Edit details',
+    checkVin: 'Check my VIN',
+    checkingVehicle: "Checking NHTSA for this vehicle's recalls. Pull down to refresh in a minute.",
     deleteConfirm: 'Remove this item?',
     cancel: 'Cancel',
     notAffected: 'Checked: not affected',
@@ -169,6 +176,7 @@ export const en = {
   form: {
     required: 'Required',
     save: 'Save',
+    saveChanges: 'Save changes',
     fixFields: 'Please fill in or correct',
     whereToFind: 'Where to find it',
     valid: 'All details look good.',

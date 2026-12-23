@@ -334,6 +334,23 @@ async function unapprovedBrands(
   return { bad: [...bad], approved: rows.map((x) => x.brand) };
 }
 
+/** Category keys a recall names that MERA does not have (they would be dropped silently). */
+async function unknownCategories(sql: Sql | TxSql, r: NormalizedRecall): Promise<string[]> {
+  const keys = [
+    ...new Set([
+      ...(r.categoryKeys ?? []),
+      ...r.products.map((p) => p.categoryKey).filter((k): k is string => !!k),
+    ]),
+  ];
+  if (!keys.length) return [];
+  const known = new Set(
+    (await sql<{ key: string }[]>`select key from public.category where key in ${sql(keys)}`).map(
+      (c) => c.key,
+    ),
+  );
+  return keys.filter((k) => !known.has(k));
+}
+
 /** Store, then match now (immediate) or at the next scheduled run. */
 async function publish(tx: TxSql, source: SourceRow, recall: NormalizedRecall, traceId?: string) {
   const res = await upsertRecall(tx, source, recall, { traceId });
@@ -393,6 +410,12 @@ export async function submitPartnerRecall(
     }
     const recall = args.payload as NormalizedRecall;
     const ref = recall.sourceReference;
+    const unknown = await unknownCategories(tx, recall);
+    if (unknown.length) {
+      const errors = { categories: unknown, message: `Unknown category: ${unknown.join(', ')}` };
+      const id = await record('rejected', { errors, ref });
+      return { submission_id: id, status: 'rejected', recall_id: null, errors };
+    }
     const { bad, approved } = await unapprovedBrands(tx, args.orgId, recall);
     if (bad.length) {
       const errors = {
@@ -580,7 +603,14 @@ export async function importRecallCsv(sql: Sql, actor: Actor, input: z.input<typ
     throw new DomainError('validation_failed', 'The file needs a header row and at least one row');
   const max = await getSetting<number>(sql, 'recall.import.max_rows', 5000);
   if (rows.length - 1 > max) throw new DomainError('validation_failed', `At most ${max} rows in one import`);
-  const { recalls, errors } = recallsFromRows(rows[0]!, rows.slice(1));
+  const read = recallsFromRows(rows[0]!, rows.slice(1));
+  const errors = read.errors;
+  const recalls: typeof read.recalls = [];
+  for (const r of read.recalls) {
+    const unknown = await unknownCategories(sql, r.recall);
+    if (unknown.length) errors.push({ line: r.line, message: `Unknown category: ${unknown.join(', ')}` });
+    else recalls.push(r);
+  }
   const results: { line: number; reference: string; title: string; products: number; outcome: string }[] = [];
   if (!v.dry_run && errors.length)
     throw new DomainError(

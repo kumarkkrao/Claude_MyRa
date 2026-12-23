@@ -107,7 +107,7 @@ describe('outside product databases', () => {
       brand: 'Honda',
       name: 'Accord 2003 EX-V6',
       category_key: 'vehicles.cars',
-      values: { vin: '1HGCM82633A004352', vehicle_make: 'honda', vehicle_model: 'Accord', model_year: 2003 },
+      values: { vin: '1HGCM82633A004352', vehicle_make: 'Honda', vehicle_model: 'Accord', model_year: 2003 },
     });
   });
 

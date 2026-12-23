@@ -1,4 +1,12 @@
-import { DATA_TYPES, EntitlementValue, FlagRule, I18n, PlanPrice, RULE_TYPES } from '@mera/config-engine';
+import {
+  DATA_TYPES,
+  EntitlementValue,
+  FlagRule,
+  I18n,
+  PlanPrice,
+  ProductIdentity,
+  RULE_TYPES,
+} from '@mera/config-engine';
 import type { Sql } from '@mera/db';
 import { CronExpressionParser } from 'cron-parser';
 import { z } from 'zod';
@@ -66,7 +74,7 @@ export const CONFIG_ENTITIES = {
     table: 'category',
     pk: ['id'],
     immutable: ['id', 'key'],
-    jsonb: ['name', 'default_reminder_offsets'],
+    jsonb: ['name', 'default_reminder_offsets', 'product_identity'],
     orderBy: 'sort_order, key',
     create: z.object({
       parent_id: uuid.nullable().optional(),
@@ -82,6 +90,7 @@ export const CONFIG_ENTITIES = {
       opened_shelf_life_days: z.number().int().positive().nullable().optional(),
       countries: z.array(z.string()).nullable().optional(),
       uses_barcode: z.boolean().nullable().optional(),
+      product_identity: ProductIdentity.nullable().optional(),
       is_active: z.boolean().default(true),
     }),
   },

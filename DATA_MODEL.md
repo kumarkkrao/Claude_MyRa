@@ -85,6 +85,8 @@ raw_recall_record ; recall_run ; source_health_event ; import_job ; audit_log ; 
 | typical_shelf_life_days | int null | for estimated dates |
 | opened_shelf_life_days | int null | |
 | countries | text[] null | null = all |
+| uses_barcode | bool null | products carry a shop barcode; null = as the parent (true at the top). Cars: false |
+| product_identity | jsonb null | `{ "brand": {label, placeholder, derive}, "name": {...} }`; null = as the parent. `derive` builds the text from the item's fields, e.g. cars `"{vehicle_model} {model_year}"`, and the box is not shown. Applied by the app and by the server (any typed brand or name is ignored) |
 | is_active | bool | |
 
 ### attribute_definition
