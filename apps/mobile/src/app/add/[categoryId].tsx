@@ -53,6 +53,22 @@ export default function AddItem() {
   const [error, setError] = useState<string | null>(null);
 
   if (!form) return <Text style={s.muted}>…</Text>;
+  // What Mera can match on, from the fields' matching types in configuration.
+  const filled = (f: { key: string }) => {
+    const v = values[f.key];
+    return v !== undefined && v !== null && String(v).trim() !== '';
+  };
+  const typeOf = (f: { attribute: { matching_identifier_type?: string | null } }) =>
+    f.attribute.matching_identifier_type ?? '';
+  const idFields = form.fields.filter((f) => ID_TYPES.includes(typeOf(f)));
+  const batchFields = form.fields.filter((f) => BATCH_TYPES.includes(typeOf(f)));
+  const hasId = upc.trim() !== '' || idFields.some(filled);
+  const hasBatch = batchFields.some(filled);
+  const precisionNote = !hasId
+    ? strings.precision.noIdentifier
+    : batchFields.length > 0 && !hasBatch
+      ? strings.precision.noBatch
+      : null;
   const today = new Date().toISOString().slice(0, 10);
 
   const search = async (q: string) => {
@@ -156,6 +172,11 @@ export default function AddItem() {
           keyboardType="number-pad"
           accessibilityLabel={strings.product.barcode}
         />
+        {precisionNote && (
+          <View style={s.note} accessibilityRole="alert">
+            <Text style={s.text}>{precisionNote}</Text>
+          </View>
+        )}
         <DynamicForm
           form={form}
           values={values}
@@ -172,3 +193,7 @@ export default function AddItem() {
     </KeyboardAvoidingView>
   );
 }
+
+/** Matching types that identify the product itself, and those that narrow it to a batch. */
+const ID_TYPES = ['MODEL', 'VIN', 'NDC', 'MODEL_YEAR'];
+const BATCH_TYPES = ['LOT', 'EXPIRY', 'BEST_BEFORE', 'MANUFACTURED', 'SERIAL'];

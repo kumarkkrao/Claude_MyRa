@@ -28,6 +28,16 @@ export const en = {
     debug: 'Debug',
     signOut: 'Sign out',
     inbox: 'Alerts',
+    filters: {
+      all: 'All',
+      exact: 'Recalled',
+      likely: 'Probably recalled',
+      possible: 'Possible recall',
+      not_affected: 'Not affected',
+      expiring: 'Expiring soon',
+    } as Record<string, string>,
+    sortLabel: 'Most urgent first',
+    noneInFilter: 'Nothing here.',
     remind: 'Reminder',
     expires: 'Expires',
     used: 'Used up',
@@ -58,6 +68,13 @@ export const en = {
     likely: 'Add the lot number to confirm',
     possible: 'Check the official notice',
   } as Record<string, string>,
+  /** Shown on the add-item form when Mera cannot yet tell recalls of this exact product apart. */
+  precision: {
+    noIdentifier:
+      'No barcode or model number yet. Mera can then only spot possible recalls by brand and name, which may not be your product. Add the barcode (or model number) to get alerts only for the product you have.',
+    noBatch:
+      'Add the lot number or date printed on the package too. Recalls often cover only some lots: with it, Mera can tell you whether yours is recalled, not just that it might be.',
+  },
   product: {
     section: 'Product',
     brand: 'Brand',

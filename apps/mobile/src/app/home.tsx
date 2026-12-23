@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, Text, View } from 'react-native';
 import { Bell, LevelBadge } from '../components/Bell';
 import { Button } from '../components/Button';
-import { s } from '../components/theme';
+import { colors, s } from '../components/theme';
 import { strings } from '../i18n';
 import { productLabel, useLoad, type Item } from '../lib/items';
 import { enablePush, onNotificationTap } from '../lib/push';
@@ -27,7 +27,13 @@ export default function Home() {
     void enablePush(false);
     return onNotificationTap((path) => router.push(path));
   }, []);
-  const items = data?.data ?? [];
+  const [filter, setFilter] = useState('all');
+  const all = data?.data ?? [];
+  const counts: Record<string, number> = { all: all.length };
+  for (const i of all)
+    for (const f of FILTERS) if (f !== 'all' && inFilter(i, f)) counts[f] = (counts[f] ?? 0) + 1;
+  // Most urgent first: recalled, then probably, then possible, then the nearest expiry.
+  const items = all.filter((i) => inFilter(i, filter)).sort(byUrgency);
   return (
     <>
       <Stack.Screen options={{ title: strings.home.title, headerRight: () => <Bell /> }} />
@@ -47,6 +53,27 @@ export default function Home() {
               onPress={() => router.push('/add/recall')}
             />
             {(error || meError) && <Text style={s.error}>{error ?? meError}</Text>}
+            {all.length > 0 && (
+              <View style={s.row} accessibilityRole="tablist">
+                {FILTERS.filter((f) => f === 'all' || counts[f]).map((f) => {
+                  const on = f === filter;
+                  return (
+                    <Pressable
+                      key={f}
+                      accessibilityRole="tab"
+                      accessibilityState={{ selected: on }}
+                      onPress={() => setFilter(f)}
+                      style={[s.chip, on && s.chipOn]}
+                    >
+                      <Text style={{ color: on ? '#fff' : colors.fg }}>
+                        {strings.home.filters[f]} ({counts[f] ?? 0})
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            )}
+            {all.length > 0 && items.length === 0 && <Text style={s.muted}>{strings.home.noneInFilter}</Text>}
             {data && items.length === 0 && <Text style={s.muted}>{strings.home.empty}</Text>}
           </View>
         }
@@ -105,4 +132,29 @@ export default function Home() {
       />
     </>
   );
+}
+
+const FILTERS = ['all', 'exact', 'likely', 'possible', 'not_affected', 'expiring'] as const;
+const RANK: Record<string, number> = { exact: 0, likely: 1, possible: 2, community: 3, not_affected: 5 };
+const SOON_DAYS = 7;
+
+function daysUntil(date: string | null): number | null {
+  return date
+    ? Math.round((Date.parse(date) - Date.parse(new Date().toISOString().slice(0, 10))) / 86_400_000)
+    : null;
+}
+
+function inFilter(i: Item, f: string): boolean {
+  if (f === 'all') return true;
+  if (f === 'expiring') {
+    const d = daysUntil(i.expiry_date);
+    return d !== null && d <= SOON_DAYS;
+  }
+  return i.top_match?.level === f;
+}
+
+function byUrgency(a: Item, b: Item): number {
+  const r = (i: Item) => (i.top_match ? (RANK[i.top_match.level] ?? 4) : 4);
+  if (r(a) !== r(b)) return r(a) - r(b);
+  return (daysUntil(a.expiry_date) ?? 1e9) - (daysUntil(b.expiry_date) ?? 1e9);
 }

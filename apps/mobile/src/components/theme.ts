@@ -58,5 +58,6 @@ export const s = StyleSheet.create({
   },
   chipOn: { backgroundColor: colors.accent, borderColor: colors.accent },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' },
+  note: { backgroundColor: '#fff6e0', borderColor: '#f0c36d', borderWidth: 1, borderRadius: 12, padding: 14 },
   card: { borderWidth: 1, borderColor: colors.line, borderRadius: 12, padding: 14, gap: 6 },
 });

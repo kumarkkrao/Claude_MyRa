@@ -58,6 +58,9 @@ Owner decision (2026-12-22): local and free first, then one paid service at a ti
 - Each match label now explains itself on the item page ("Probably recalled: the barcode matches, but Mera does not know your lot number yet..."), and the list shows a short hint ("Add the lot number to confirm").
 - Record first, show second: adding from a recall link only asks which product you have; the recall is shown on the item's page once it is in My items. Recalls Mera doesn't know yet can still be added as a product.
 - Usage analytics without personal data, and Mera as a joined-up recall database: recorded as product decisions (ARCHITECTURE §13, Q13–Q16), built in later phases.
+- My items: filter by Recalled, Probably recalled, Possible recall, Not affected and Expiring soon (with counts; empty filters hidden), sorted most urgent first.
+- Add item: a note when the barcode or model number is missing (only possible matches by brand and name), or when the lot number or date is missing (can't tell whether yours is in the recall). Targeted alerts only (ARCHITECTURE Q17).
+- Fixed: an expired sign-in on the phone now goes back to the sign-in screen.
 - Fixed: saving a recall source or notification template in the console was refused ("Unrecognized keys").
 
 ### Phase 2 exit tests
