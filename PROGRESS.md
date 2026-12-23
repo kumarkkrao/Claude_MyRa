@@ -1,6 +1,6 @@
 # PROGRESS
 
-## Current phase: 2 — Alert pipeline and harness (built and verified here; next: owner's run-through on the PC and phone)
+## Current phase: 2 — Alert pipeline and harness (done; owner run-through passed 2026-12-23 except push on the phone)
 
 Owner decision (2026-12-22): local and free first, then one paid service at a time ([docs/COST-PLAN.md](docs/COST-PLAN.md)). Every outside service must work as an optional adapter that is off until its keys are configured.
 
@@ -80,7 +80,9 @@ Owner decision (2026-12-22): local and free first, then one paid service at a ti
 - Checked in a phone-sized browser against the real API and worker: list, item detail (Probably recalled 94 → Recalled 100 after entering the lot), inbox, debug test alert, add item.
 
 ### Phase 2 open items
-- **Owner**: run docs/demo/phase-2.md on the PC and phone, one step at a time.
+- **Owner run-through (2026-12-23), on the Windows PC and phone (Expo Go)**: passed every step except push.
+  - Steps covered: add an item; simulated recall; confirm with the lot; deliveries and latency; expiry reminder with the clock override; real FDA and CPSC recalls; add from a recall link; filters; history; every-minute schedule; channel test.
+  - Push on the phone is not yet tested: it needs a free Expo account (demo step 8).
 - **Push**: needs a free Expo project id (demo step 8). Android push needs a development build, because Expo Go on Android cannot receive push; iPhone works in Expo Go.
 - **Source terms**: owner to read the openFDA, CPSC and NHTSA terms pages once (links in SOURCES.md).
 - **FDA dates without a year** ("Best by 3/25") are not read; those recalls match by barcode or name only.
