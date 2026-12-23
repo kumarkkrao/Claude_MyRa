@@ -1,0 +1,150 @@
+# MERA status: built and to do
+
+The one page that says where MERA stands. It is updated with every change that is pushed:
+- what is finished moves from **To do** to **Built**;
+- anything found along the way is added to **To do**.
+
+The dated history, with the reasons for each decision, is in [PROGRESS.md](../PROGRESS.md). The daily test is in [CHEATSHEET.md](CHEATSHEET.md).
+
+Last updated: 2026-12-24 (after owner test Step 17).
+
+Legend: **Done** = built, tested and checked by the owner on the phone or console. **Built** = built and tested here, not yet checked by the owner. **Partly** = some of it works; the rest is listed in To do.
+
+---
+
+## Built
+
+### Phase 1: Foundations (done)
+| Area | State |
+|---|---|
+| Monorepo, strict TypeScript, lint, format, tests, CI (GitHub Actions) | Done |
+| Database schema with row-level security; clients cannot write to the database directly | Done |
+| Configuration tables (categories, fields, picklists, rules, plans, flags, settings), loaded by the app with no release | Done |
+| `can()` entitlement check: plans, limits, flags, all-features trial | Done |
+| API `/v1` with OpenAPI ([openapi.json](openapi.json)), idempotency keys, rate limits, staff roles with two-factor | Done |
+| Admin console: every configuration table, audit log | Done |
+| Sign-in: email code and development tokens | Done (Apple, Google and phone: To do) |
+| Windows start script for local testing | Done |
+
+### Phase 2: Alert pipeline and harness (done, except push on the phone)
+| Area | State |
+|---|---|
+| Items: add, edit, remove, used, thrown away, snooze; form built from configuration | Done |
+| Matching: barcodes, lots, dates, VIN, model numbers, NDC; exact / likely / possible / not affected, with a score and a reason | Done |
+| US sources: openFDA food, CPSC, NHTSA (per vehicle), FDA same-day announcements (RSS) | Done |
+| History: FDA food for 2 years, CPSC since 1990; old recalls alert only on an exact match | Done |
+| Expiry job with reminders per date type, grouped per day, in each household's time zone | Done |
+| Channels: in-app bell (done); email to the console outbox (done; real sending needs `SMTP_URL`); push (built, not yet tried on a phone) | Partly |
+| Worker: schedules from the database, retries, admin alerts, quiet-source watchdog | Done |
+| Test tools: simulate, replay, clock override, channel test, latency report, deliveries | Done |
+
+### Phase 3: Entry modes and catalogue (in progress)
+| Area | State |
+|---|---|
+| Catalogue search (ignores case, punctuation and typos) | Done |
+| Barcode scanning: UPC, EAN, QR, GS1 DataMatrix and GS1-128 (lot and dates in one scan), VIN | Done |
+| Add from a recall link or recall number | Done |
+| Outside product databases: Open Food Facts family, openFDA NDC, NHTSA vPIC (VIN decoding free for everyone) | Done |
+| Duplicates: one way of writing names, "Is yours the same product?", duplicate queue with merge | Done |
+| Catalogue CSV import with dry run | Done |
+| Forms fit each category: cars named from make, model and year; labels per category; Baby gear and Baby food; same rules at every intake | Done |
+| Editing items (Edit details) | Done |
+
+### Started early (from later phases)
+| Area | Phase | State |
+|---|---|---|
+| Manufacturer recall API with sandbox and production keys, approved brands, review of the first N | 5 | Done |
+| Manufacturer recalls by email (template, approved senders); pasted into the console for now | 5 | Partly: real inbound mail needs a mail service |
+| Recall CSV import in the console | 5 | Done |
+| Plan product limit with an upgrade prompt | 4 | Done (upgrade itself: To do) |
+
+---
+
+## To do
+
+### Phase 3 (now)
+1. **3.4 Label photos:** read brand, lot and dates from a photo, on MERA's own server, free.
+2. **3.4 Receipt photos:** add several items from a receipt.
+3. **3.5 Email order import:** read-only, order messages only.
+4. **Phase 3 demo script** `docs/demo/phase-3.md`.
+5. **Development build for the phone.** Needed for push on Android: Expo Go cannot receive push there.
+
+### Phase 4: Households, plans and SMS
+1. Households with roles, invitations, each member's own channel choices.
+2. Subscriptions: RevenueCat (app stores) and Stripe (web); upgrade takes effect at once.
+3. SMS with phone verification (Twilio).
+4. Notification preferences and quiet hours.
+5. Sign-in with Apple, Google and phone.
+
+### Phase 5: Global sources
+1. Adapters for Canada, the EU, the UK, Australia and New Zealand.
+2. Country settings.
+3. App and templates translated.
+4. LLM-assisted reading of manufacturer and news pages.
+5. Developer portal for manufacturers.
+
+### Phase 6: Community
+1. Reports and votes.
+2. Community score.
+3. Moderation queue.
+4. Credits.
+5. Abuse controls.
+
+### Phase 7: Premium extras and launch
+1. Suggested alternatives.
+2. Analytics without personal data.
+3. Accessibility review (WCAG 2.2 AA).
+4. Store listings and privacy labels.
+5. Staged rollout.
+
+### Improvements found along the way
+| Item | Why |
+|---|---|
+| Tires: add the DOT code (moulded on the tire) as a field and match on it | Tire recalls are issued by DOT code, not barcode |
+| Link an FDA same-day announcement to the later full FDA record | Today they are two recalls, so a user can get two alerts |
+| Read FDA dates without a year ("Best by 3/25") | Those recalls match by barcode or name only |
+| NHTSA: car seats, tires and equipment | Only vehicles users own are searched now |
+| USDA FSIS source | Built, off: USDA refuses automated requests (owner decision: no outreach for now) |
+| Inbound email service on MERA's own domain | For manufacturers' recall emails to arrive by themselves |
+| Shared rate-limit store | Limits are per server today; fine until there is more than one |
+| Console: forms per table instead of JSON | Easier editing |
+
+### Owner to-dos
+- **Revoke the manufacturer API key that was pasted in chat** (console → Manufacturers → the organisation → Keys → Revoke), then issue a new one.
+- Read the terms pages of openFDA, CPSC and NHTSA once (links in [SOURCES.md](../SOURCES.md)).
+- Free Expo account and project id, for push (Phase 2 demo step 8).
+- Later, one at a time ([COST-PLAN.md](COST-PLAN.md)): cloud hosting for staging, a sending email service, Twilio, Apple and Google developer accounts.
+
+### Not yet done for launch (non-functional)
+- Staging deployment. Every acceptance check must pass there, on both iOS and Android.
+- Offline use with sync.
+- Data export and account deletion.
+- Retention settings for receipts and emails.
+- Error tracking.
+- OWASP Mobile review.
+- Load test at scale.
+
+---
+
+## Acceptance criteria (from the build spec)
+
+| # | Check | State |
+|---|---|---|
+| 1 | Admin adds a category with 3 fields (one required, one picklist); app shows it with no release | Done |
+| 2 | Admin adds a picklist value and makes a field required; app enforces both | Done |
+| 3 | Product in a current FDA recall, by scan or recall link, alerts on push and in the bell within 60 s | Partly: bell done; push not yet on a phone |
+| 4 | Recall run at 4:00 AM Eastern by default; every 2 minutes from the console with no deploy | Done |
+| 5 | Simulated recall at a 1-minute schedule reaches push in under 2 minutes; latency report shows every timestamp | Partly: in-app and email done; push not yet on a phone |
+| 6 | Test manufacturer posts a recall through the API sandbox; matched and alerted | Done (Step 16) |
+| 7 | App, console and source adapters write only through the public API | Done |
+| 8 | No lot → likely; lot in range → exact; lot outside → not affected | Done |
+| 9 | "PEANUT butter", "peanut-butter" and a misspelling find the same product | Done |
+| 10 | Product from the outside UPC database is saved; a second user finds it without a lookup | Done |
+| 11 | Deleting an item hides it for that household only; the product remains | Done |
+| 12 | Clock moved forward: reminders at each offset, grouped by date | Done |
+| 13 | Free household hits the limit and sees an upgrade prompt; SMS and sharing blocked; sandbox upgrade works at once | Partly: limit and prompt done; upgrade, SMS and sharing in Phase 4 |
+| 14 | Household members get alerts by their own channel choices | To do (Phase 4) |
+| 15 | Community report passes the threshold, alerts owners as community reported, credits the reporter | To do (Phase 6) |
+| 16 | A failing source raises an admin alert and does not delay others | Done |
+| 17 | The same recall twice gives one alert per item | Done |
+| — | All of the above in staging on iOS and Android | To do |

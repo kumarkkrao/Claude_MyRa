@@ -1,5 +1,7 @@
 # PROGRESS
 
+Dated history of the build. The current summary of built and to-do is [docs/STATUS.md](docs/STATUS.md); the daily test is [docs/CHEATSHEET.md](docs/CHEATSHEET.md).
+
 ## Current phase: 3 — Entry modes and catalogue (in progress)
 
 ### Phase 3 done so far

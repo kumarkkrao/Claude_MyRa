@@ -14,13 +14,13 @@ Test accounts: any email ending in `@example.test` is a test account. Simulated 
 ## 1. Add an item and see it in the list
 
 1. In the app: **Add an item → Food → Packaged food**.
-2. Brand `Acme Foods`, product name `Creamy Peanut Butter`, barcode `041220876543`. Leave the expiry date empty and tap **Save**.
+2. Brand `Acme Foods`, product name `Creamy Peanut Butter`, barcode `036000291476`. Leave the expiry date empty and tap **Save**.
 3. The item opens. Its expiry date is filled in and marked *estimated*, from the category's typical shelf life, and its reminders are listed.
 4. Go back: **My items** shows it with its next reminder.
 
 ## 2. Simulate a recall and get the alert (the 2-minute exit test)
 
-1. Console → **Test tools → Simulate a recall**. Brand `Acme Foods`, name `Creamy Peanut Butter`, barcode `041220876543`, lots `4123A, 4124A`. Tap **Publish simulated recall**.
+1. Console → **Test tools → Simulate a recall**. Brand `Acme Foods`, name `Creamy Peanut Butter`, barcode `036000291476`, lots `4123A, 4124A`. Tap **Publish simulated recall**.
 2. Within a few seconds the bell in the app shows **1**. Pull down on My items to refresh: the item shows **Probably recalled**.
 3. Open the item: the recall, **Match 94/100**, *Why: identifier matches; add the lot number to confirm*, the hazard, what to do and a link to the notice.
 4. Console → **Deliveries**: the in-app alert is *sent*; the email is in the outbox (click it to read it); push is *suppressed (no registered device)* until step 8.

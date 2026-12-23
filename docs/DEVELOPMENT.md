@@ -131,3 +131,8 @@ What the tests cover today:
 - **Writes go through `packages/domain`**, which tags each transaction with the actor so database triggers write the audit log. ESLint blocks the app, console and shared packages from importing the database driver.
 - **Never delete** configuration, catalogue, recall, match or notification rows: deactivate them instead. The database refuses deletes on those tables.
 - **Strict TypeScript**, Prettier, ESLint. CI runs all of them plus the tests, the console build and the mobile bundles.
+- **Keep the docs current with every push.** In the same commit as the change:
+  - [STATUS.md](STATUS.md): move finished items to Built, add anything new to To do, and update the acceptance table and its date.
+  - [PROGRESS.md](../PROGRESS.md): a dated entry saying what changed and why, and the owner's test result.
+  - [CHEATSHEET.md](CHEATSHEET.md): a step for any new feature the owner should check daily.
+  - DATA_MODEL.md, SOURCES.md and the OpenAPI copy when tables, sources or endpoints change.

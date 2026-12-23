@@ -7,10 +7,11 @@
   Optional: -Ref ABC-1 (your recall number; the same number again updates that recall),
             -Title "...", -Lots "L1-L9", -Withdraw (withdraw the recall -Ref instead of posting),
             -Api http://localhost:8787
-  Get the key in the admin console: Manufacturers > Organisations > your organisation > New production key.
+  Get the key in the admin console: Manufacturers > Organisations > your organisation > New sandbox key.
+  Without -Key, the key saved in local-settings.ps1 is used:  $env:MERA_TEST_KEY = 'mera_pk_sb...'
 #>
 param(
-  [Parameter(Mandatory = $true)][string]$Key,
+  [string]$Key,
   [string]$Brand,
   [string]$Name,
   [string]$Upc,
@@ -20,6 +21,16 @@ param(
   [switch]$Withdraw,
   [string]$Api = 'http://localhost:8787'
 )
+
+if (-not $Key) {
+  $settings = Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'local-settings.ps1'
+  if (Test-Path $settings) { . $settings }
+  $Key = $env:MERA_TEST_KEY
+}
+if (-not $Key) {
+  Write-Host "No key. Add -Key mera_pk_..., or save one in local-settings.ps1 as: `$env:MERA_TEST_KEY = 'mera_pk_sb...'" -ForegroundColor Red
+  exit 1
+}
 
 $headers = @{ Authorization = "Bearer $Key"; 'Idempotency-Key' = [guid]::NewGuid().ToString() }
 try {
