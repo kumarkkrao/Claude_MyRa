@@ -193,6 +193,36 @@ describe('metadata-driven configuration', () => {
     expect(renamed.name).toEqual({ en: 'Renamed in a test' });
   });
 
+  it('enables a recall source from its whole row, worker-kept fields included', async () => {
+    const sources = await listConfig(db.sql, 'recall-sources', {});
+    const src = sources.find((r) => r.key === 'us.cpsc')!;
+    const { id, ...body } = JSON.parse(JSON.stringify(src)) as Record<string, unknown>;
+    const updated = await updateConfig(db.sql, admin, 'recall-sources', id as string, {
+      ...body,
+      is_enabled: true,
+    });
+    expect(updated.is_enabled).toBe(true);
+    const [tpl] = await listConfig(db.sql, 'notification-templates', {});
+    const { id: tplId, ...tplBody } = JSON.parse(JSON.stringify(tpl)) as Record<string, unknown>;
+    expect(
+      (
+        await updateConfig(db.sql, admin, 'notification-templates', tplId as string, {
+          ...tplBody,
+          body: 'Edited {{product_name}}',
+        })
+      ).body,
+    ).toBe('Edited {{product_name}}');
+    // A worker-kept field sent back with another value is ignored, not saved.
+    await updateConfig(db.sql, admin, 'recall-sources', id as string, {
+      ...body,
+      consecutive_errors: 99,
+      is_enabled: false,
+    });
+    const [after] =
+      await db.sql`select consecutive_errors, is_enabled from public.recall_source where id = ${id as string}`;
+    expect(after).toMatchObject({ consecutive_errors: 0, is_enabled: false });
+  });
+
   it('validates cron and time-zone settings', async () => {
     await updateConfig(db.sql, admin, 'app-settings', 'recall.run.cron', { value: '*/2 * * * *' });
     await expect(

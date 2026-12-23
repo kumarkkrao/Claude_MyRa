@@ -15,6 +15,8 @@ interface EntityDef {
   pk: string[];
   create: z.ZodObject;
   immutable: string[];
+  /** Kept up to date by the system (the worker, deployments): ignored when the console sends them back. */
+  system?: string[];
   jsonb: string[];
   orderBy: string;
 }
@@ -215,6 +217,7 @@ export const CONFIG_ENTITIES = {
     table: 'notification_template',
     pk: ['id'],
     immutable: ['id', 'event_type', 'channel', 'language', 'country'],
+    system: ['version'],
     jsonb: [],
     orderBy: 'event_type, channel, language',
     create: z.object({
@@ -233,6 +236,7 @@ export const CONFIG_ENTITIES = {
     table: 'recall_source',
     pk: ['id'],
     immutable: ['id', 'key', 'adapter_key', 'is_test'],
+    system: ['secret_ref', 'last_run_at', 'last_success_at', 'consecutive_errors', 'partner_org_id'],
     jsonb: ['config'],
     orderBy: 'key',
     create: z.object({
@@ -369,6 +373,7 @@ export async function updateConfig(
     throw new DomainError('validation_failed', 'Body must be an object');
   // The console sends the whole row back; locked fields are fine as long as they are unchanged.
   const body = { ...(input as Record<string, unknown>) };
+  for (const k of ['created_at', 'updated_at', ...((d as EntityDef).system ?? [])]) delete body[k];
   const locked = Object.keys(body).filter((k) => d.immutable.includes(k));
   if (locked.length) {
     const [current] = await sql<Record<string, unknown>[]>`select * from ${sql('public.' + d.table)}
