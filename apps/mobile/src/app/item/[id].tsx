@@ -171,6 +171,37 @@ export default function ItemScreen() {
       <Stack.Screen options={{ title: productLabel(item.product) }} />
       <Text style={s.h1}>{productLabel(item.product)}</Text>
       <Text style={s.muted}>{categoryPath(bundle, item.category_id)}</Text>
+      <View style={s.row}>
+        {item.status === 'active' && (
+          <Button
+            kind="secondary"
+            title={strings.item.edit}
+            onPress={() =>
+              router.push({
+                pathname: '/add/[categoryId]',
+                params: { categoryId: item.category_id, itemId: item.id },
+              })
+            }
+          />
+        )}
+        <Button
+          kind="secondary"
+          title={strings.item.delete}
+          onPress={() =>
+            Alert.alert(strings.item.deleteConfirm, productLabel(item.product), [
+              { text: strings.item.cancel, style: 'cancel' },
+              {
+                text: strings.item.delete,
+                style: 'destructive',
+                onPress: async () => {
+                  await api('DELETE', `/v1/items/${item.id}`);
+                  router.back();
+                },
+              },
+            ])
+          }
+        />
+      </View>
       {item.product.identifiers.length > 0 && (
         <Text style={s.muted}>{item.product.identifiers.map((i) => `${i.type} ${i.value}`).join(' · ')}</Text>
       )}
@@ -193,21 +224,7 @@ export default function ItemScreen() {
           {strings.item.notAffected}: {checked.map((m) => m.recall_title).join('; ')}
         </Text>
       )}
-      <View style={[s.row, { justifyContent: 'space-between', alignItems: 'center' }]}>
-        <Text style={s.h2}>{strings.item.details}</Text>
-        {item.status === 'active' && (
-          <Button
-            kind="secondary"
-            title={strings.item.edit}
-            onPress={() =>
-              router.push({
-                pathname: '/add/[categoryId]',
-                params: { categoryId: item.category_id, itemId: item.id },
-              })
-            }
-          />
-        )}
-      </View>
+      <Text style={s.h2}>{strings.item.details}</Text>
       <View style={s.card}>
         {form?.sections.flatMap((sec) =>
           sec.fields
@@ -244,23 +261,6 @@ export default function ItemScreen() {
         ) : (
           <Button kind="secondary" title={strings.item.restore} onPress={() => void action('restore')} />
         )}
-        <Button
-          kind="secondary"
-          title={strings.item.delete}
-          onPress={() =>
-            Alert.alert(strings.item.deleteConfirm, productLabel(item.product), [
-              { text: strings.item.cancel, style: 'cancel' },
-              {
-                text: strings.item.delete,
-                style: 'destructive',
-                onPress: async () => {
-                  await api('DELETE', `/v1/items/${item.id}`);
-                  router.back();
-                },
-              },
-            ])
-          }
-        />
       </View>
     </ScrollView>
   );
