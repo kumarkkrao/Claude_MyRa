@@ -75,6 +75,9 @@ importers:
       '@mera/domain':
         specifier: workspace:*
         version: link:../../packages/domain
+      '@mera/media':
+        specifier: workspace:*
+        version: link:../../packages/media
       '@mera/ocr':
         specifier: workspace:*
         version: link:../../packages/ocr
@@ -94,6 +97,9 @@ importers:
       '@types/node':
         specifier: ^22.18.0
         version: 22.20.8
+      sharp:
+        specifier: 0.35.6
+        version: 0.35.6(@types/node@22.20.8)
       tsx:
         specifier: ^4.20.0
         version: 4.23.15
@@ -185,6 +191,9 @@ importers:
       '@mera/matching':
         specifier: workspace:*
         version: link:../../packages/matching
+      '@mera/media':
+        specifier: workspace:*
+        version: link:../../packages/media
       cron-parser:
         specifier: ^5.4.0
         version: 5.10.7
@@ -235,6 +244,9 @@ importers:
       '@mera/matching':
         specifier: workspace:*
         version: link:../matching
+      '@mera/media':
+        specifier: workspace:*
+        version: link:../media
       cron-parser:
         specifier: ^5.10.7
         version: 5.10.7
@@ -251,6 +263,12 @@ importers:
 
   packages/matching: {}
 
+  packages/media:
+    dependencies:
+      sharp:
+        specifier: 0.35.6
+        version: 0.35.6(@types/node@22.20.8)
+
   packages/ocr:
     dependencies:
       '@tesseract.js-data/eng':
@@ -262,6 +280,9 @@ importers:
       tesseract.js:
         specifier: 7.0.0
         version: 7.0.0
+      zxing-wasm:
+        specifier: 3.1.9
+        version: 3.1.9(@types/emscripten@1.41.6)
 
   packages/test-kit:
     dependencies:
@@ -5821,7 +5842,9 @@ snapshots:
       metro-config: 0.88.2
     transitivePeerDependencies:
       - '@babel/core'
+      - bufferutil
       - supports-color
+      - utf-8-validate
 
   '@react-native/normalize-colors@0.74.89': {}
 

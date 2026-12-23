@@ -30,3 +30,21 @@ describe('ocr', () => {
     await expect(ocr.read(new TextEncoder().encode('not a photo'), 'label')).rejects.toBeInstanceOf(OcrError);
   });
 });
+
+describe('pack photos', () => {
+  it('decodes the barcode and the GS1 DataMatrix on the back of a pack, even tilted', async () => {
+    for (const f of ['pack-back.png', 'pack-back-photo.jpg']) {
+      const r = await ocr.read(fixture(f), 'label');
+      const texts = r.codes.map((c) => c.text);
+      expect(texts).toContain('0036000291452');
+      expect(texts.some((t) => t.includes('0100036000291452') && t.includes('L2405B'))).toBe(true);
+    }
+  }, 60_000);
+
+  it('gives each text line its height (the biggest print is the brand)', async () => {
+    const r = await ocr.read(fixture('pack-front.png'), 'label');
+    const biggest = [...r.lines].sort((a, b) => b.height - a.height)[0]!;
+    expect(biggest.text).toMatch(/CRUNCHWELL/);
+    expect(r.lines.find((l) => /Honey Oat Granola/.test(l.text))).toBeDefined();
+  }, 60_000);
+});

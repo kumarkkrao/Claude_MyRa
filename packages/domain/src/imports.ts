@@ -1,19 +1,24 @@
 import { buildCategoryForm } from '@mera/config-engine';
 import type { Sql, TxSql } from '@mera/db';
 import { z } from 'zod';
+import { parseScannedCode } from '@mera/matching';
 import { findProductByIdentifier, getProducts, searchCatalog } from './catalog.js';
 import { getSetting, loadConfigBundle } from './config.js';
+import type { MediaStore, StoredPhoto } from '@mera/media';
 import type { Actor } from './context.js';
+import { deleteMediaFile, linkPhoto, saveMediaFile } from './media.js';
 import { DomainError } from './errors.js';
 import { memberHouseholds } from './items.js';
 import {
+  codeFindings,
   DEFAULT_LABEL_KEYWORDS,
+  guessProductText,
   labelValuesForForm,
   readLabelText,
   type LabelFinding,
   type LabelKeywords,
 } from './label-read.js';
-import { userCan } from './product-lookup.js';
+import { lookupCodeForUser, userCan, type FetchFn } from './product-lookup.js';
 import { readReceiptText } from './receipt-read.js';
 
 /**
@@ -72,24 +77,54 @@ async function userContext(sql: Sql | TxSql, actor: Actor, feature: string) {
 export const LabelReadInput = z.object({
   text: z.string().max(20_000),
   category_id: z.uuid().optional(),
+  /** Barcodes and GS1 codes decoded from the photo. */
+  codes: z
+    .array(z.object({ format: z.string(), text: z.string().max(2000) }))
+    .max(10)
+    .optional(),
+  /** The photo's text lines with their print height (for the brand and name guess). */
+  lines: z
+    .array(z.object({ text: z.string().max(500), height: z.number() }))
+    .max(300)
+    .optional(),
 });
+
+type ProductRef = { id: string; brand: string | null; name: string; category_id: string };
 
 export interface LabelRead {
   findings: LabelFinding[];
   /** Values for the category's form, by field key (only fields the category has). */
-  values: Record<string, string>;
+  values: Record<string, unknown>;
   barcode: string | null;
   /** The catalogue product with that barcode, when MERA knows it. */
-  product: { id: string; brand: string | null; name: string; category_id: string } | null;
+  product: ProductRef | null;
+  /** From an outside database (barcode or VIN), when MERA does not know the product. */
+  suggestion: { provider_name: string; brand: string | null; name: string; size: string | null } | null;
+  /** The biggest print on the pack, when no code gave the product. */
+  guess: { brand: string | null; name: string } | null;
 }
 
-/** What a label's text says, fitted to the category's form. Nothing is saved. */
-export async function readLabel(sql: Sql, actor: Actor, raw: unknown): Promise<LabelRead> {
+/**
+ * Everything a photo of a pack says, fitted to the category's form: codes decoded from the image
+ * (barcode, GS1 DataMatrix with lot and dates, VIN), the printed lot, dates, serial and model, and
+ * the product (by barcode from MERA or an outside database, else a guess from the biggest print).
+ * Nothing is saved. Each photo of a different side adds what the others missed.
+ */
+export async function readLabel(
+  sql: Sql,
+  actor: Actor,
+  raw: unknown,
+  opts: { fetchFn?: FetchFn } = {},
+): Promise<LabelRead> {
   const input = LabelReadInput.parse(raw);
   const ctx = await userContext(sql, actor, 'import.label');
   const all = await getSetting<Record<string, LabelKeywords>>(sql, 'ocr.label_keywords', {});
   const keywords = all[ctx.language] ?? all.en ?? DEFAULT_LABEL_KEYWORDS;
-  const findings = readLabelText(input.text, keywords, { dayFirst: ctx.dayFirst });
+  const scans = (input.codes ?? []).map((c) => ({ c, scan: parseScannedCode(c.text, c.format) }));
+  const findings = [
+    ...scans.flatMap(({ c, scan }) => codeFindings(scan, c.format)),
+    ...readLabelText(input.text, keywords, { dayFirst: ctx.dayFirst }),
+  ];
   let fields: { key: string; type: string | null }[] = [];
   if (input.category_id) {
     const bundle = await loadConfigBundle(sql, ctx.household.country, ctx.language);
@@ -100,17 +135,49 @@ export async function readLabel(sql: Sql, actor: Actor, raw: unknown): Promise<L
       type: f.attribute.matching_identifier_type ?? null,
     }));
   }
-  const { values, barcode } = labelValuesForForm(findings, fields);
-  let product: LabelRead['product'] = null;
-  if (barcode) {
-    const id = await findProductByIdentifier(sql, 'GTIN', barcode);
-    const p = id ? (await getProducts(sql, [id])).get(id) : undefined;
-    if (p) product = { id: p.id, brand: p.brand, name: p.name, category_id: p.category_id };
+  const fitted = labelValuesForForm(findings, fields);
+  const values: Record<string, unknown> = { ...fitted.values };
+  let product: ProductRef | null = null;
+  let suggestion: LabelRead['suggestion'] = null;
+  // The product: by barcode (or VIN, which also gives make, model and year), MERA first.
+  const code = fitted.barcode ?? findings.find((f) => f.type === 'VIN')?.value ?? null;
+  if (code) {
+    const r = await lookupCodeForUser(sql, ctx.userId, code, undefined, opts);
+    if (r.product)
+      product = {
+        id: r.product.id,
+        brand: r.product.brand,
+        name: r.product.name,
+        category_id: r.product.category_id,
+      };
+    const s = r.suggestion as
+      | {
+          provider_name: string;
+          brand: string | null;
+          name: string;
+          size: string | null;
+          values?: Record<string, unknown>;
+        }
+      | null
+      | undefined;
+    if (s) {
+      suggestion = { provider_name: s.provider_name, brand: s.brand, name: s.name, size: s.size };
+      for (const [k, v] of Object.entries(s.values ?? {}))
+        if (fields.some((f) => f.key === k) && values[k] === undefined) values[k] = v;
+    }
   }
-  return { findings, values, barcode, product };
+  const guess =
+    !product && !suggestion && input.lines?.length ? guessProductText(input.lines, keywords) : null;
+  return { findings, values, barcode: fitted.barcode, product, suggestion, guess };
 }
 
 export const ReceiptImportInput = z.object({ text: z.string().max(50_000) });
+
+/** A receipt photo to keep with the products added from it (already processed for storage). */
+export interface KeptReceipt {
+  store: MediaStore;
+  photo: StoredPhoto;
+}
 
 export interface ReceiptImportLine {
   n: number;
@@ -136,13 +203,20 @@ export interface ReceiptImport {
   currency: string;
   lines: ReceiptImportLine[];
   created_at: string;
+  /** The kept receipt photo (each item added from it gets it too), or null. */
+  media_id: string | null;
 }
 
 /**
  * Read a receipt's text into lines to pick from, each with a likely catalogue product, and keep
  * them as an import the app comes back to while the person adds the lines one by one.
  */
-export async function importReceipt(sql: Sql, actor: Actor, raw: unknown): Promise<ReceiptImport> {
+export async function importReceipt(
+  sql: Sql,
+  actor: Actor,
+  raw: unknown,
+  keep?: KeptReceipt,
+): Promise<ReceiptImport> {
   const input = ReceiptImportInput.parse(raw);
   const ctx = await userContext(sql, actor, 'import.receipt');
   const cfg = await getSetting<ReceiptSettings>(sql, 'import.receipt', {
@@ -195,10 +269,19 @@ export async function importReceipt(sql: Sql, actor: Actor, raw: unknown): Promi
     currency: ctx.currency,
     lines,
   };
+  const mediaId = keep
+    ? await saveMediaFile(
+        sql,
+        keep.store,
+        { householdId: ctx.household.id, userId: ctx.userId },
+        'receipt',
+        keep.photo,
+      )
+    : null;
   const [job] = await sql<{ id: string; created_at: string }[]>`
-    insert into public.import_job (household_id, user_id, kind, status, extracted, purge_after)
+    insert into public.import_job (household_id, user_id, kind, status, extracted, purge_after, media_id)
     values (${ctx.household.id}, ${ctx.userId}, 'receipt', 'ready', ${sql.json(extracted as never)},
-            now() + make_interval(days => ${days}))
+            now() + make_interval(days => ${days}), ${mediaId})
     returning id, created_at`;
   return {
     id: job!.id,
@@ -209,52 +292,82 @@ export async function importReceipt(sql: Sql, actor: Actor, raw: unknown): Promi
     currency: ctx.currency,
     lines,
     created_at: job!.created_at,
+    media_id: mediaId,
   };
 }
 
-/** A receipt import of one of the user's households (without the raw text). */
+/** A receipt import of the user's (without the raw text). Receipts are private to whoever read them. */
 export async function getImport(sql: Sql, actor: Actor, id: string): Promise<ReceiptImport> {
   if (actor.type !== 'user' || !actor.id) throw new DomainError('unauthenticated', 'Sign in required');
-  const households = (await memberHouseholds(sql, actor.id)).map((h) => h.id);
   const [job] = await sql<
     {
       id: string;
       kind: string;
-      extracted: Omit<ReceiptImport, 'id' | 'kind' | 'created_at'> | null;
+      extracted: Omit<ReceiptImport, 'id' | 'kind' | 'created_at' | 'media_id'> | null;
       created_at: string;
+      media_id: string | null;
     }[]
   >`
-    select id, kind, extracted, created_at from public.import_job
-     where id = ${id} and household_id in ${sql(households.length ? households : ['00000000-0000-0000-0000-000000000000'])}`;
+    select j.id, j.kind, j.extracted, j.created_at,
+           (select m.id from public.media_file m where m.id = j.media_id and m.deleted_at is null) as media_id
+      from public.import_job j where j.id = ${id} and j.user_id = ${actor.id}`;
   if (!job || job.kind !== 'receipt' || !job.extracted)
     throw new DomainError('not_found', 'Import not found');
   const { store, date, total, currency, lines } = job.extracted;
-  return { id: job.id, kind: 'receipt', store, date, total, currency, lines, created_at: job.created_at };
+  return {
+    id: job.id,
+    kind: 'receipt',
+    store,
+    date,
+    total,
+    currency,
+    lines,
+    created_at: job.created_at,
+    media_id: job.media_id,
+  };
 }
 
 /** Record that a receipt line became an item (called inside the item's transaction). */
 export async function markImportLine(
   tx: TxSql,
   householdId: string,
+  userId: string,
   ref: { job_id: string; line: number },
   itemId: string,
 ): Promise<void> {
-  const [job] = await tx<{ id: string }[]>`
+  const [job] = await tx<{ id: string; media_id: string | null }[]>`
     update public.import_job
        set extracted = jsonb_set(extracted, ${['lines', String(ref.line), 'item_id']}::text[], to_jsonb(${itemId}::text)),
            updated_at = now()
-     where id = ${ref.job_id} and household_id = ${householdId} and kind = 'receipt'
+     where id = ${ref.job_id} and household_id = ${householdId} and user_id = ${userId} and kind = 'receipt'
        and jsonb_typeof(extracted -> 'lines' -> ${ref.line}::int) = 'object'
-     returning id`;
+     returning id, (select m.id from public.media_file m where m.id = media_id and m.deleted_at is null) as media_id`;
   if (!job) throw new DomainError('validation_failed', 'That receipt line was not found');
+  // A kept receipt goes with each item added from it.
+  if (job.media_id)
+    await linkPhoto(tx, { householdId, itemId, userId, mediaId: job.media_id, kind: 'receipt' });
 }
 
-/** Clear the raw text of receipts older than their retention (the picked lines stay). */
-export async function purgeImports(sql: Sql): Promise<{ purged: number }> {
-  const rows = await sql`
+/**
+ * Receipts past `retention.receipt_days`: their text is cleared (the lines stay), and a kept receipt
+ * photo that no item uses is deleted. Without a store, files are left for a run that has one.
+ */
+export async function purgeImports(sql: Sql, store?: MediaStore): Promise<{ purged: number; files: number }> {
+  const rows = await sql<{ id: string; media_id: string | null }[]>`
     update public.import_job set extracted = extracted - 'text', source_storage_path = null,
-                                 purge_after = null, updated_at = now()
+                                 purge_after = null, status = 'completed', updated_at = now()
      where purge_after is not null and purge_after <= now()
-    returning id`;
-  return { purged: rows.length };
+    returning id, media_id`;
+  let files = 0;
+  if (store)
+    for (const r of rows) {
+      if (!r.media_id) continue;
+      const [use] = await sql<{ n: number }[]>`
+        select count(*)::int as n from public.user_item_photo where media_id = ${r.media_id} and deleted_at is null`;
+      if (!use?.n) {
+        await deleteMediaFile(sql, store, r.media_id);
+        files++;
+      }
+    }
+  return { purged: rows.length, files };
 }

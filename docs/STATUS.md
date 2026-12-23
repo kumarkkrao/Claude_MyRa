@@ -6,7 +6,7 @@ The one page that says where MERA stands. It is updated with every change that i
 
 The dated history, with the reasons for each decision, is in [PROGRESS.md](../PROGRESS.md). The daily test is in [CHEATSHEET.md](CHEATSHEET.md).
 
-Last updated: 2026-12-24 (Phase 3.4 label and receipt photos built).
+Last updated: 2026-12-24 (pack photos, kept receipts and private product photos built).
 
 Legend: **Done** = built, tested and checked by the owner on the phone or console. **Built** = built and tested here, not yet checked by the owner. **Partly** = some of it works; the rest is listed in To do.
 
@@ -51,6 +51,9 @@ Legend: **Done** = built, tested and checked by the owner on the phone or consol
 | Editing items (Edit details) | Done |
 | Label photos: lot, dates, serial, model and barcode read into the add form (server OCR, free) | Built |
 | Receipt photos: the products on a receipt to add one by one, with store, date, price and quantity | Built |
+| Fill in from photos: one photo per side of the pack until everything is filled (barcodes and GS1 codes decoded from the photo; product from MERA, outside databases or the biggest print) | Built |
+| Kept receipts: stored once, linked to each item added from the receipt | Built |
+| Private product photos on items, in a carousel; only the person who added them sees them; location data removed | Built |
 
 ### Started early (from later phases)
 | Area | Phase | State |
@@ -65,7 +68,7 @@ Legend: **Done** = built, tested and checked by the owner on the phone or consol
 ## To do
 
 ### Phase 3 (now)
-1. **Owner check of 3.4** (label and receipt photos) on the phone.
+1. **Owner check of 3.4** (label and receipt photos) and of pack photos, kept receipts and item photos on the phone (Cheat sheet steps 13a, 13b, 13c).
 2. **3.5 Email order import:** read-only, order messages only.
 3. **Phase 3 demo script** `docs/demo/phase-3.md`.
 4. **Development build for the phone.** Needed for push on Android: Expo Go cannot receive push there.
@@ -112,7 +115,11 @@ Legend: **Done** = built, tested and checked by the owner on the phone or consol
 | Read photos on the phone (ML Kit / Apple Vision) in a development build | Faster and works offline; the server reading stays as the fallback |
 | Optional AI reading of receipts (an adapter, off until a key is set) | Better names from shop abbreviations ("PNT BTR CRMY"); costs money per receipt |
 | OCR languages for other countries | Each language is an npm package (`@tesseract.js-data/<code>`) plus its keywords in `ocr.label_keywords`; Phase 5 |
-| Keep a product photo on the item | Needs file storage (Supabase Storage); photos are read and dropped today |
+| Manufacturer API-key test failed once when every test ran in parallel (passes alone and on rerun) | Find the timing it depends on |
+| Cloud photo storage (Supabase Storage or S3) | Photos are in a local folder today; needed before staging |
+| Ask whether photos should be shared with the household once Phase 4 households exist | Today only the person who added a photo sees it |
+| Photos in data export and account deletion | Part of the launch tasks below |
+| Read the barcode on the phone itself from the photo (development build) | Server decoding works today |
 
 ### Owner to-dos
 - **Revoke the manufacturer API key that was pasted in chat** (console → Manufacturers → the organisation → Keys → Revoke), then issue a new one.

@@ -380,7 +380,7 @@ export async function createItem(
     >`insert into public.user_item ${tx(row)} returning ${tx.unsafe(ITEM_COLUMNS)}`;
     await writeMatchKeys(tx, item!, itemMatchKeys(form, v.cleaned));
     await rebuildReminders(tx, item!, form, h);
-    if (input.import_line) await markImportLine(tx, h.id, input.import_line, item!.id);
+    if (input.import_line) await markImportLine(tx, h.id, actor.id!, input.import_line, item!.id);
     return item!;
   });
 }

@@ -47,6 +47,8 @@ beforeAll(async () => {
     sql: db.sql,
     env: loadEnv({ APP_ENV: 'test', DATABASE_URL: db.url, SUPABASE_JWT_SECRET: SECRET }),
     ocr,
+    // Outside product databases and the VIN decoder: none answers (nothing leaves the test).
+    fetchFn: async () => new Response('{}', { status: 404 }),
   });
   me = await token(newUserId(), 'me@example.test');
   other = await token(newUserId(), 'other@example.test');

@@ -21,3 +21,4 @@ export * from './recall-text.js';
 export * from './label-read.js';
 export * from './receipt-read.js';
 export * from './imports.js';
+export * from './media.js';

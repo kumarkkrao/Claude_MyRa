@@ -1,5 +1,6 @@
 import type { FetchFn, PartnerPrincipal } from '@mera/domain';
 import type { Sql } from '@mera/db';
+import type { MediaStore } from '@mera/media';
 import type { OcrEngine } from '@mera/ocr';
 import type { Env } from './env.js';
 
@@ -18,6 +19,8 @@ export interface AppDeps {
   fetchFn?: FetchFn;
   /** Reads photos; made from the `ocr` setting when not given (tests pass a fake). */
   ocr?: OcrEngine;
+  /** Where private photos are kept; a local folder when not given (MEDIA_DIR). */
+  media?: MediaStore;
 }
 
 export type AppEnv = {

@@ -4,8 +4,10 @@ import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 import { Button } from '../../components/Button';
 import { CategoryList } from '../../components/CategoryList';
 import { s } from '../../components/theme';
+import { Toggle } from '../../components/Toggle';
 import { strings } from '../../i18n';
 import { api } from '../../lib/api';
+import { useConfig } from '../../lib/config';
 import { pickPhoto } from '../../lib/photo';
 
 interface ReceiptLine {
@@ -25,11 +27,12 @@ interface ReceiptImport {
   currency: string;
   lines: ReceiptLine[];
   confidence?: number | null;
+  media_id?: string | null;
 }
 
 /**
- * Add from a receipt photo: MERA reads the receipt on its server (the photo is not kept) and lists
- * the products on it. Each line opens the usual add form with the store, date, price and quantity
+ * Add from a receipt photo: MERA reads the receipt on its server and lists the products on it. If
+ * the person chooses, the photo is kept with each product they add (only they see it). Each line opens the usual add form with the store, date, price and quantity
  * filled in; added lines are ticked when the person comes back here.
  */
 export default function Receipt() {
@@ -38,6 +41,11 @@ export default function Receipt() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [choosing, setChoosing] = useState<number | null>(null);
+  const { bundle } = useConfig();
+  const keepDefault = (bundle?.settings.media as { keep_receipt_default?: boolean } | undefined)
+    ?.keep_receipt_default;
+  const [keep, setKeep] = useState<boolean | null>(null);
+  const keepPhoto = keep ?? keepDefault ?? true;
 
   // Coming back from the add form: reload to tick the line just added.
   useFocusEffect(
@@ -61,7 +69,7 @@ export default function Receipt() {
     if (!image) return;
     setBusy(true);
     try {
-      const r = await api<ReceiptImport>('POST', '/v1/imports/receipt', { image });
+      const r = await api<ReceiptImport>('POST', '/v1/imports/receipt', { image, keep_photo: keepPhoto });
       setReceipt(r);
       router.setParams({ id: r.id });
     } catch (e) {
@@ -93,6 +101,7 @@ export default function Receipt() {
       {!receipt && (
         <>
           <Text style={s.muted}>{strings.photo.receiptHelp}</Text>
+          <Toggle label={strings.photo.keepReceipt} value={keepPhoto} onChange={setKeep} />
           <Button title={strings.photo.camera} onPress={() => void read('camera')} disabled={busy} />
           <Button
             kind="secondary"
@@ -116,6 +125,9 @@ export default function Receipt() {
               .replace('{store}', receipt.store ?? '—')
               .replace('{date}', receipt.date ?? '—')
               .replace('{count}', String(receipt.lines.length))}
+          </Text>
+          <Text style={s.muted}>
+            {receipt.media_id ? strings.photo.receiptKept : strings.photo.receiptNotKept}
           </Text>
           {receipt.confidence != null && receipt.confidence < 70 && (
             <Text style={s.note}>{strings.photo.lowConfidence}</Text>

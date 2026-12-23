@@ -18,6 +18,7 @@
     "@mera/config-engine": "workspace:*",
     "@mera/db": "workspace:*",
     "@mera/domain": "workspace:*",
+    "@mera/media": "workspace:*",
     "@mera/ocr": "workspace:*",
     "hono": "^4.13.0",
     "jose": "^6.1.0",
@@ -26,6 +27,7 @@
   "devDependencies": {
     "@mera/test-kit": "workspace:*",
     "@types/node": "^22.18.0",
-    "tsx": "^4.20.0"
+    "tsx": "^4.20.0",
+    "sharp": "0.35.6"
   }
 }

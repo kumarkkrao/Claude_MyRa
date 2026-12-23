@@ -12,9 +12,10 @@
   "dependencies": {
     "@mera/config-engine": "workspace:*",
     "@mera/db": "workspace:*",
+    "@mera/matching": "workspace:*",
+    "@mera/media": "workspace:*",
     "cron-parser": "^5.10.7",
-    "zod": "^4.1.0",
-    "@mera/matching": "workspace:*"
+    "zod": "^4.1.0"
   },
   "devDependencies": {
     "@mera/test-kit": "workspace:*",

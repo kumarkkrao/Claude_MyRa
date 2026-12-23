@@ -1,4 +1,4 @@
-import { isValidGtin, isVin } from '@mera/matching';
+import { isValidGtin, isVin, tidyProductText, type ScannedCode } from '@mera/matching';
 
 /**
  * Reading codes and dates from the text on a product label (from a photo, or typed). Pure: the
@@ -205,4 +205,60 @@ export function labelValuesForForm(
     if (field && !(field.key in values)) values[field.key] = f.value;
   }
   return { values, barcode: findings.find((f) => f.type === 'BARCODE')?.value ?? null };
+}
+
+/** What a decoded barcode or GS1 code says, as findings (they come before anything read as text). */
+export function codeFindings(scan: ScannedCode, line: string): LabelFinding[] {
+  const out: LabelFinding[] = [];
+  const add = (type: LabelType, value: string | null) => value && out.push({ type, value, line });
+  add('BARCODE', scan.barcode ?? scan.gtin);
+  add('LOT', scan.lot);
+  add('SERIAL', scan.serial);
+  add('EXPIRY', scan.expiry);
+  add('BEST_BEFORE', scan.bestBefore);
+  add('MANUFACTURED', scan.manufactured);
+  add('NDC', scan.ndc);
+  add('VIN', scan.vin);
+  return out;
+}
+
+const SIZE = /\b(\d+(?:[.,]\d+)?)\s?(fl\.?\s?oz|oz|lbs?|kg|g|ml|l|ct|count|pk|pack)\b/i;
+
+/**
+ * A guess at the brand and product name from a photo of the front of a pack: the biggest print is
+ * usually the brand, the next the product, and a size like "16 OZ" is added to the name. Only a
+ * suggestion, shown for the person to check; never used when a barcode gives the product.
+ */
+export function guessProductText(
+  lines: { text: string; height: number }[],
+  keywords: LabelKeywords,
+): { brand: string | null; name: string } | null {
+  const words = Object.values(keywords)
+    .flat()
+    .map((k) => k!.toLowerCase());
+  const usable = lines
+    .map((l) => ({
+      ...l,
+      text: l.text
+        .replace(/[^\p{L}\p{N}&'.,%/ -]/gu, ' ')
+        .replace(/\s+/g, ' ')
+        .trim(),
+    }))
+    .filter((l) => (l.text.match(/\p{L}/gu) ?? []).length >= 3)
+    .filter(
+      (l) =>
+        !words.some((w) => new RegExp(`^${w.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}\\b`, 'i').test(l.text)),
+    )
+    .filter((l) => l.text.split(' ').length <= 8);
+  if (!usable.length) return null;
+  const bySize = [...usable].sort((a, b) => b.height - a.height);
+  const top = bySize[0]!;
+  const second = bySize.find((l) => l !== top && l.height >= top.height * 0.4);
+  const size = lines.map((l) => SIZE.exec(l.text)).find(Boolean);
+  const sizeText = size ? `${size[1]} ${size[2]}` : null;
+  let brand: string | null = top.text;
+  let name = second?.text ?? '';
+  if (!name) [brand, name] = [null, top.text];
+  if (sizeText && !SIZE.test(name)) name = `${name} ${sizeText}`;
+  return { brand: brand ? tidyProductText(brand) : null, name: tidyProductText(name) ?? name };
 }

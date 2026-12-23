@@ -16,6 +16,10 @@ const EnvSchema = z.object({
    * email it forwards. Unset: the inbound-email hook is off.
    */
   INBOUND_EMAIL_SECRET: z.string().min(24).optional(),
+  /** Folder for private photos (product photos, kept receipts). Default: `.media` at the repo top. */
+  MEDIA_DIR: z.string().optional(),
+  /** Signs the short-lived photo links. Unset: a random one per start (old links stop working). */
+  MEDIA_URL_SECRET: z.string().min(16).optional(),
 });
 export type Env = z.infer<typeof EnvSchema>;
 

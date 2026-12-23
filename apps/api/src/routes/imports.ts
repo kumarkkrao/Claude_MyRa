@@ -8,7 +8,8 @@ import {
   userCan,
   type OcrSettings,
 } from '@mera/domain';
-import { createOcr, OcrError, type OcrEngine, type OcrMode } from '@mera/ocr';
+import { createOcr, OcrError, type OcrEngine, type OcrMode, type PhotoCode } from '@mera/ocr';
+import { photoForStorage } from './photos.js';
 import { bodyLimit } from 'hono/body-limit';
 import type { AppDeps, AppEnv } from '../types.js';
 import { AnyObject, bearer, errorResponses, IdempotencyHeader, json, userActor } from './common.js';
@@ -22,6 +23,8 @@ const PhotoBody = z.object({
   /** Or text already read from it (for example on the phone). */
   text: z.string().max(50_000).optional(),
   category_id: z.uuid().optional(),
+  /** Receipts: keep the photo with the products added from it (private to me). */
+  keep_photo: z.boolean().optional(),
 });
 
 let shared: { key: string; engine: OcrEngine } | null = null;
@@ -56,7 +59,13 @@ export function importRoutes(deps: AppDeps) {
     userId: string,
     body: z.infer<typeof PhotoBody>,
     mode: OcrMode,
-  ): Promise<{ text: string; confidence: number | null; ms: number | null }> => {
+  ): Promise<{
+    text: string;
+    confidence: number | null;
+    ms: number | null;
+    codes?: PhotoCode[];
+    lines?: { text: string; height: number }[];
+  }> => {
     const feature = mode === 'label' ? 'import.label' : 'import.receipt';
     if (!(await userCan(deps.sql, userId, feature)))
       throw new DomainError('entitlement_required', 'Your plan does not include this', { feature });
@@ -75,7 +84,13 @@ export function importRoutes(deps: AppDeps) {
     const engine = deps.ocr ?? engineFor(settings);
     try {
       const r = await engine.read(bytes, mode);
-      return { text: r.text, confidence: Math.round(r.confidence), ms: r.ms };
+      return {
+        text: r.text,
+        confidence: Math.round(r.confidence),
+        ms: r.ms,
+        codes: r.codes,
+        lines: r.lines.map((l) => ({ text: l.text, height: l.height })),
+      };
     } catch (e) {
       if (e instanceof OcrError)
         throw new DomainError('validation_failed', e.message, {
@@ -91,9 +106,9 @@ export function importRoutes(deps: AppDeps) {
       method: 'post',
       path: '/v1/imports/label',
       tags: ['Imports'],
-      summary: 'Read a product label photo: lot, dates, serial, model and barcode for the add form',
+      summary: 'Read a photo of a pack: barcode, GS1 code, lot, dates, serial, model and the product',
       description:
-        'Send `image` (base64 JPEG or PNG) or `text`. With `category_id`, `values` holds the fields that category has. Nothing is saved; the photo is dropped after reading.',
+        'Send `image` (base64 JPEG or PNG) or `text`. Barcodes and GS1 DataMatrix codes in the photo are decoded; the product comes from MERA or an outside database by its barcode (or VIN), else `guess` holds the biggest print. With `category_id`, `values` holds the fields that category has. Send one photo per side of the pack: each adds what the others missed. Nothing is saved; the photo is dropped after reading.',
       request: {
         headers: IdempotencyHeader,
         body: { content: { 'application/json': { schema: PhotoBody } } },
@@ -104,7 +119,12 @@ export function importRoutes(deps: AppDeps) {
       const actor = await userActor(c, deps);
       const body = c.req.valid('json');
       const read = await textOf(actor.id!, body, 'label');
-      const r = await readLabel(deps.sql, actor, { text: read.text, category_id: body.category_id });
+      const r = await readLabel(
+        deps.sql,
+        actor,
+        { text: read.text, category_id: body.category_id, codes: read.codes, lines: read.lines },
+        { fetchFn: deps.fetchFn },
+      );
       return c.json({ ...r, text: read.text, confidence: read.confidence, ms: read.ms }, 200);
     },
   );
@@ -126,8 +146,14 @@ export function importRoutes(deps: AppDeps) {
     }),
     async (c) => {
       const actor = await userActor(c, deps);
-      const read = await textOf(actor.id!, c.req.valid('json'), 'receipt');
-      const r = await importReceipt(deps.sql, actor, { text: read.text });
+      const body = c.req.valid('json');
+      const read = await textOf(actor.id!, body, 'receipt');
+      // Kept receipts are stored before the lines are read, so a bad photo fails early.
+      const keep =
+        body.keep_photo && body.image
+          ? { store: deps.media!, photo: await photoForStorage(deps, body.image) }
+          : undefined;
+      const r = await importReceipt(deps.sql, actor, { text: read.text }, keep);
       return c.json({ ...r, confidence: read.confidence, ms: read.ms }, 201);
     },
   );

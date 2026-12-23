@@ -22,6 +22,8 @@ import {
   View,
 } from 'react-native';
 import { InfoLabel } from '../../components/InfoLabel';
+import { uploadItemPhotos } from '../../components/ItemPhotos';
+import { Toggle } from '../../components/Toggle';
 import { Button } from '../../components/Button';
 import { DynamicForm } from '../../components/DynamicForm';
 import { colors, s } from '../../components/theme';
@@ -126,6 +128,10 @@ export default function AddItem() {
   const lastVin = useRef<string | null>(null);
   const [labelNote, setLabelNote] = useState<string | null>(null);
   const [readingLabel, setReadingLabel] = useState(false);
+  // Photos of the pack read so far (kept with the item after saving, if the person chooses).
+  const [shots, setShots] = useState<string[]>([]);
+  const [keepShots, setKeepShots] = useState(true);
+  const [guess, setGuess] = useState<{ brand: string | null; name: string } | null>(null);
 
   // Editing: load the item and fill the form with what it has.
   useEffect(() => {
@@ -188,11 +194,12 @@ export default function AddItem() {
       // Decoding is a help: the person can type make, model and year.
     }
   };
-  // A photo of the label fills the empty fields it can read (lot, dates, serial, model, barcode).
+  // Each photo of the pack (front, back, the side with the codes) fills the fields still empty:
+  // barcode and product, lot, dates, serial, model, VIN. Then it says what is still missing.
   const readLabel = async (source: 'camera' | 'library') => {
     let image: string | null;
     try {
-      image = await pickPhoto(source, { crop: true });
+      image = await pickPhoto(source, { crop: false });
     } catch {
       return setLabelNote(strings.photo.denied);
     }
@@ -201,31 +208,53 @@ export default function AddItem() {
     setLabelNote(null);
     try {
       const r = await api<{
-        values: Record<string, string>;
+        values: Record<string, unknown>;
         barcode: string | null;
         product: (CatalogHit & { category_id: string }) | null;
+        suggestion: { provider_name: string; brand: string | null; name: string; size: string | null } | null;
+        guess: { brand: string | null; name: string } | null;
       }>('POST', '/v1/imports/label', { image, category_id: params.categoryId });
+      setShots((prev) => [...prev, image]);
       const next = { ...values };
       const found: string[] = [];
       for (const [k, v] of Object.entries(r.values)) {
         const f = form.fields.find((x) => x.key === k);
         const empty = next[k] === undefined || next[k] === null || next[k] === '';
-        if (f && empty) {
-          next[k] = v;
-          found.push(`${t(f.attribute.label, language, f.key)} ${v}`);
-        }
+        if (!f || !empty || v === null || v === '') continue;
+        if (f.attribute.data_type === 'number') next[k] = Number(v);
+        else if (f.picklist) {
+          const keys = f.picklist.values.map((o) => o.key);
+          if (!keys.includes(String(v))) continue;
+          next[k] = String(v);
+        } else next[k] = typeof v === 'object' ? v : String(v);
+        found.push(
+          `${t(f.attribute.label, language, f.key)} ${typeof v === 'object' ? '' : String(v)}`.trim(),
+        );
       }
       if (r.barcode && barcode && !derived && !editing && !upc.trim()) {
         setUpc(r.barcode);
         found.push(`${strings.photo.barcode} ${r.barcode}`);
-        if (r.product && !picked && r.product.category_id === params.categoryId) setPicked(r.product);
       }
+      // The product: MERA's, else an outside database's, else a guess from the biggest print.
+      const noProduct = !derived && !editing && !picked && !name.trim();
+      if (noProduct && r.product && r.product.category_id === params.categoryId) {
+        setPicked(r.product);
+        found.push([r.product.brand, r.product.name].filter(Boolean).join(' '));
+      } else if (noProduct && r.suggestion) {
+        setBrand(r.suggestion.brand ?? '');
+        setName([r.suggestion.name, r.suggestion.size].filter(Boolean).join(' '));
+        setFilledFrom(r.suggestion.provider_name);
+        found.push([r.suggestion.brand, r.suggestion.name].filter(Boolean).join(' '));
+      } else if (noProduct && r.guess) setGuess(r.guess);
       setValues(next);
       if (checked) setErrors(validateValues(form, next, { language, today }).errors);
+      const guessed = noProduct && !r.product && !r.suggestion && !!r.guess;
       setLabelNote(
         found.length
-          ? strings.photo.labelFound.replace('{found}', found.join(', '))
-          : strings.photo.labelNothing,
+          ? strings.pack.found.replace('{fields}', found.join(', '))
+          : guessed
+            ? null
+            : strings.pack.nothing,
       );
     } catch (e) {
       setLabelNote(e instanceof Error ? e.message : String(e));
@@ -245,6 +274,30 @@ export default function AddItem() {
   const labelFields = form.fields.filter((f) => LABEL_TYPES.includes(typeOf(f)));
   const idFields = form.fields.filter((f) => ID_TYPES.includes(typeOf(f)));
   const batchFields = form.fields.filter((f) => BATCH_TYPES.includes(typeOf(f)));
+  // What the photos should find for this category: the product, its barcode, then the fields a
+  // label can fill (required ones first).
+  const checklist: { key: string; label: string; value: string | null }[] = [
+    ...(!derived && !editing
+      ? [
+          {
+            key: '_product',
+            label: strings.pack.product,
+            value: picked ? [picked.brand, picked.name].filter(Boolean).join(' ') : name.trim() || null,
+          },
+        ]
+      : []),
+    ...(barcode && !editing && !derived
+      ? [{ key: '_barcode', label: strings.product.barcode, value: upc.trim() || null }]
+      : []),
+    ...[...labelFields]
+      .sort((a, b) => Number(b.required) - Number(a.required))
+      .map((f) => ({
+        key: f.key,
+        label: t(f.attribute.label, language, f.key),
+        value: filled(f) ? String(values[f.key]) : null,
+      })),
+  ];
+  const missing = checklist.filter((c) => !c.value);
   const hasId = upc.trim() !== '' || idFields.some(filled);
   const hasBatch = batchFields.some(filled);
   const windowDays = recallWindowDays(form.category.key, bundle?.settings['notify.recall_max_age_days']);
@@ -326,6 +379,8 @@ export default function AddItem() {
           version: editing.version,
           ...(productChanged && { product: { brand: brand.trim() || null, name: name.trim() } }),
         });
+        if (keepShots && shots.length && (await uploadItemPhotos(editing.id, shots)))
+          Alert.alert(strings.pack.keepFailed);
         router.back();
       } catch (e) {
         if (e instanceof ApiError && e.code === 'validation_failed') {
@@ -370,6 +425,8 @@ export default function AddItem() {
           }),
       });
       const alerting = res.matches.some((m) => m.level !== 'not_affected');
+      if (keepShots && shots.length && (await uploadItemPhotos(res.item.id, shots)))
+        Alert.alert(strings.pack.keepFailed);
       // From a receipt: back to its list, where this line is now ticked.
       if (params.from === 'receipt') router.back();
       else router.replace(`/item/${res.item.id}`);
@@ -393,6 +450,72 @@ export default function AddItem() {
         }}
       />
       <ScrollView contentContainerStyle={s.screen} keyboardShouldPersistTaps="handled">
+        {labelFields.length + (barcode ? 1 : 0) > 0 && (
+          <View style={s.card}>
+            <Text style={[s.text, { fontWeight: '600' }]}>{strings.pack.title}</Text>
+            <Text style={s.muted}>{shots.length ? strings.pack.another : strings.pack.help}</Text>
+            {checklist.map((c) => (
+              <Text key={c.key} style={c.value ? s.ok : s.muted}>
+                {c.value ? '✓' : '○'} {c.label}
+                {c.value ? `: ${c.value}` : ''}
+              </Text>
+            ))}
+            <View style={s.row}>
+              <Button
+                kind={shots.length ? 'secondary' : 'primary'}
+                title={strings.photo.camera}
+                disabled={readingLabel}
+                onPress={() => void readLabel('camera')}
+              />
+              <Button
+                kind="secondary"
+                title={strings.photo.library}
+                disabled={readingLabel}
+                onPress={() => void readLabel('library')}
+              />
+            </View>
+            {readingLabel && (
+              <View style={s.row}>
+                <ActivityIndicator />
+                <Text style={s.text}>{strings.photo.reading}</Text>
+              </View>
+            )}
+            {labelNote && <Text style={s.note}>{labelNote}</Text>}
+            {shots.length > 0 && !readingLabel && (
+              <Text style={s.text}>
+                {missing.length
+                  ? strings.pack.missing.replace('{fields}', missing.map((c) => c.label).join(', '))
+                  : strings.pack.allFound}
+              </Text>
+            )}
+            {guess && !picked && !name.trim() && (
+              <View style={{ gap: 6 }}>
+                <Text style={s.text}>
+                  {strings.pack.guess.replace(
+                    '{name}',
+                    [guess.brand, guess.name].filter(Boolean).join(' · '),
+                  )}
+                </Text>
+                <Button
+                  kind="secondary"
+                  title={strings.pack.useGuess}
+                  onPress={() => {
+                    setBrand(guess.brand ?? '');
+                    setName(guess.name);
+                    setGuess(null);
+                  }}
+                />
+              </View>
+            )}
+            {shots.length > 0 && (
+              <Toggle
+                label={`${strings.pack.keep} · ${strings.pack.photos.replace('{n}', String(shots.length))}`}
+                value={keepShots}
+                onChange={setKeepShots}
+              />
+            )}
+          </View>
+        )}
         <Text style={s.h2}>{strings.product.section}</Text>
         {filledFrom && <Text style={s.note}>{strings.scan.filledFrom.replace('{source}', filledFrom)}</Text>}
         {derived ? (
@@ -463,33 +586,6 @@ export default function AddItem() {
         {windowNote && <Text style={s.muted}>{windowNote}</Text>}
         <Text style={s.h2}>{strings.product.yours}</Text>
         <Text style={s.muted}>{strings.product.yoursHelp}</Text>
-        {labelFields.length > 0 && (
-          <View style={s.card}>
-            <Text style={s.text}>{strings.photo.labelTitle}</Text>
-            <Text style={s.muted}>{strings.photo.labelHelp}</Text>
-            <View style={s.row}>
-              <Button
-                kind="secondary"
-                title={strings.photo.camera}
-                disabled={readingLabel}
-                onPress={() => void readLabel('camera')}
-              />
-              <Button
-                kind="secondary"
-                title={strings.photo.library}
-                disabled={readingLabel}
-                onPress={() => void readLabel('library')}
-              />
-            </View>
-            {readingLabel && (
-              <View style={s.row}>
-                <ActivityIndicator />
-                <Text style={s.text}>{strings.photo.reading}</Text>
-              </View>
-            )}
-            {labelNote && <Text style={s.note}>{labelNote}</Text>}
-          </View>
-        )}
         <DynamicForm
           form={form}
           values={values}

@@ -13,7 +13,8 @@ This repository holds the whole system: the mobile app (iOS and Android), the ad
 | `packages/config-engine` | Shared by app and backend: config bundle types, form builder, validation, `can()` |
 | `packages/domain` | All writes (commands), with validation, audit and idempotency |
 | `packages/db` | Database connection and migration runner |
-| `packages/ocr` | Reads text from label and receipt photos on the server (Tesseract, free) |
+| `packages/ocr` | Reads text, barcodes and GS1 codes from photos on the server (Tesseract and zxing, free) |
+| `packages/media` | Private photos: resize, remove location data, local store, signed links |
 | `packages/test-kit` | Throwaway test databases for integration tests |
 | `supabase/migrations` | Database schema (SQL) · `supabase/seed.sql`: starting configuration (US) |
 | `docs/` | Guides, demo scripts, OpenAPI document |

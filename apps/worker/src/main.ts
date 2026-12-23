@@ -1,3 +1,4 @@
+import { defaultMediaDir, localMediaStore } from '@mera/media';
 import { createDb } from '@mera/db';
 import { getSetting } from '@mera/domain';
 import { checkPushReceipts, drainDeliveries, type DeliveryDeps, type Mailer } from './delivery.js';
@@ -37,6 +38,7 @@ const deps: DeliveryDeps = {
   fetch: globalThis.fetch,
   now: () => new Date(),
   log,
+  media: localMediaStore(defaultMediaDir()),
   mailer: await smtpMailer(),
   expoAccessToken: process.env.EXPO_ACCESS_TOKEN || undefined,
 };

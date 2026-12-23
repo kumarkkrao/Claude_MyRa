@@ -12,8 +12,9 @@
   "dependencies": {
     "@mera/db": "workspace:*",
     "@mera/domain": "workspace:*",
-    "cron-parser": "^5.4.0",
     "@mera/matching": "workspace:*",
+    "@mera/media": "workspace:*",
+    "cron-parser": "^5.4.0",
     "nodemailer": "^7.0.10"
   },
   "devDependencies": {

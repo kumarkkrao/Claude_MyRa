@@ -283,6 +283,7 @@ from (values
   ('free', 'import.barcode', 'true'),
   ('free', 'import.label', 'true'),
   ('free', 'import.receipt', 'true'),
+  ('free', 'item.photos', 'true'),
   ('free', 'import.email', 'true'),
   ('free', 'community.reports', 'true'),
   ('premium', 'products.max', '{"limit":null}'),
@@ -297,6 +298,7 @@ from (values
   ('premium', 'import.barcode', 'true'),
   ('premium', 'import.label', 'true'),
   ('premium', 'import.receipt', 'true'),
+  ('premium', 'item.photos', 'true'),
   ('premium', 'import.email', 'true'),
   ('premium', 'community.reports', 'true')
 ) as e(plan_key, feature_key, value)
@@ -330,7 +332,8 @@ insert into public.app_setting (key, value, description, is_public) values
   ('ocr', '{"enabled": true, "languages": ["eng"], "workers": 1, "max_side_px": 2400, "timeout_seconds": 30, "max_image_kb": 8000}', 'Reading text from photos on MERA''s own server (Tesseract, free). languages: Tesseract codes, each needs its @tesseract.js-data package; workers: photos read at once; max_image_kb: largest photo accepted. enabled false turns label and receipt photos off.', false),
   ('ocr.label_keywords', '{"en": {"LOT": ["lot", "lot no", "lot code", "batch", "batch no", "batch code", "lot/batch"], "EXPIRY": ["exp", "exp date", "expiry", "expires", "expiration", "expiration date", "use by", "use before"], "BEST_BEFORE": ["best by", "best before", "best if used by", "best before end", "bb", "bbe", "bb date"], "MANUFACTURED": ["mfd", "mfg", "mfg date", "manufactured", "manufactured on", "date of manufacture", "made on", "packed on", "pack date", "prod date"], "SERIAL": ["s/n", "sn", "serial", "serial no", "ser no"], "MODEL": ["model", "model no", "mod no", "m/n", "mdl", "item model"], "NDC": ["ndc"]}}', 'Per language: the words printed before each code or date on a label (LOT, BEST BY, EXP, S/N...). The value after a word fills the field with that matching type. Case and spacing do not matter.', false),
   ('import.receipt', '{"skip_words": ["subtotal", "sub total", "total", "tax", "sales tax", "visa", "mastercard", "amex", "discover", "debit", "credit", "cash", "change", "balance", "balance due", "savings", "you saved", "coupon", "discount", "tender", "payment", "card", "approved", "auth", "points", "rewards", "refund", "bag fee", "tip"], "total_words": ["total", "balance due", "amount due"], "max_lines": 80, "match_min": 0.5, "fields": {"date": "purchase_date", "store": "store", "price": "price", "quantity": "quantity"}}', 'Receipt reading. skip_words: lines with these words are not products (totals, tax, payment). match_min: how similar a line must be to a catalogue product to suggest it (0-1). fields: which item fields the receipt date, store, price and quantity fill.', false),
-  ('retention.receipt_days', '30', 'Days to keep the text read from a receipt photo; afterwards only the lines the person picked are kept. Photos themselves are never stored.', false),
+  ('media', '{"max_photos_per_item": 12, "max_image_kb": 8000, "max_side_px": 2000, "thumb_px": 480, "url_minutes": 60, "keep_receipt_default": true}', 'Item photos and saved receipts. max_photos_per_item counts product photos and receipts; max_side_px: photos are stored at most this size (JPEG, location data removed); url_minutes: how long a photo link works; keep_receipt_default: whether "Keep the receipt with the products" starts on.', true),
+  ('retention.receipt_days', '30', 'Days to keep the text read from a receipt photo; afterwards only the lines remain. A receipt photo is stored only when the person keeps it with the products (then until they delete it).', false),
   ('retention.email_days', '30', 'Days to keep imported emails.', false),
   ('llm.model', '"claude-sonnet-5-5"', 'Model used for receipt, email and page extraction.', false),
   ('legal.disclaimer', '{"en":"MERA is not the issuing authority. Always check the official notice."}', 'Shown on alerts.', true),

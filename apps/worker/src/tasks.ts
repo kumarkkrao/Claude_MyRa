@@ -1,4 +1,5 @@
 import type { Sql } from '@mera/db';
+import type { MediaStore } from '@mera/media';
 import {
   claimTask,
   completeTask,
@@ -27,6 +28,8 @@ export interface WorkerDeps {
   fetch: typeof fetch;
   now: () => Date;
   log: (level: 'info' | 'warn' | 'error', msg: string, extra?: Record<string, unknown>) => void;
+  /** Private photos (kept receipts no item uses are deleted by the purge). */
+  media?: MediaStore;
 }
 
 const DAY = 86_400_000;
@@ -223,7 +226,7 @@ export async function runTask(deps: WorkerDeps, task: WorkerTask): Promise<unkno
     case 'source.watchdog':
       return sourceWatchdog(deps.sql);
     case 'imports.purge':
-      return purgeImports(deps.sql);
+      return purgeImports(deps.sql, deps.media);
   }
 }
 

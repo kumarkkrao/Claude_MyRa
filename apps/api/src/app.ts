@@ -1,5 +1,6 @@
 import { OpenAPIHono } from '@hono/zod-openapi';
 import { DomainError } from '@mera/domain';
+import { defaultMediaDir, localMediaStore } from '@mera/media';
 import { cors } from 'hono/cors';
 import { secureHeaders } from 'hono/secure-headers';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
@@ -7,6 +8,7 @@ import { createVerifier, type TokenVerifier } from './auth.js';
 import { authenticate, idempotency, rateLimit, trace } from './middleware/core.js';
 import { adminRoutes } from './routes/admin.js';
 import { importRoutes } from './routes/imports.js';
+import { photoRoutes } from './routes/photos.js';
 import { itemRoutes } from './routes/items.js';
 import { meRoutes } from './routes/me.js';
 import { catalogAdminRoutes } from './routes/catalog-admin.js';
@@ -17,7 +19,11 @@ import type { AppDeps, AppEnv } from './types.js';
 
 export const API_VERSION = '0.1.0';
 
-export function createApp(deps: AppDeps, verifier: TokenVerifier = createVerifier(deps.env)) {
+export function createApp(given: AppDeps, verifier: TokenVerifier = createVerifier(given.env)) {
+  const deps: AppDeps = {
+    ...given,
+    media: given.media ?? localMediaStore(defaultMediaDir({ MEDIA_DIR: given.env.MEDIA_DIR })),
+  };
   const app = new OpenAPIHono<AppEnv>({
     defaultHook: (result, c) => {
       if (!result.success) {
@@ -33,7 +39,11 @@ export function createApp(deps: AppDeps, verifier: TokenVerifier = createVerifie
   });
 
   app.use('*', trace);
-  app.use('*', secureHeaders());
+  // Photos are shown by the app from the API's address, so they may be loaded cross-origin; every
+  // other response keeps the default same-origin rule.
+  const headers = secureHeaders();
+  const mediaHeaders = secureHeaders({ crossOriginResourcePolicy: 'cross-origin' });
+  app.use('*', (c, next) => (c.req.path.startsWith('/v1/media/') ? mediaHeaders(c, next) : headers(c, next)));
   app.use(
     '*',
     cors({
@@ -57,6 +67,7 @@ export function createApp(deps: AppDeps, verifier: TokenVerifier = createVerifie
   app.route('/', meRoutes(deps));
   app.route('/', itemRoutes(deps));
   app.route('/', importRoutes(deps));
+  app.route('/', photoRoutes(deps));
   app.route('/', adminRoutes(deps));
   app.route('/', pipelineRoutes(deps));
   app.route('/', catalogAdminRoutes(deps));

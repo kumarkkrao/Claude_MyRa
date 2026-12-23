@@ -6,8 +6,10 @@ import { LevelBadge } from '../../components/Bell';
 import { Button } from '../../components/Button';
 import { s } from '../../components/theme';
 import { language, strings } from '../../i18n';
+import { ItemPhotos } from '../../components/ItemPhotos';
 import { api } from '../../lib/api';
 import { categoryPath } from '../../lib/categories';
+import { confirm } from '../../lib/confirm';
 import { useConfig } from '../../lib/config';
 import { productLabel, useLoad, type ItemDetail, type Match } from '../../lib/items';
 
@@ -187,21 +189,22 @@ export default function ItemScreen() {
         <Button
           kind="secondary"
           title={strings.item.delete}
-          onPress={() =>
-            Alert.alert(strings.item.deleteConfirm, productLabel(item.product), [
-              { text: strings.item.cancel, style: 'cancel' },
-              {
-                text: strings.item.delete,
-                style: 'destructive',
-                onPress: async () => {
-                  await api('DELETE', `/v1/items/${item.id}`);
-                  router.back();
-                },
-              },
-            ])
-          }
+          onPress={async () => {
+            if (
+              await confirm(
+                strings.item.deleteConfirm,
+                productLabel(item.product),
+                strings.item.delete,
+                strings.item.cancel,
+              )
+            ) {
+              await api('DELETE', `/v1/items/${item.id}`);
+              router.back();
+            }
+          }}
         />
       </View>
+      <ItemPhotos itemId={item.id} editable={item.status === 'active'} />
       {item.product.identifiers.length > 0 && (
         <Text style={s.muted}>{item.product.identifiers.map((i) => `${i.type} ${i.value}`).join(' · ')}</Text>
       )}
@@ -232,7 +235,7 @@ export default function ItemScreen() {
             .map((f) => (
               <Text key={f.key} style={s.text}>
                 <Text style={s.muted}>{t(f.attribute.label, language, f.key)}: </Text>
-                {String(item.values[f.key])}
+                {showValue(item.values[f.key])}
                 {f.key === 'expiry_date' && item.expiry_estimated ? ` (${strings.item.estimated})` : ''}
               </Text>
             )),
@@ -264,4 +267,13 @@ export default function ItemScreen() {
       </View>
     </ScrollView>
   );
+}
+
+/** A stored value as text: an amount with its unit (price, size) reads "1.25 USD". */
+function showValue(v: unknown): string {
+  if (v && typeof v === 'object' && 'value' in v) {
+    const { value, unit } = v as { value: unknown; unit?: unknown };
+    return [value, unit].filter((x) => x != null && x !== '').join(' ');
+  }
+  return String(v);
 }
