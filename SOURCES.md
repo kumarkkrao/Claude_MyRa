@@ -87,6 +87,7 @@ Checked by calling each API live and running each adapter through the whole pipe
   ```
 
   If it prints a recall with those field names, turn the source on in the console and click **Run now**. If it fails, or the names differ, paste the output to Claude.
+- 2026-12-23: the owner's home PC got the same "Access Denied" from PowerShell. USDA's site seems to refuse automated requests, not just cloud servers. Mera will not try to get around that (for example by pretending to be a browser). Next: check whether the API page opens in a normal browser, and if it does, ask FSIS how to get access for an app. The source stays off until then.
 - History: the source's `history_days` (730) sets how far back **Load history** goes.
 - Terms: US government public information (USDA). **Owner to confirm.**
 
