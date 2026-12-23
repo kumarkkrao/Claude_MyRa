@@ -36,6 +36,8 @@ export const ProductInput = z
     brand: z.string().trim().max(200).nullish(),
     name: z.string().trim().min(1).max(300).optional(),
     identifiers: z.array(IdentifierInput).max(10).optional(),
+    /** The outside database the details came from (a `catalog.lookup` provider key), if any. */
+    source: z.string().max(60).optional(),
   })
   .refine((p) => p.catalog_product_id || p.name, { message: 'Choose a catalogue product or enter its name' });
 export type ProductInput = z.infer<typeof ProductInput>;
@@ -129,9 +131,19 @@ export async function resolveProduct(
     await addIdentifiers(tx, same.id, ids);
     return same.id;
   }
+  // Details from an outside database count as such only if that database really answered for this code.
+  const [fromSource] =
+    input.source && ids.length
+      ? await tx<{ code: string }[]>`
+          select code from public.product_lookup
+           where provider = ${input.source} and found and code = any(${ids.map((i) => i.value)}) limit 1`
+      : [];
+  const quality = fromSource ? 'external_source' : 'user_submitted';
   const [created] = await tx<{ id: string }[]>`
-    insert into public.catalog_product (category_id, brand, name, country, data_quality, source, created_by, is_test)
-    values (${categoryId}, ${input.brand ?? null}, ${input.name!}, ${country}, 'user_submitted', 'user', ${actor.id},
+    insert into public.catalog_product (category_id, brand, name, country, data_quality, source, source_ref,
+                                        created_by, is_test)
+    values (${categoryId}, ${input.brand ?? null}, ${input.name!}, ${country}, ${quality},
+            ${fromSource ? input.source! : 'user'}, ${fromSource?.code ?? null}, ${actor.id},
             coalesce((select is_test from public.app_user where id = ${actor.id}), false))
     returning id`;
   await addIdentifiers(tx, created!.id, ids);
@@ -196,6 +208,10 @@ export interface CodeLookup {
   product: CatalogProduct | null;
   /** Identifiers to save with a new product when none was found. */
   identifiers: { type: string; value: string }[];
+  /** From an outside database when Mera does not know the code (see product-lookup). */
+  suggestion?: unknown;
+  /** 'not_entitled' when the user's plan does not include outside lookups. */
+  external?: 'asked' | 'not_entitled' | 'skipped';
 }
 
 /**
@@ -209,6 +225,7 @@ export async function lookupCode(sql: Sql | TxSql, code: string, symbology?: str
     identifiers.push({ type: scan.barcode.length === 13 ? 'EAN' : 'UPC', value: scan.barcode });
   else if (scan.gtin) identifiers.push({ type: 'GTIN', value: scan.gtin });
   if (scan.ndc) identifiers.push({ type: 'NDC', value: scan.ndc });
+  if (scan.vin) identifiers.push({ type: 'VIN', value: scan.vin });
   let productId: string | null = null;
   for (const id of identifiers) {
     productId = await findProductByIdentifier(sql, id.type, id.value);

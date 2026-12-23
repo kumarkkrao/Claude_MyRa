@@ -134,6 +134,8 @@ export const en = {
       'This barcode is not in Mera yet. Choose its category, then add the name: the next person who scans it will find it.',
     found: 'Found',
     again: 'Scan again',
+    filledFrom: 'Filled in from {source}. Check the brand and name match your product before saving.',
+    premiumLookup: 'Premium looks unknown barcodes up in public product databases for you.',
     checkNumber:
       'Scanned. Check it matches the number printed under the barcode; if the pack has more than one barcode, use the one on the item itself.',
   },

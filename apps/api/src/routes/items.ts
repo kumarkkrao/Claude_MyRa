@@ -5,7 +5,7 @@ import {
   findRecallByLink,
   getItem,
   getRecallForUser,
-  lookupCode,
+  lookupCodeForUser,
   getSetting,
   itemAction,
   listInbox,
@@ -204,9 +204,12 @@ export function itemRoutes(deps: AppDeps) {
       responses: { 200: json(AnyObject, 'Lookup'), ...errorResponses },
     }),
     async (c) => {
-      await userActor(c, deps);
+      const actor = await userActor(c, deps);
       const q = c.req.valid('query');
-      return c.json(await lookupCode(deps.sql, q.code, q.symbology), 200);
+      return c.json(
+        await lookupCodeForUser(deps.sql, actor.id!, q.code, q.symbology, { fetchFn: deps.fetchFn }),
+        200,
+      );
     },
   );
 

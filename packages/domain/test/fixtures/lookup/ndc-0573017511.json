@@ -1,0 +1,63 @@
+{
+  "meta": {
+    "disclaimer": "Do not rely on openFDA to make decisions regarding medical care. While we make every effort to ensure that data is accurate, you should assume all results are unvalidated. We may limit or otherwise restrict your access to the API in line with our Terms of Service.",
+    "terms": "https://open.fda.gov/terms/",
+    "license": "https://open.fda.gov/license/",
+    "last_updated": "2026-12-22",
+    "results": {
+      "skip": 0,
+      "limit": 1,
+      "total": 1
+    }
+  },
+  "results": [
+    {
+      "product_ndc": "0573-0175",
+      "generic_name": "ibuprofen",
+      "labeler_name": "Haleon US Holdings LLC",
+      "brand_name": "JUNIOR STRENGTH ADVIL",
+      "active_ingredients": [
+        {
+          "name": "IBUPROFEN",
+          "strength": "100 mg/1"
+        }
+      ],
+      "finished": true,
+      "packaging": [
+        {
+          "package_ndc": "0573-0175-11",
+          "description": "1 BOTTLE in 1 CARTON (0573-0175-11)  / 24 TABLET, COATED in 1 BOTTLE",
+          "marketing_start_date": "20110621",
+          "sample": false
+        }
+      ],
+      "listing_expiration_date": "20261231",
+      "openfda": {
+        "manufacturer_name": ["Haleon US Holdings LLC"],
+        "rxcui": ["198405", "731535"],
+        "spl_set_id": ["5ed0d404-c54d-b05f-578a-d2730e8a78ee"],
+        "is_original_packager": [true],
+        "nui": ["N0000000160", "M0001335", "N0000175722"],
+        "pharm_class_moa": ["Cyclooxygenase Inhibitors [MoA]"],
+        "pharm_class_cs": ["Anti-Inflammatory Agents, Non-Steroidal [CS]"],
+        "pharm_class_epc": ["Nonsteroidal Anti-inflammatory Drug [EPC]"],
+        "unii": ["WK2XYI10QM"]
+      },
+      "marketing_category": "NDA",
+      "dosage_form": "TABLET, COATED",
+      "spl_id": "ef08fcca-c3f3-4179-a042-bbd9f6733e58",
+      "product_type": "HUMAN OTC DRUG",
+      "route": ["ORAL"],
+      "marketing_start_date": "20110621",
+      "product_id": "0573-0175_ef08fcca-c3f3-4179-a042-bbd9f6733e58",
+      "application_number": "NDA020267",
+      "brand_name_base": "JUNIOR STRENGTH ADVIL",
+      "pharm_class": [
+        "Anti-Inflammatory Agents",
+        "Non-Steroidal [CS]",
+        "Cyclooxygenase Inhibitors [MoA]",
+        "Nonsteroidal Anti-inflammatory Drug [EPC]"
+      ]
+    }
+  ]
+}

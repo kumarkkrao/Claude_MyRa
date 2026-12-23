@@ -16,6 +16,8 @@ export interface ScannedCode {
   manufactured: string | null;
   /** US drug code inside a GTIN that starts with 03 (10 digits, no dashes). */
   ndc: string | null;
+  /** A vehicle identification number (17 characters), e.g. from the door-frame barcode. */
+  vin: string | null;
 }
 
 /** Fixed-length GS1 Application Identifiers (data length after the AI). Others run to a separator. */
@@ -50,8 +52,15 @@ export function parseScannedCode(text: string, symbology?: string): ScannedCode 
     bestBefore: null,
     manufactured: null,
     ndc: null,
+    vin: null,
   };
   const t = text.trim().replace(/^\][A-Za-z]\d/, '');
+  // VIN barcodes often carry a leading "I" (import) marker: 18 characters.
+  const vin = t
+    .toUpperCase()
+    .replace(/[\s-]/g, '')
+    .replace(/^I(?=[A-HJ-NPR-Z0-9]{17}$)/, '');
+  if (isVin(vin)) return { ...out, vin };
   let digits = t.replace(/[\s-]/g, '');
   if (/upc_?e/i.test(symbology ?? '') && /^\d{8}$/.test(digits)) digits = expandUpcE(digits) ?? digits;
   if (/^\d{8}$|^\d{12,14}$/.test(digits) && !t.includes('(') && !t.includes(GS) && isValidGtin(digits)) {
@@ -151,4 +160,29 @@ export function expandUpcE(code: string): string | null {
           : `${ns}${d1}${d2}${d3}${d4}${d5}0000${m}`;
   const upcA = body + check;
   return isValidGtin(upcA) ? upcA : null;
+}
+
+const VIN_VALUES: Record<string, number> = Object.fromEntries(
+  [...'ABCDEFGHJKLMNPRSTUVWXYZ'].map((c) => [
+    c,
+    [1, 2, 3, 4, 5, 6, 7, 8, 1, 2, 3, 4, 5, 7, 9, 2, 3, 4, 5, 6, 7, 8, 9][
+      'ABCDEFGHJKLMNPRSTUVWXYZ'.indexOf(c)
+    ]!,
+  ]),
+);
+const VIN_WEIGHTS = [8, 7, 6, 5, 4, 3, 2, 10, 0, 9, 8, 7, 6, 5, 4, 3, 2];
+
+/**
+ * A 17-character VIN (no I, O or Q) with letters and digits. North American VINs (first character 1-5)
+ * must also pass their check digit (position 9); others have none to check.
+ */
+export function isVin(v: string): boolean {
+  if (!/^[A-HJ-NPR-Z0-9]{17}$/.test(v) || !/[A-Z]/.test(v) || !/\d/.test(v)) return false;
+  if (!/^[1-5]/.test(v)) return true;
+  const sum = [...v].reduce(
+    (acc, c, i) => acc + (/\d/.test(c) ? Number(c) : VIN_VALUES[c]!) * VIN_WEIGHTS[i]!,
+    0,
+  );
+  const check = sum % 11 === 10 ? 'X' : String(sum % 11);
+  return v[8] === check;
 }

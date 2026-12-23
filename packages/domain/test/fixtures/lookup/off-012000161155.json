@@ -1,0 +1,22 @@
+{
+  "code": "0012000161155",
+  "product": {
+    "code": "0012000161155",
+    "product_name": "Life Wtr pH balanced",
+    "product_name_en": "Life Wtr pH balanced",
+    "generic_name": "Purified water with electrolytes",
+    "brands": "Hydration LLC, LFE Water",
+    "quantity": "33.8 oz",
+    "image_front_url": "https://images.openfoodfacts.org/images/products/001/200/016/1155/front_en.33.400.jpg",
+    "image_url": "https://images.openfoodfacts.org/images/products/001/200/016/1155/front_en.33.400.jpg",
+    "categories_tags": [
+      "en:beverages-and-beverages-preparations",
+      "en:beverages",
+      "en:waters",
+      "en:drinking-water",
+      "en:table-waters"
+    ]
+  },
+  "status": 1,
+  "status_verbose": "product found"
+}

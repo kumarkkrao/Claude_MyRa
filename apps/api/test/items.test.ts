@@ -41,6 +41,8 @@ beforeAll(async () => {
   app = createApp({
     sql: db.sql,
     env: loadEnv({ APP_ENV: 'test', DATABASE_URL: db.url, SUPABASE_JWT_SECRET: SECRET }),
+    // No real internet in tests: every outside product database answers "not found".
+    fetchFn: async () => new Response(JSON.stringify({ status: 0 }), { status: 200 }),
   });
   user = await token(newUserId());
   for (const r of await db.sql<{ id: string; key: string }[]>`select id, key from public.category`)
@@ -190,6 +192,7 @@ describe('items API', () => {
 
     const unknown = await call('GET', '/v1/catalog/lookup?code=041220876549');
     expect(unknown.body.product).toBeNull();
+    expect(unknown.body).toMatchObject({ external: 'asked', suggestion: null });
     expect(unknown.body.identifiers).toEqual([{ type: 'UPC', value: '041220876549' }]);
   });
 

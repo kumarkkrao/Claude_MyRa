@@ -288,6 +288,29 @@ insert into public.app_setting (key, value, description, is_public) values
   ('worker.poll_seconds', '2', 'How often the worker looks for new tasks and notifications to send.', false),
   ('recall.match.max_items_per_recall', '100000', 'Safety cap on items matched by one recall in one run (larger fans out over several runs).', false),
   ('notify.recall_max_age_days', '{"food":365,"pet":365,"baby.formula":365,"medicine":1095,"supplements":1095,"cosmetics":1095,"default":null}', 'Recalls older than this many days (by category; the most specific key wins) are shown on matching items but only alert on an exact match. Categories not listed use "default"; null means no limit (cars, car seats, appliances stay relevant for years). The app tells users the limit when they add an item.', true),
+  ('catalog.lookup', '{
+     "timeout_ms": 4000, "cache_days": 90, "miss_cache_days": 14,
+     "user_agent": "Mera/0.1 (product recall tracker)",
+     "providers": [
+       {"key":"openfoodfacts","name":"Open Food Facts","kind":"openfoodfacts","codes":"gtin","enabled":true,
+        "url":"https://world.openfoodfacts.org/api/v2/product/{code}.json","category_key":"food.packaged",
+        "attribution":"Open Food Facts (ODbL)"},
+       {"key":"openbeautyfacts","name":"Open Beauty Facts","kind":"openfoodfacts","codes":"gtin","enabled":true,
+        "url":"https://world.openbeautyfacts.org/api/v2/product/{code}.json","category_key":"cosmetics",
+        "attribution":"Open Beauty Facts (ODbL)"},
+       {"key":"openpetfoodfacts","name":"Open Pet Food Facts","kind":"openfoodfacts","codes":"gtin","enabled":true,
+        "url":"https://world.openpetfoodfacts.org/api/v2/product/{code}.json","category_key":"pet",
+        "attribution":"Open Pet Food Facts (ODbL)"},
+       {"key":"openproductsfacts","name":"Open Products Facts","kind":"openfoodfacts","codes":"gtin","enabled":true,
+        "url":"https://world.openproductsfacts.org/api/v2/product/{code}.json","category_key":"other",
+        "attribution":"Open Products Facts (ODbL)"},
+       {"key":"openfda.ndc","name":"FDA drug directory","kind":"openfda_ndc","codes":"ndc","enabled":true,
+        "url":"https://api.fda.gov/drug/ndc.json","category_key":"medicine.otc","rx_category_key":"medicine.rx",
+        "attribution":"U.S. FDA National Drug Code Directory"},
+       {"key":"nhtsa.vpic","name":"NHTSA vehicle decoder","kind":"vpic","codes":"vin","enabled":true,
+        "url":"https://vpic.nhtsa.dot.gov/api/vehicles/DecodeVinValues/{code}?format=json","category_key":"vehicles.cars",
+        "attribution":"NHTSA vPIC"}
+     ]}', 'Outside product databases asked when a scanned code is not in Mera (needs the catalog.external_lookup entitlement). Asked in this order; only the code is sent. Answers are kept cache_days (misses miss_cache_days). Turn one off with "enabled": false.', false),
   ('harness.enabled', 'true', 'Allow the test tools (simulate, replay, clock override). Turn off in production.', false)
 on conflict (key) do nothing;
 

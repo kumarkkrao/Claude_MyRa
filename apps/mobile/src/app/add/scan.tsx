@@ -19,8 +19,19 @@ interface Lookup {
     bestBefore: string | null;
     manufactured: string | null;
     ndc: string | null;
+    vin: string | null;
   };
   product: { id: string; category_id: string; brand: string | null; name: string } | null;
+  suggestion?: {
+    provider: string;
+    provider_name: string;
+    brand: string | null;
+    name: string;
+    category_key: string;
+    size: string | null;
+    values: Record<string, string | number>;
+  } | null;
+  external?: 'asked' | 'not_entitled' | 'skipped';
 }
 
 /**
@@ -42,12 +53,15 @@ export default function Scan() {
     try {
       const q = new URLSearchParams({ code, ...(symbology && { symbology }) });
       const r = await api<Lookup>('GET', `/v1/catalog/lookup?${q.toString()}`);
-      if (!r.scan.barcode && !r.scan.gtin) {
+      if (!r.scan.barcode && !r.scan.gtin && !r.scan.vin) {
         setError(strings.scan.notBarcode);
         busy.current = false;
         return;
       }
       if (r.product) return confirm(r, r.product.category_id);
+      // An outside database knew it: open its category's form with the details filled in.
+      const suggested = r.suggestion && cats.find((c) => c.key === r.suggestion!.category_key);
+      if (suggested) return confirm(r, suggested.id);
       setResult(r);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -68,6 +82,15 @@ export default function Scan() {
       ...(v.serial && { serial: v.serial }),
       ...(v.manufactured && { manufactured: v.manufactured }),
       ...(v.ndc && { ndc: v.ndc }),
+      ...(!r.product &&
+        r.suggestion && {
+          source: r.suggestion.provider,
+          sourceName: r.suggestion.provider_name,
+          name: [r.suggestion.name, r.suggestion.size].filter(Boolean).join(', '),
+          ...(r.suggestion.brand && { brand: r.suggestion.brand }),
+        }),
+      ...(v.vin && { values: JSON.stringify({ vin: v.vin, ...r.suggestion?.values }) }),
+      ...(!v.vin && r.suggestion?.values && { values: JSON.stringify(r.suggestion.values) }),
     });
     router.replace(`/add/${categoryId}?${q.toString()}`);
   };
@@ -75,13 +98,13 @@ export default function Scan() {
   // Accept a code only when the camera reads the same value twice in a row: one-off misreads
   // (a barcode caught at an angle) can still pass the check digit.
   const lastRead = useRef<{ data: string; at: number } | null>(null);
+  const cats = (bundle?.categories ?? []).filter((c) => c.is_active);
   const onScanned = (e: BarcodeScanningResult) => {
     const now = Date.now();
     const prev = lastRead.current;
     lastRead.current = { data: e.data, at: now };
     if (prev && prev.data === e.data && now - prev.at < 2000) void look(e.data, e.type);
   };
-  const cats = (bundle?.categories ?? []).filter((c) => c.is_active);
   const ordered = cats
     .filter((c) => !c.parent_id)
     .flatMap((r) => [r, ...cats.filter((c) => c.parent_id === r.id)]);
@@ -98,7 +121,7 @@ export default function Scan() {
                 style={{ flex: 1 }}
                 facing="back"
                 barcodeScannerSettings={{
-                  barcodeTypes: ['ean13', 'ean8', 'upc_a', 'upc_e', 'datamatrix', 'qr', 'code128'],
+                  barcodeTypes: ['ean13', 'ean8', 'upc_a', 'upc_e', 'datamatrix', 'qr', 'code128', 'code39'],
                 }}
                 onBarcodeScanned={onScanned}
               />
@@ -131,11 +154,12 @@ export default function Scan() {
       {result && (
         <View style={s.card}>
           <Text style={s.text}>
-            {result.scan.barcode ?? result.scan.gtin}
+            {result.scan.barcode ?? result.scan.gtin ?? result.scan.vin}
             {result.scan.lot ? ` · lot ${result.scan.lot}` : ''}
             {result.scan.expiry ? ` · exp ${result.scan.expiry}` : ''}
           </Text>
           <Text style={s.muted}>{strings.scan.unknown}</Text>
+          {result.external === 'not_entitled' && <Text style={s.muted}>{strings.scan.premiumLookup}</Text>}
           {ordered.map((c) => (
             <Pressable
               key={c.id}

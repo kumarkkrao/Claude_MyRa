@@ -42,6 +42,10 @@ export default function AddItem() {
     serial?: string;
     manufactured?: string;
     ndc?: string;
+    /** JSON of form values to fill in (from a scan or an outside database). */
+    values?: string;
+    source?: string;
+    sourceName?: string;
   }>();
   const { bundle } = useConfig();
   const form = useMemo(
@@ -62,6 +66,22 @@ export default function AddItem() {
       ndc: params.ndc,
     };
     for (const [k, val] of Object.entries(scanned)) if (val && has(k)) v[k] = val;
+    let given: Record<string, unknown> = {};
+    try {
+      given = params.values ? (JSON.parse(params.values) as Record<string, unknown>) : {};
+    } catch {
+      given = {};
+    }
+    for (const [k, val] of Object.entries(given)) {
+      const f = form.fields.find((x) => x.key === k);
+      if (!f || val === null || val === '') continue;
+      if (f.attribute.data_type === 'number') v[k] = Number(val);
+      else if (f.picklist) {
+        const keys = f.picklist.values.map((o) => o.key);
+        if (keys.includes(String(val))) v[k] = String(val);
+        else if (keys.includes('other')) v[k] = 'other';
+      } else v[k] = String(val);
+    }
     return v;
   });
   const [errors, setErrors] = useState<FieldError[]>([]);
@@ -149,6 +169,7 @@ export default function AddItem() {
           : {
               brand: brand.trim() || null,
               name: name.trim(),
+              ...(params.source && { source: params.source }),
               identifiers: upc.trim()
                 ? [{ type: upc.replace(/\D/g, '').length === 13 ? 'EAN' : 'UPC', value: upc.trim() }]
                 : [],
@@ -182,6 +203,9 @@ export default function AddItem() {
           </View>
         ) : (
           <View style={{ gap: 8 }}>
+            {params.sourceName && (
+              <Text style={s.note}>{strings.scan.filledFrom.replace('{source}', params.sourceName)}</Text>
+            )}
             <TextInput
               style={s.input}
               placeholder={strings.product.brand}

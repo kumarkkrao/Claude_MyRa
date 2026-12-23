@@ -21,9 +21,9 @@ Status legend: UNVERIFIED · VERIFIED (date) · REJECTED (reason)
 ## Product data sources
 | Source | Use | Phase | Status |
 |---|---|---|---|
-| Open Food / Beauty / Pet Food / Products Facts | Catalogue lookup (note ODbL share-alike implications) | 3 | UNVERIFIED |
-| openFDA NDC directory | Medicines | 3 | UNVERIFIED |
-| NHTSA vPIC | VIN decoding | 3 | UNVERIFIED |
+| Open Food / Beauty / Pet Food / Products Facts | Catalogue lookup (note ODbL share-alike implications) | 3 | VERIFIED 2026-12-23 (see below) |
+| openFDA NDC directory | Medicines | 3 | VERIFIED 2026-12-23 |
+| NHTSA vPIC | VIN decoding | 3 | VERIFIED 2026-12-23 |
 | GS1 registries, UPCitemdb, Barcode Lookup, Go-UPC | Paid external UPC lookup | 3 | UNVERIFIED |
 
 ## Delivery and platform providers
@@ -102,6 +102,25 @@ Checked by calling each API live and running each adapter through the whole pipe
   - CPSC: 9,566 recalls (1990 to 2026) in 38 windows.
   - Together they took about 2 minutes and sent no alerts.
 - Old recalls do not flood users: `notify.recall_max_age_days` (per category) keeps recalls older than the limit off push and email unless the user's lot or date matches exactly. They are still shown on the matching item, with the date announced.
+
+## Phase 3 product lookups (verified 2026-12-23)
+
+Asked only when a scanned or typed code is not in Mera's catalogue, and only for households whose plan
+includes `catalog.external_lookup` (premium; everyone during the trial). Only the code is sent, with a
+generic user agent; nothing about the user. Answers, found or not, are kept in `product_lookup` (90 days,
+misses 14) so each code is asked about once. Providers, URLs, order and on/off are the `catalog.lookup`
+setting in the console; the code lives in `packages/domain/src/product-lookup.ts`. The user checks the
+suggestion before saving; a product saved from one gets `data_quality = external_source`, `source` = the
+provider and `source_ref` = the code, but only if that provider really answered for the code.
+
+| Provider | Asked with | Live check | Notes |
+|---|---|---|---|
+| Open Food Facts `world.openfoodfacts.org/api/v2/product/{code}.json` | UPC/EAN | 3017624010701 → Ferrero Nutella 400 g; 012000161155 → LFE Water Life Wtr; unknown code → `status: 0` | Free, no key, about 100 product reads a minute. ODbL: show "Filled in from Open Food Facts" (done) and owner to decide on share-alike before exporting catalogue data. |
+| Open Beauty / Pet Food / Products Facts | UPC/EAN | Same API; asked in parallel with Open Food Facts | Mostly European coverage; few US hits so far. |
+| openFDA NDC `api.fda.gov/drug/ndc.json?search=packaging.package_ndc:(...)` | 10-digit NDC from a 03 GTIN | 0573-0175-11 → Junior Strength Advil (ibuprofen), OTC | The barcode NDC has no dashes, so all three FDA layouts (4-4-2, 5-3-2, 5-4-1) are asked in one search. "No match" is HTTP 404. Rx products go to Prescription. |
+| NHTSA vPIC `vpic.nhtsa.dot.gov/api/vehicles/DecodeVinValues/{vin}` | VIN | 1HGCM82633A004352 → Honda Accord 2003 EX-V6 | Free, no key. Make, model and year fill in the car form; the VIN stays on the user's own item. |
+
+Recorded answers for tests: `packages/domain/test/fixtures/lookup/`.
 
 ### Note for this build environment only
 Node's built-in `fetch` here must be run with `NODE_USE_ENV_PROXY=1` to use the environment's proxy. On the owner's PC and on servers it connects directly; no setting is needed.

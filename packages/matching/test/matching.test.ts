@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_SETTINGS,
   parseScannedCode,
+  isVin,
   type MatchItem,
   type MatchRecallProduct,
   gs1CheckDigit,
@@ -273,6 +274,13 @@ describe('scanned codes (GS1)', () => {
   it('expands a UPC-E barcode to its UPC-A', () => {
     // 04252614 is the UPC-E form of 042100005264.
     expect(parseScannedCode('04252614', 'upc_e')).toMatchObject({ barcode: '042100005264' });
+  });
+
+  it('reads a VIN, checking the North American check digit', () => {
+    expect(parseScannedCode('1HGCM82633A004352')).toMatchObject({ vin: '1HGCM82633A004352', barcode: null });
+    expect(parseScannedCode('I1HGCM82633A004352', 'code39').vin).toBe('1HGCM82633A004352');
+    expect(parseScannedCode('1HGCM82634A004352').vin).toBeNull(); // check digit wrong
+    expect(isVin('WVWZZZ1JZXW000001')).toBe(true); // European: no check digit
   });
 
   it('leaves unknown text alone (a QR link is not a product)', () => {

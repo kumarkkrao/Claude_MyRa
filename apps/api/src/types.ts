@@ -1,3 +1,4 @@
+import type { FetchFn } from '@mera/domain';
 import type { Sql } from '@mera/db';
 import type { Env } from './env.js';
 
@@ -12,6 +13,8 @@ export interface AuthInfo {
 export interface AppDeps {
   sql: Sql;
   env: Env;
+  /** For outside product databases; tests pass a fake. */
+  fetchFn?: FetchFn;
 }
 
 export type AppEnv = {

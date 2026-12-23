@@ -1,6 +1,19 @@
 # PROGRESS
 
-## Current phase: 2 — Alert pipeline and harness (done; owner run-through passed 2026-12-23 except push on the phone)
+## Current phase: 3 — Entry modes and catalogue (in progress)
+
+### Phase 3 done so far
+- **3.1 Scanning** (owner checked on the phone, Step 13): camera scan screen with a typed-code fallback; UPC, EAN, UPC-E, QR, GS1 DataMatrix and GS1-128, Code 39 (VIN). One GS1 scan fills GTIN, lot, expiry, best before, manufacture date, serial and the US drug code (NDC). A code is accepted only after two identical reads (a misread once stored a different valid barcode). `GET /v1/catalog/lookup`. Items added this way record entry mode `barcode`.
+- **Add form**: shared product vs "Your details" (only the household sees them); dates type their own dashes; the missing required fields are named under Save.
+- **3.2 Outside product databases**: Open Food Facts family, openFDA NDC and NHTSA vPIC, asked when Mera does not know a code (premium / trial). Cached per code, only the code is sent, the user confirms before saving. See SOURCES.md.
+
+### Phase 3 next
+- 3.3 Duplicate queue, merge and data-quality ranking in the console; CSV bulk import.
+- 3.4 Label and receipt photos (on-server text reading, free).
+- 3.5 Email order import.
+- Demo script `docs/demo/phase-3.md`; a development build for the phone (needed for push on Android).
+
+## Phase 2 — Alert pipeline and harness (done; owner run-through passed 2026-12-23 except push on the phone)
 
 Owner decision (2026-12-22): local and free first, then one paid service at a time ([docs/COST-PLAN.md](docs/COST-PLAN.md)). Every outside service must work as an optional adapter that is off until its keys are configured.
 

@@ -6,6 +6,7 @@ export * from './users.js';
 export * from './scheduling.js';
 export * from './time.js';
 export * from './catalog.js';
+export * from './product-lookup.js';
 export * from './items.js';
 export * from './recalls.js';
 export * from './notifications.js';
