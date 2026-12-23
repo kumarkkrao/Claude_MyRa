@@ -79,7 +79,7 @@ describe('console pipeline API', () => {
 
   it('catalogue console: read-only staff can look, config staff can import, others cannot', async () => {
     const csv =
-      'category,brand,name,model\nappliances,Kelvo,Stand Mixer 5 qt,KSM-150\nappliances,Kelvo,Stand Mixer 5qt,\n';
+      'category,brand,name,model\nappliances,Kelvo,Stand Mixer 5 qt,KSM-150\nappliances,Kelvo,Stand Mixr 5 qt,\n';
     expect((await call('GET', '/v1/admin/catalog', tester)).status).toBe(403);
     expect((await call('POST', '/v1/admin/catalog/import', reader, { csv })).status).toBe(403);
     const dry = await call('POST', '/v1/admin/catalog/import', admin, { csv });
