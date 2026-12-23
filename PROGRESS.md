@@ -84,7 +84,7 @@ Owner decision (2026-12-22): local and free first, then one paid service at a ti
 - **Push**: needs a free Expo project id (demo step 8). Android push needs a development build, because Expo Go on Android cannot receive push; iPhone works in Expo Go.
 - **Source terms**: owner to read the openFDA, CPSC and NHTSA terms pages once (links in SOURCES.md).
 - **FDA dates without a year** ("Best by 3/25") are not read; those recalls match by barcode or name only.
-- **USDA FSIS**: USDA refuses automated requests (from the build environment and from the owner's PC alike). Owner to check whether the page opens in a browser, then ask FSIS how to get access for an app. The source stays off until then.
+- **USDA FSIS**: USDA refuses automated requests (from the build environment and from the owner's PC alike). The API opens in a browser. Owner decision (2026-12-23): no outreach to USDA for now; the source stays off.
 - **Duplicate recalls**: an FDA announcement and the later full FDA record are stored as two recalls, so a user can get two alerts for the same recall (possible, then likely or recalled). Linking them is a later improvement.
 - **NHTSA** covers vehicles users have, not car seats, tires or equipment yet.
 
