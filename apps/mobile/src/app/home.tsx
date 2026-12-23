@@ -53,6 +53,11 @@ export default function Home() {
             <Button kind="secondary" title={strings.home.scan} onPress={() => router.push('/add/scan')} />
             <Button
               kind="secondary"
+              title={strings.home.receipt}
+              onPress={() => router.push('/add/receipt')}
+            />
+            <Button
+              kind="secondary"
               title={strings.home.addFromRecall}
               onPress={() => router.push('/add/recall')}
             />

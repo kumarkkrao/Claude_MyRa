@@ -6,7 +6,7 @@ The one page that says where MERA stands. It is updated with every change that i
 
 The dated history, with the reasons for each decision, is in [PROGRESS.md](../PROGRESS.md). The daily test is in [CHEATSHEET.md](CHEATSHEET.md).
 
-Last updated: 2026-12-24 (after owner test Step 17).
+Last updated: 2026-12-24 (Phase 3.4 label and receipt photos built).
 
 Legend: **Done** = built, tested and checked by the owner on the phone or console. **Built** = built and tested here, not yet checked by the owner. **Partly** = some of it works; the rest is listed in To do.
 
@@ -49,6 +49,8 @@ Legend: **Done** = built, tested and checked by the owner on the phone or consol
 | Catalogue CSV import with dry run | Done |
 | Forms fit each category: cars named from make, model and year; labels per category; Baby gear and Baby food; same rules at every intake | Done |
 | Editing items (Edit details) | Done |
+| Label photos: lot, dates, serial, model and barcode read into the add form (server OCR, free) | Built |
+| Receipt photos: the products on a receipt to add one by one, with store, date, price and quantity | Built |
 
 ### Started early (from later phases)
 | Area | Phase | State |
@@ -63,11 +65,10 @@ Legend: **Done** = built, tested and checked by the owner on the phone or consol
 ## To do
 
 ### Phase 3 (now)
-1. **3.4 Label photos:** read brand, lot and dates from a photo, on MERA's own server, free.
-2. **3.4 Receipt photos:** add several items from a receipt.
-3. **3.5 Email order import:** read-only, order messages only.
-4. **Phase 3 demo script** `docs/demo/phase-3.md`.
-5. **Development build for the phone.** Needed for push on Android: Expo Go cannot receive push there.
+1. **Owner check of 3.4** (label and receipt photos) on the phone.
+2. **3.5 Email order import:** read-only, order messages only.
+3. **Phase 3 demo script** `docs/demo/phase-3.md`.
+4. **Development build for the phone.** Needed for push on Android: Expo Go cannot receive push there.
 
 ### Phase 4: Households, plans and SMS
 1. Households with roles, invitations, each member's own channel choices.
@@ -108,6 +109,10 @@ Legend: **Done** = built, tested and checked by the owner on the phone or consol
 | Inbound email service on MERA's own domain | For manufacturers' recall emails to arrive by themselves |
 | Shared rate-limit store | Limits are per server today; fine until there is more than one |
 | Console: forms per table instead of JSON | Easier editing |
+| Read photos on the phone (ML Kit / Apple Vision) in a development build | Faster and works offline; the server reading stays as the fallback |
+| Optional AI reading of receipts (an adapter, off until a key is set) | Better names from shop abbreviations ("PNT BTR CRMY"); costs money per receipt |
+| OCR languages for other countries | Each language is an npm package (`@tesseract.js-data/<code>`) plus its keywords in `ocr.label_keywords`; Phase 5 |
+| Keep a product photo on the item | Needs file storage (Supabase Storage); photos are read and dropped today |
 
 ### Owner to-dos
 - **Revoke the manufacturer API key that was pasted in chat** (console → Manufacturers → the organisation → Keys → Revoke), then issue a new one.

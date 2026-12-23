@@ -3,7 +3,7 @@ import { type Actor, withTx } from './context.js';
 import { DomainError } from './errors.js';
 import { getSource } from './recalls.js';
 
-export type TaskKind = 'recall.run' | 'match.recall' | 'expiry.run' | 'source.watchdog';
+export type TaskKind = 'recall.run' | 'match.recall' | 'expiry.run' | 'source.watchdog' | 'imports.purge';
 
 export interface WorkerTask {
   id: string;

@@ -16,7 +16,7 @@ export interface TickResult {
 /**
  * One scheduler tick (every minute): for each configured schedule whose fire time is due, claim it
  * and queue the work. Safe to run on several workers at once and to retry. Also queues the hourly
- * source watchdog.
+ * source watchdog and the receipt purge.
  */
 export async function schedulerTick(sql: Sql, now = new Date()): Promise<TickResult> {
   const fired: TickResult['fired'] = [];
@@ -49,6 +49,13 @@ export async function schedulerTick(sql: Sql, now = new Date()): Promise<TickRes
     'source.watchdog',
     {},
     { dedupeKey: `watchdog:${now.toISOString().slice(0, 13)}`, maxAttempts: 1 },
+  );
+  // Receipt text past its retention (retention.receipt_days) is cleared hourly.
+  await enqueueTask(
+    sql,
+    'imports.purge',
+    {},
+    { dedupeKey: `imports.purge:${now.toISOString().slice(0, 13)}`, maxAttempts: 1 },
   );
   return { fired };
 }

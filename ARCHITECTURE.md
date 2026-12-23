@@ -36,7 +36,7 @@ I am accepting the recommended stack with three specific choices called out.
 | Layer | Choice | Notes |
 |---|---|---|
 | Monorepo | **pnpm workspaces + Turborepo** | One TypeScript codebase; shared packages for config schema, `can()`, matching, GS1 parsing, normalization |
-| Mobile | **React Native + Expo** (managed, EAS Build, EAS Update, dev client) | `expo-camera` barcode scanning incl. DataMatrix/QR; on-device OCR via a ML Kit / Apple Vision config plugin (see open question Q7) |
+| Mobile | **React Native + Expo** (managed, EAS Build, EAS Update, dev client) | `expo-camera` barcode scanning incl. DataMatrix/QR; label and receipt photos read on MERA's server with Tesseract (packages/ocr); on-device text recognition later (Q7) |
 | Admin console | **Next.js (App Router)**, TypeScript, deployed on **Vercel** | Talks only to `/v1` (admin-scoped endpoints) |
 | API | **Hono** + `@hono/zod-openapi` on **Google Cloud Run** | *Choice 1.* Zod schemas generate the OpenAPI 3.1 spec, request validation and typed clients from one source. Cloud Run is managed, autoscaling, no servers to run by hand |
 | Database | **Supabase** (managed Postgres 16+, `pg_trgm`, `unaccent`, full-text, RLS, PITR) | Three projects: dev, staging, prod |
@@ -237,8 +237,8 @@ Organizations are created by application, verified by admins, and limited to app
 - **Offline**: queries persisted to SQLite (`expo-sqlite`); mutations go to a local **outbox** with client-generated ids + idempotency keys, replayed in order when online. Conflict policy: last-writer-wins per field with server timestamps; server rejections surface in a "needs attention" list.
 - Entry modes all converge on one **Confirm screen** built from config. Mode-specific capture:
   - Barcode: `expo-camera` (EAN/UPC/QR/DataMatrix) → `packages/gs1` parses AI 01/10/17/21 etc.
-  - Label OCR: on-device text recognition → regex + date heuristics per locale → per-field confirm.
-  - Receipt: on-device OCR text (or PDF upload) → `/v1/imports/receipt` → LLM structuring → line-item picker.
+  - Label photo: photo → `/v1/imports/label` (server OCR, or text read on the phone) → keywords from `ocr.label_keywords` + date reading per country → empty fields filled, person confirms.
+  - Receipt: photo → `/v1/imports/receipt` → line reader (skip words from `import.receipt`) + catalogue suggestion per line → line picker; each line opens the add form pre-filled. LLM structuring may be added later as an optional adapter (off until a key is configured).
   - Email: per-user forwarding address shown in app; Gmail/Outlook OAuth read-only connection (Phase 3, subject to Q8).
   - Recall URL: `/v1/imports/recall-url` resolves to a known recall (by URL/ref) or fetches + extracts it, then pre-fills the item and triggers immediate matching.
 - Debug screen (test builds via EAS profile flag): config version, push token, last alerts, "send me a test alert".
@@ -319,7 +319,7 @@ The owner asked for a US-first build that keeps global in mind, with non-US item
 | Q4 | App name MERA, bundle id `app.mera.mobile`. No domain: all hosts and addresses come from environment variables, using `*.run.app` / `*.vercel.app` and Postmark's inbound address until a domain is bought. |
 | Q5 | Prices and trial days live in `plan.prices` / `plan.trial_days`, edited in the console (seeded at 0). App setting `trial.all_features = {enabled: true, plan_key: "premium"}` gives every household Premium during testing; `can()` reports `viaTrial`. |
 | Q6 | Default: the community score threshold alone triggers "community reported" alerts (spec behaviour); moderators can intervene. Revisit in Phase 6. |
-| Q7 | Default: Google ML Kit text recognition on both platforms (dev client). Revisit in Phase 3. |
+| Q7 | Decided 2026-12-24 (Phase 3.4): photos are read on MERA's own server with Tesseract (free, open source, works in Expo Go; the photo is dropped after reading). The endpoints also take text, so on-device recognition (ML Kit / Apple Vision in a development build) can be added later for speed and offline use. |
 | Q8 | Forwarding-address email import first; Gmail/Outlook after app verification. |
 | Q9 | Open: choose external UPC providers after verification in Phase 3 (SOURCES.md). |
 | Q10 | Open: legal entity, privacy policy and disclaimer review before launch. |

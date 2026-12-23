@@ -27,9 +27,16 @@ Dated history of the build. The current summary of built and to-do is [docs/STAT
   - New sub-categories Baby gear (model number required; no expiry, lot or opened dates) and Baby food.
   - Intake points follow the same rules: a barcode is refused for a category without one (app, API and catalogue CSV), a VIN never goes on the shared product, recall imports and manufacturer posts must name categories that exist.
 
+- **3.4 Label and receipt photos** (2026-12-24; not yet checked by the owner):
+  - **Where photos are read:** on MERA's own server with Tesseract (free and open source; `packages/ocr`). That works in Expo Go today; on-device reading needs a development build. The photo is dropped after reading and never stored. The endpoints also take text, so on-device reading can plug in later.
+  - **Label photo:** add form → **Read the label** → take or choose a photo (cropping is offered). Fills the empty fields the category has: lot, expiry, best before, manufacture date, serial, model, NDC, VIN, and the barcode (which also picks the known product). The person checks them before saving. The words before each code ("LOT", "BEST BY", "EXP", "S/N"…) are the setting `ocr.label_keywords`, per language. Dates follow the country's date format, and "03/2027" means the end of the month for use-by dates.
+  - **Receipt photo:** My items → **Add from a receipt photo** → a list of the products on it, each with quantity and price, and the catalogue product MERA thinks it is (by printed barcode, else by a similar name, `import.receipt.match_min`). Tapping a line opens the add form with the store, date, unit price and quantity filled in; added lines are ticked. Lines with total, tax, payment and similar words are left out (`import.receipt.skip_words`).
+  - **Retention:** the receipt's text is kept for `retention.receipt_days` (30), then an hourly worker task clears it; the lines stay. Limits and the language are in the setting `ocr` (photo size, workers, timeout; `enabled: false` turns photos off). Plans: `import.label` and `import.receipt` (both on for Free and Premium).
+  - **Checked:** tests read real images (a clean label, a tilted and blurred photo of it, a receipt) in under a second each; in a phone-sized browser, a receipt photo became four lines and its quantity, date, store and price landed on the item; a label photo filled the lot and best-before date.
+
 ### Phase 3 next
+
 - Optional: email posting end to end once MERA has its own domain and an inbound mail service (the pasted-email path in the console works now).
-- 3.4 Label and receipt photos (on-server text reading, free).
 - 3.5 Email order import.
 - Demo script `docs/demo/phase-3.md`; a development build for the phone (needed for push on Android).
 

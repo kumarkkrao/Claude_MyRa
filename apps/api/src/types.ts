@@ -1,5 +1,6 @@
 import type { FetchFn, PartnerPrincipal } from '@mera/domain';
 import type { Sql } from '@mera/db';
+import type { OcrEngine } from '@mera/ocr';
 import type { Env } from './env.js';
 
 export interface AuthInfo {
@@ -15,6 +16,8 @@ export interface AppDeps {
   env: Env;
   /** For outside product databases; tests pass a fake. */
   fetchFn?: FetchFn;
+  /** Reads photos; made from the `ocr` setting when not given (tests pass a fake). */
+  ocr?: OcrEngine;
 }
 
 export type AppEnv = {

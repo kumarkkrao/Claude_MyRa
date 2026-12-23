@@ -19,6 +19,7 @@ import {
   type CatalogProduct,
 } from './catalog.js';
 import { getSetting, loadConfigBundle, loadFlags, loadPlans, loadTrial } from './config.js';
+import { markImportLine } from './imports.js';
 import { type Actor, withTx } from './context.js';
 import { DomainError } from './errors.js';
 import { fillFromCodes, type FetchFn } from './product-lookup.js';
@@ -42,6 +43,8 @@ export const CreateItemInput = z.object({
   product: ProductFields.default({}),
   values: z.record(z.string(), z.unknown()).default({}),
   entry_mode: z.enum(ENTRY_MODES).default('manual'),
+  /** The receipt line this item comes from (Phase 3.4), so the receipt shows it as added. */
+  import_line: z.object({ job_id: z.uuid(), line: z.number().int().min(0) }).optional(),
 });
 export type CreateItemInput = z.input<typeof CreateItemInput>;
 
@@ -377,6 +380,7 @@ export async function createItem(
     >`insert into public.user_item ${tx(row)} returning ${tx.unsafe(ITEM_COLUMNS)}`;
     await writeMatchKeys(tx, item!, itemMatchKeys(form, v.cleaned));
     await rebuildReminders(tx, item!, form, h);
+    if (input.import_line) await markImportLine(tx, h.id, input.import_line, item!.id);
     return item!;
   });
 }

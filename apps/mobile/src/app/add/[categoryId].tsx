@@ -11,6 +11,7 @@ import {
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
   Platform,
@@ -26,6 +27,7 @@ import { DynamicForm } from '../../components/DynamicForm';
 import { colors, s } from '../../components/theme';
 import { language, strings } from '../../i18n';
 import { api, ApiError } from '../../lib/api';
+import { pickPhoto } from '../../lib/photo';
 import { useConfig } from '../../lib/config';
 import type { ItemDetail } from '../../lib/items';
 
@@ -64,6 +66,9 @@ export default function AddItem() {
     sourceName?: string;
     /** Edit this item instead of adding one. */
     itemId?: string;
+    /** From a receipt: the import and its line, so the receipt shows the line as added. */
+    importId?: string;
+    line?: string;
   }>();
   const { bundle } = useConfig();
   const form = useMemo(
@@ -94,6 +99,7 @@ export default function AddItem() {
       const f = form.fields.find((x) => x.key === k);
       if (!f || val === null || val === '') continue;
       if (f.attribute.data_type === 'number') v[k] = Number(val);
+      else if (f.attribute.data_type === 'decimal_unit' && typeof val === 'object') v[k] = val;
       else if (f.picklist) {
         const keys = f.picklist.values.map((o) => o.key);
         if (keys.includes(String(val))) v[k] = String(val);
@@ -118,6 +124,8 @@ export default function AddItem() {
   const [filledFrom, setFilledFrom] = useState<string | null>(params.sourceName ?? null);
   const [editing, setEditing] = useState<ItemDetail | null>(null);
   const lastVin = useRef<string | null>(null);
+  const [labelNote, setLabelNote] = useState<string | null>(null);
+  const [readingLabel, setReadingLabel] = useState(false);
 
   // Editing: load the item and fill the form with what it has.
   useEffect(() => {
@@ -180,6 +188,52 @@ export default function AddItem() {
       // Decoding is a help: the person can type make, model and year.
     }
   };
+  // A photo of the label fills the empty fields it can read (lot, dates, serial, model, barcode).
+  const readLabel = async (source: 'camera' | 'library') => {
+    let image: string | null;
+    try {
+      image = await pickPhoto(source, { crop: true });
+    } catch {
+      return setLabelNote(strings.photo.denied);
+    }
+    if (!image) return;
+    setReadingLabel(true);
+    setLabelNote(null);
+    try {
+      const r = await api<{
+        values: Record<string, string>;
+        barcode: string | null;
+        product: (CatalogHit & { category_id: string }) | null;
+      }>('POST', '/v1/imports/label', { image, category_id: params.categoryId });
+      const next = { ...values };
+      const found: string[] = [];
+      for (const [k, v] of Object.entries(r.values)) {
+        const f = form.fields.find((x) => x.key === k);
+        const empty = next[k] === undefined || next[k] === null || next[k] === '';
+        if (f && empty) {
+          next[k] = v;
+          found.push(`${t(f.attribute.label, language, f.key)} ${v}`);
+        }
+      }
+      if (r.barcode && barcode && !derived && !editing && !upc.trim()) {
+        setUpc(r.barcode);
+        found.push(`${strings.photo.barcode} ${r.barcode}`);
+        if (r.product && !picked && r.product.category_id === params.categoryId) setPicked(r.product);
+      }
+      setValues(next);
+      if (checked) setErrors(validateValues(form, next, { language, today }).errors);
+      setLabelNote(
+        found.length
+          ? strings.photo.labelFound.replace('{found}', found.join(', '))
+          : strings.photo.labelNothing,
+      );
+    } catch (e) {
+      setLabelNote(e instanceof Error ? e.message : String(e));
+    } finally {
+      setReadingLabel(false);
+    }
+  };
+
   // What MERA can match on, from the fields' matching types in configuration.
   const filled = (f: { key: string }) => {
     const v = values[f.key];
@@ -188,6 +242,7 @@ export default function AddItem() {
   const typeOf = (f: { attribute: { matching_identifier_type?: string | null } }) =>
     f.attribute.matching_identifier_type ?? '';
   const barcode = bundle ? usesBarcode(bundle, form.category.id) : true;
+  const labelFields = form.fields.filter((f) => LABEL_TYPES.includes(typeOf(f)));
   const idFields = form.fields.filter((f) => ID_TYPES.includes(typeOf(f)));
   const batchFields = form.fields.filter((f) => BATCH_TYPES.includes(typeOf(f)));
   const hasId = upc.trim() !== '' || idFields.some(filled);
@@ -289,11 +344,13 @@ export default function AddItem() {
         entry_mode:
           params.from === 'recall'
             ? 'recall_page'
-            : params.from === 'scan'
-              ? 'barcode'
-              : picked
-                ? 'search'
-                : 'manual',
+            : params.from === 'receipt'
+              ? 'receipt'
+              : params.from === 'scan'
+                ? 'barcode'
+                : picked
+                  ? 'search'
+                  : 'manual',
         product: derived
           ? {}
           : picked
@@ -307,9 +364,15 @@ export default function AddItem() {
                   : [],
               },
         values,
+        ...(params.importId &&
+          params.line !== undefined && {
+            import_line: { job_id: params.importId, line: Number(params.line) },
+          }),
       });
       const alerting = res.matches.some((m) => m.level !== 'not_affected');
-      router.replace(`/item/${res.item.id}`);
+      // From a receipt: back to its list, where this line is now ticked.
+      if (params.from === 'receipt') router.back();
+      else router.replace(`/item/${res.item.id}`);
       if (alerting) Alert.alert(strings.item.saved, strings.item.matchesNow);
     } catch (e) {
       if (e instanceof ApiError && e.code === 'validation_failed') {
@@ -400,6 +463,33 @@ export default function AddItem() {
         {windowNote && <Text style={s.muted}>{windowNote}</Text>}
         <Text style={s.h2}>{strings.product.yours}</Text>
         <Text style={s.muted}>{strings.product.yoursHelp}</Text>
+        {labelFields.length > 0 && (
+          <View style={s.card}>
+            <Text style={s.text}>{strings.photo.labelTitle}</Text>
+            <Text style={s.muted}>{strings.photo.labelHelp}</Text>
+            <View style={s.row}>
+              <Button
+                kind="secondary"
+                title={strings.photo.camera}
+                disabled={readingLabel}
+                onPress={() => void readLabel('camera')}
+              />
+              <Button
+                kind="secondary"
+                title={strings.photo.library}
+                disabled={readingLabel}
+                onPress={() => void readLabel('library')}
+              />
+            </View>
+            {readingLabel && (
+              <View style={s.row}>
+                <ActivityIndicator />
+                <Text style={s.text}>{strings.photo.reading}</Text>
+              </View>
+            )}
+            {labelNote && <Text style={s.note}>{labelNote}</Text>}
+          </View>
+        )}
         <DynamicForm
           form={form}
           values={values}
@@ -458,6 +548,8 @@ export default function AddItem() {
 /** Matching types that identify the product itself, and those that narrow it to a batch. */
 const ID_TYPES = ['MODEL', 'VIN', 'NDC', 'MODEL_YEAR'];
 const BATCH_TYPES = ['LOT', 'EXPIRY', 'BEST_BEFORE', 'MANUFACTURED', 'SERIAL'];
+/** Matching types a label photo can fill. */
+const LABEL_TYPES = [...BATCH_TYPES, 'MODEL', 'NDC', 'VIN'];
 
 /** Days of recalls this category is checked against (most specific setting wins), or null for no limit. */
 function recallWindowDays(categoryKey: string, setting: unknown): number | null {

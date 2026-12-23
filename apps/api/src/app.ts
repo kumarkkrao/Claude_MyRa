@@ -6,6 +6,7 @@ import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import { createVerifier, type TokenVerifier } from './auth.js';
 import { authenticate, idempotency, rateLimit, trace } from './middleware/core.js';
 import { adminRoutes } from './routes/admin.js';
+import { importRoutes } from './routes/imports.js';
 import { itemRoutes } from './routes/items.js';
 import { meRoutes } from './routes/me.js';
 import { catalogAdminRoutes } from './routes/catalog-admin.js';
@@ -55,6 +56,7 @@ export function createApp(deps: AppDeps, verifier: TokenVerifier = createVerifie
   app.route('/', publicRoutes(deps));
   app.route('/', meRoutes(deps));
   app.route('/', itemRoutes(deps));
+  app.route('/', importRoutes(deps));
   app.route('/', adminRoutes(deps));
   app.route('/', pipelineRoutes(deps));
   app.route('/', catalogAdminRoutes(deps));

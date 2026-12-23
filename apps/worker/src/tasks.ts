@@ -18,6 +18,7 @@ import {
   upsertRecall,
   withTx,
   type WorkerTask,
+  purgeImports,
 } from '@mera/domain';
 import { ADAPTERS, type FetchContext, type RawRecord, type SourceAdapter } from './adapters/index.js';
 
@@ -221,6 +222,8 @@ export async function runTask(deps: WorkerDeps, task: WorkerTask): Promise<unkno
       return runExpiry(deps.sql, { householdId: task.payload.householdId as string | undefined });
     case 'source.watchdog':
       return sourceWatchdog(deps.sql);
+    case 'imports.purge':
+      return purgeImports(deps.sql);
   }
 }
 

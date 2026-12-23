@@ -24,6 +24,7 @@ export const en = {
     add: 'Add an item',
     addFromRecall: 'Add from a recall link',
     scan: 'Scan a barcode',
+    receipt: 'Add from a receipt photo',
     plan: 'Plan',
     trial: 'All features are on during the test period',
     debug: 'Debug',
@@ -155,6 +156,29 @@ export const en = {
     premiumLookup: 'Premium looks unknown barcodes up in public product databases for you.',
     checkNumber:
       'Scanned. Check it matches the number printed under the barcode; if the pack has more than one barcode, use the one on the item itself.',
+  },
+  photo: {
+    camera: 'Take a photo',
+    library: 'Choose a photo',
+    reading: 'Reading the photo…',
+    denied: 'MERA needs the camera or photos to read this. You can allow it in the phone settings.',
+    labelTitle: 'Read the label',
+    labelHelp:
+      'Take a close photo of where the lot number and dates are printed. Crop to them if you can: MERA fills in the empty fields below for you to check.',
+    labelFound: 'Read from the label: {found}. Check them before saving.',
+    labelNothing:
+      'No lot number, date or code could be read. Try a closer, sharper photo of the printed codes, in good light.',
+    barcode: 'barcode',
+    receiptTitle: 'Add from a receipt',
+    receiptHelp:
+      'Take a photo of the whole receipt, flat and in good light. MERA lists the products on it: tap each one you want to add. The photo is not kept.',
+    receiptSummary: '{store} · {date} · {count} products',
+    known: 'MERA has: {name}',
+    add: 'Add',
+    added: 'Added',
+    chooseCategory: 'Choose its category',
+    another: 'Read another receipt',
+    lowConfidence: 'Parts of the photo were hard to read: check each product before you add it.',
   },
   recallLink: {
     title: 'Add from a recall link',

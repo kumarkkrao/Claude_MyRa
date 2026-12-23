@@ -245,7 +245,9 @@ Indexes: `(catalog_product_id) WHERE deleted_at IS NULL`, `(household_id, status
 Index `(remind_on, status)`; partial `WHERE status='pending'`.
 
 ### import_job
-| id | household_id | user_id | kind enum(`receipt, email_forward, email_oauth, bulk_csv, recall_url`) | status | source_storage_path | extracted jsonb | error | purge_after |
+| id | household_id | user_id | kind enum(`receipt, email_forward, email_oauth, bulk_csv, recall_url, label`) | status | source_storage_path | extracted jsonb | error | purge_after |
+
+A receipt (Phase 3.4) is stored as `kind = 'receipt'`, `status = 'ready'`, with `extracted = { text, store, date, total, currency, lines: [{ n, text, name, quantity, price, barcode, product, values, item_id }] }`. `item_id` is set when the person adds that line (`POST /v1/items` with `import_line`). The hourly `imports.purge` task removes `text` once `purge_after` (now + `retention.receipt_days`) has passed; the lines stay. Photos are never stored, and label reads are not stored at all.
 
 ### email_connection
 | id | user_id | provider (`gmail`,`outlook`) | scopes | token_ref (secret vault reference, never the token) | last_sync_at | status |

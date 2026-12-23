@@ -84,6 +84,8 @@ $env:MERA_TEST_KEY = 'mera_pk_sb...'
 | 11 | Console → Catalogue → **Import CSV** | **Use an example** → **Check (dry run)** | Rows listed as new or known; nothing saved |
 | 12 | Console → Catalogue → **Duplicate queue** | Look | Pairs to decide with **Keep left / Keep right / Not duplicates** (empty is fine) |
 | 13 | Phone → today's granola item | **Edit details**, change the quantity, **Save changes**. Then **Remove item** on it and on today's car | The change shows; removed items leave My items (the products stay in the catalogue) |
+| 13a | Phone → Add an item → Food → Packaged food | **Read the label → Take a photo** of a real pack where the lot and dates are printed; crop to them | "Read from the label: …"; the lot and dates are filled in for you to check (an empty result says so) |
+| 13b | Phone → My items → **Add from a receipt photo** | Photograph a real shop receipt, flat and in good light | The products listed with price and quantity (totals and tax left out). **Add** one: the form has the store, date and price; back on the list it shows **✓ Added** |
 | 14 | Console → Test tools → **Clock override** (weekly is enough) | Add Food → Dairy `Milk` expiring in 10 days, then move your household `7` days | "Expiring in 3 days: Milk"; then press **Reset** and remove the milk |
 | 15 | Console → **Deliveries** and **Latency** | Look | Today's alerts *sent*, emails in the outbox, times in seconds |
 | 16 | Console → Configuration → **Categories** → `vehicles.tires` → `product_identity` (weekly) | Change a placeholder, save; switch away from Expo Go and back | The new text shows on the Tires form. Put it back afterwards |
