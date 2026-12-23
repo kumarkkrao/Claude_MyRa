@@ -317,19 +317,21 @@ export interface SubmissionResult {
 }
 
 /** Brands on the recall that the organisation is not approved for. */
-async function unapprovedBrands(tx: TxSql, orgId: string, r: NormalizedRecall): Promise<string[]> {
-  const approved = new Set(
-    (
-      await tx<{ b: string }[]>`select normalized_brand as b from public.partner_brand
-                                 where org_id = ${orgId} and approved_at is not null`
-    ).map((x) => x.b),
-  );
+async function unapprovedBrands(
+  tx: TxSql,
+  orgId: string,
+  r: NormalizedRecall,
+): Promise<{ bad: string[]; approved: string[] }> {
+  const rows = await tx<{ b: string; brand: string }[]>`
+    select normalized_brand as b, brand from public.partner_brand
+     where org_id = ${orgId} and approved_at is not null order by brand`;
+  const approved = new Set(rows.map((x) => x.b));
   const bad = new Set<string>();
   for (const p of r.products) {
     if (!p.brand?.trim()) bad.add('(no brand)');
     else if (!approved.has(normText(p.brand) ?? '')) bad.add(p.brand);
   }
-  return [...bad];
+  return { bad: [...bad], approved: rows.map((x) => x.brand) };
 }
 
 /** Store, then match now (immediate) or at the next scheduled run. */
@@ -391,9 +393,17 @@ export async function submitPartnerRecall(
     }
     const recall = args.payload as NormalizedRecall;
     const ref = recall.sourceReference;
-    const bad = await unapprovedBrands(tx, args.orgId, recall);
+    const { bad, approved } = await unapprovedBrands(tx, args.orgId, recall);
     if (bad.length) {
-      const errors = { brands: bad, message: `Not approved to post for: ${bad.join(', ')}` };
+      const errors = {
+        brands: bad,
+        approved_brands: approved,
+        message: `Not approved to post for: ${bad.join(', ')}. ${
+          approved.length
+            ? `Approved brands: ${approved.join(', ')}.`
+            : 'No brands are approved for this organisation yet.'
+        }`,
+      };
       const id = await record('rejected', { errors, ref });
       return { submission_id: id, status: 'rejected', recall_id: null, errors };
     }

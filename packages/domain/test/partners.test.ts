@@ -132,7 +132,10 @@ describe('manufacturer posting', () => {
       channel: 'api',
       payload: recall('CW-2', 'Zestwell', '036000291469'),
     });
-    expect(other).toMatchObject({ status: 'rejected', errors: { brands: ['Zestwell'] } });
+    expect(other).toMatchObject({
+      status: 'rejected',
+      errors: { brands: ['Zestwell'], approved_brands: ['Crunchwell'] },
+    });
 
     await revokePartnerKey(db.sql, staff, org.id, key.id);
     expect(await authenticatePartnerKey(db.sql, key.api_key)).toBeNull();

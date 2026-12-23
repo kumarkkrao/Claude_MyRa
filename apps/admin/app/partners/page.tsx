@@ -209,6 +209,11 @@ function OrgDetail({ id, onChange }: { id: string; onChange: () => void }) {
       </p>
 
       <h4>Brands they may post recalls for</h4>
+      {o.brands.length === 0 && (
+        <p className="error">
+          No brands approved yet, so every recall from them is refused. Type a brand and click Approve brand.
+        </p>
+      )}
       <div className="row">
         {o.brands.map((b) => (
           <span key={b.brand} className="pill">
@@ -224,7 +229,20 @@ function OrgDetail({ id, onChange }: { id: string; onChange: () => void }) {
             </a>
           </span>
         ))}
-        <input placeholder="Brand" value={brand} onChange={(e) => setBrand(e.target.value)} />
+        <input
+          placeholder="Brand"
+          value={brand}
+          onChange={(e) => setBrand(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && brand.trim())
+              void act(
+                async () => (
+                  await api('POST', `/v1/admin/partners/${id}/brands`, { add: [brand] }),
+                  setBrand('')
+                ),
+              );
+          }}
+        />
         <button
           disabled={!brand.trim()}
           onClick={() =>
