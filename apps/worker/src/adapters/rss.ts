@@ -9,7 +9,7 @@ import { barcodesInText, companyName, lotTextIn, SourceHttpError, type SourceAda
  *
  *   url              the feed (required)
  *   countries        where the recalls apply, e.g. ["US"] (default ["US"])
- *   category_keys    Mera categories the feed covers (optional)
+ *   category_keys    MERA categories the feed covers (optional)
  *   company_pattern  regex on the title; group 1 is the company (default: text before "Recalls",
  *                    "Issues", "Announces" ...)
  *   product_pattern  regex on the title; group 1 is the product (default: text after "Recalls",
@@ -28,7 +28,7 @@ export const rssFeed: SourceAdapter = {
     const res = await ctx.fetch(url, {
       headers: {
         accept: 'application/rss+xml, application/xml, text/xml',
-        'user-agent': 'Mera-recall-checker/0.1',
+        'user-agent': 'MERA-recall-checker/0.1',
       },
       signal: AbortSignal.timeout(30_000),
     });

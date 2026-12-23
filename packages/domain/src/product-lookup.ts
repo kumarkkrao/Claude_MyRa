@@ -52,7 +52,7 @@ const DEFAULTS: LookupSettings = {
   timeout_ms: 4000,
   cache_days: 90,
   miss_cache_days: 14,
-  user_agent: 'Mera/0.1',
+  user_agent: 'MERA/0.1',
   providers: [],
 };
 
@@ -270,7 +270,7 @@ export async function externalLookup(
 }
 
 /**
- * A scanned or typed code for a signed-in user: Mera's catalogue first, then (if the plan includes
+ * A scanned or typed code for a signed-in user: MERA's catalogue first, then (if the plan includes
  * it) the outside databases. Nothing about the user is sent outside.
  */
 export async function lookupCodeForUser(

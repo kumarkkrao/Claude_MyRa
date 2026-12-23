@@ -1,4 +1,4 @@
--- Mera starting configuration (US first; other countries present but disabled).
+-- MERA starting configuration (US first; other countries present but disabled).
 -- Idempotent: safe to run more than once. Every value here is editable in the admin console.
 
 set local app.actor_type = 'system';
@@ -204,7 +204,7 @@ where not exists (select 1 from public.validation_rule v where v.target_id = a.i
 -- Field guides (the (i) next to a field). Set only where none is set, so console edits stay.
 update public.attribute_definition a set find_guide = g.guide::jsonb
 from (values
-  ('lot_number', '{"en":"Printed or stamped on the package, usually next to the expiry or best-before date: on the lid, the bottom of a can or jar, the crimp of a bag, or the end flap of a box. It may say LOT, L, Batch or B, followed by letters and numbers, for example LOT 2A41B, L24123 or B: 0412 3. On medicine boxes it is beside EXP. Recalls usually list affected lots, so this is what tells Mera whether yours is one of them."}'),
+  ('lot_number', '{"en":"Printed or stamped on the package, usually next to the expiry or best-before date: on the lid, the bottom of a can or jar, the crimp of a bag, or the end flap of a box. It may say LOT, L, Batch or B, followed by letters and numbers, for example LOT 2A41B, L24123 or B: 0412 3. On medicine boxes it is beside EXP. Recalls usually list affected lots, so this is what tells MERA whether yours is one of them."}'),
   ('expiry_date', '{"en":"Near the lot number, after EXP, Use by or Best if used by. Written in many ways: 01/2027, JAN 27, 2027-01-31 or 310127. If only a month is given, use the last day of that month."}'),
   ('best_before_date', '{"en":"Printed after Best before, Best by or BB, usually near the lot number. Enter it as year-month-day; if only a month is given, use the last day of that month."}'),
   ('serial_number', '{"en":"On a sticker or plate on the back, base or inside the battery cover, after S/N, SN or Serial. Usually 8 to 20 letters and numbers. Also on the box and the receipt."}'),
@@ -293,21 +293,21 @@ insert into public.app_setting (key, value, description, is_public) values
   ('retention.receipt_days', '30', 'Days to keep receipt images.', false),
   ('retention.email_days', '30', 'Days to keep imported emails.', false),
   ('llm.model', '"claude-sonnet-5-5"', 'Model used for receipt, email and page extraction.', false),
-  ('legal.disclaimer', '{"en":"Mera is not the issuing authority. Always check the official notice."}', 'Shown on alerts.', true),
+  ('legal.disclaimer', '{"en":"MERA is not the issuing authority. Always check the official notice."}', 'Shown on alerts.', true),
   ('admin.require_mfa', 'true', 'Require two-factor (AAL2) sessions for the admin console.', false),
   ('api.rate_limit', '{"per_minute":120,"burst":60}', 'Per-principal API rate limit.', false),
   ('scheduler.tick_seconds', '60', 'How often the worker checks schedules.', false),
   ('notify.default_channels', '{"recall.exact":["inapp","push","email"],"recall.likely":["inapp","push","email"],"recall.possible":["inapp","push"],"expiry.reminder":["inapp","push","email"],"test":["inapp","push","email"]}', 'Channels each event type uses until the user chooses (in-app is always on).', false),
   ('notify.retry', '{"max_attempts":5,"base_seconds":30,"max_seconds":3600}', 'Delivery retries with exponential backoff.', false),
   ('notify.fallback_order', '["push","email","sms"]', 'Channel to fall back to when one keeps failing.', false),
-  ('notify.email.from', '"Mera <alerts@mera.test>"', 'From address for email alerts (mera.test is a placeholder until there is a domain).', false),
+  ('notify.email.from', '"MERA <alerts@mera.test>"', 'From address for email alerts (mera.test is a placeholder until there is a domain).', false),
   ('notify.links', '{"app_base":"mera://"}', 'Deep-link base for push and email links.', false),
   ('worker.poll_seconds', '2', 'How often the worker looks for new tasks and notifications to send.', false),
   ('recall.match.max_items_per_recall', '100000', 'Safety cap on items matched by one recall in one run (larger fans out over several runs).', false),
   ('notify.recall_max_age_days', '{"food":365,"pet":365,"baby.formula":365,"medicine":1095,"supplements":1095,"cosmetics":1095,"default":null}', 'Recalls older than this many days (by category; the most specific key wins) are shown on matching items but only alert on an exact match. Categories not listed use "default"; null means no limit (cars, car seats, appliances stay relevant for years). The app tells users the limit when they add an item.', true),
   ('catalog.lookup', '{
      "timeout_ms": 4000, "cache_days": 90, "miss_cache_days": 14,
-     "user_agent": "Mera/0.1 (product recall tracker)",
+     "user_agent": "MERA/0.1 (product recall tracker)",
      "providers": [
        {"key":"openfoodfacts","name":"Open Food Facts","kind":"openfoodfacts","codes":"gtin","enabled":true,
         "url":"https://world.openfoodfacts.org/api/v2/product/{code}.json","category_key":"food.packaged",
@@ -327,7 +327,7 @@ insert into public.app_setting (key, value, description, is_public) values
        {"key":"nhtsa.vpic","name":"NHTSA vehicle decoder","kind":"vpic","codes":"vin","enabled":true,
         "url":"https://vpic.nhtsa.dot.gov/api/vehicles/DecodeVinValues/{code}?format=json","category_key":"vehicles.cars",
         "attribution":"NHTSA vPIC"}
-     ]}', 'Outside product databases asked when a scanned code is not in Mera (needs the catalog.external_lookup entitlement). Asked in this order; only the code is sent. Answers are kept cache_days (misses miss_cache_days). Turn one off with "enabled": false.', false),
+     ]}', 'Outside product databases asked when a scanned code is not in MERA (needs the catalog.external_lookup entitlement). Asked in this order; only the code is sent. Answers are kept cache_days (misses miss_cache_days). Turn one off with "enabled": false.', false),
   ('harness.enabled', 'true', 'Allow the test tools (simulate, replay, clock override). Turn off in production.', false)
 on conflict (key) do nothing;
 
@@ -336,7 +336,7 @@ insert into public.notification_template (event_type, channel, language, subject
   ('recall.exact', 'push',  'en', null, 'Recall: your {{product_name}} is recalled. Tap for details.', '{product_name,recall_title,recall_url,score}'),
   ('recall.exact', 'inapp', 'en', 'Your product is recalled', '{{product_name}}: {{recall_title}}', '{product_name,recall_title,recall_url,score}'),
   ('recall.exact', 'email', 'en', 'Recall alert: {{product_name}}', 'Your {{product_name}} is recalled: {{recall_title}}. Official notice: {{recall_url}}', '{product_name,recall_title,recall_url,score}'),
-  ('recall.exact', 'sms',   'en', null, 'Mera recall alert: {{product_name}}. {{recall_url}}', '{product_name,recall_url}'),
+  ('recall.exact', 'sms',   'en', null, 'MERA recall alert: {{product_name}}. {{recall_url}}', '{product_name,recall_url}'),
   ('recall.likely', 'push',  'en', null, '{{product_name}} is probably affected by a recall. Check the lot number.', '{product_name,recall_title,recall_url,score}'),
   ('recall.likely', 'inapp', 'en', 'Your product is probably affected', '{{product_name}}: {{recall_title}}. Check the lot number.', '{product_name,recall_title,recall_url,score}'),
   ('recall.likely', 'email', 'en', 'Possible recall: {{product_name}}', '{{product_name}} is probably affected by: {{recall_title}}. Check the lot number. {{recall_url}}', '{product_name,recall_title,recall_url,score}'),
@@ -345,10 +345,10 @@ insert into public.notification_template (event_type, channel, language, subject
   ('expiry.reminder', 'push',  'en', null, '{{count}} item(s) expire {{when}}: {{item_list}}', '{count,when,item_list}'),
   ('expiry.reminder', 'inapp', 'en', 'Expiring {{when}}', '{{item_list}}', '{count,when,item_list}'),
   ('expiry.reminder', 'email', 'en', '{{count}} item(s) expire {{when}}', '{{item_list}}', '{count,when,item_list}'),
-  ('test', 'push',  'en', null, 'Test alert from Mera ({{sent_at}})', '{sent_at}'),
+  ('test', 'push',  'en', null, 'Test alert from MERA ({{sent_at}})', '{sent_at}'),
   ('test', 'inapp', 'en', 'Test alert', 'Sent at {{sent_at}}', '{sent_at}'),
-  ('test', 'email', 'en', 'Mera test alert', 'Sent at {{sent_at}}', '{sent_at}'),
-  ('test', 'sms',   'en', null, 'Mera test alert {{sent_at}}', '{sent_at}')
+  ('test', 'email', 'en', 'MERA test alert', 'Sent at {{sent_at}}', '{sent_at}'),
+  ('test', 'sms',   'en', null, 'MERA test alert {{sent_at}}', '{sent_at}')
 on conflict do nothing;
 
 -- Recall sources (US first; disabled until their adapters ship in Phase 2) -------------

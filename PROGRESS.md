@@ -5,7 +5,9 @@
 ### Phase 3 done so far
 - **3.1 Scanning** (owner checked on the phone, Step 13): camera scan screen with a typed-code fallback; UPC, EAN, UPC-E, QR, GS1 DataMatrix and GS1-128, Code 39 (VIN). One GS1 scan fills GTIN, lot, expiry, best before, manufacture date, serial and the US drug code (NDC). A code is accepted only after two identical reads (a misread once stored a different valid barcode). `GET /v1/catalog/lookup`. Items added this way record entry mode `barcode`.
 - **Add form**: shared product vs "Your details" (only the household sees them); dates type their own dashes; the missing required fields are named under Save.
-- **3.2 Outside product databases**: Open Food Facts family, openFDA NDC and NHTSA vPIC, asked when Mera does not know a code (premium / trial). Cached per code, only the code is sent, the user confirms before saving. See SOURCES.md.
+- **3.2 Outside product databases**: Open Food Facts family, openFDA NDC and NHTSA vPIC, asked when MERA does not know a code (premium / trial). Cached per code, only the code is sent, the user confirms before saving. See SOURCES.md.
+
+- **Owner feedback (2026-12-23)**: the product name is written MERA everywhere people see it (code identifiers such as `@mera/...` and `mera.test` stay lower case). Category pickers make the sub-category the choice (its fields, like a car's VIN, depend on it); a scanned VIN or drug code picks its category; the category path shows on My items and the item page; an (i) beside key fields explains where to find the value (`attribute_definition.find_guide`, editable in the console).
 
 ### Phase 3 next
 - 3.3 Duplicate queue, merge and data-quality ranking in the console; CSV bulk import.
@@ -68,9 +70,9 @@ Owner decision (2026-12-22): local and free first, then one paid service at a ti
 - **Tests**: 120 passing (20 matching, 24 config engine, 32 domain, 19 API, 25 worker).
 
 ### Owner feedback during the run-through (2026-12-23)
-- Each match label now explains itself on the item page ("Probably recalled: the barcode matches, but Mera does not know your lot number yet..."), and the list shows a short hint ("Add the lot number to confirm").
-- Record first, show second: adding from a recall link only asks which product you have; the recall is shown on the item's page once it is in My items. Recalls Mera doesn't know yet can still be added as a product.
-- Usage analytics without personal data, and Mera as a joined-up recall database: recorded as product decisions (ARCHITECTURE §13, Q13–Q16), built in later phases.
+- Each match label now explains itself on the item page ("Probably recalled: the barcode matches, but MERA does not know your lot number yet..."), and the list shows a short hint ("Add the lot number to confirm").
+- Record first, show second: adding from a recall link only asks which product you have; the recall is shown on the item's page once it is in My items. Recalls MERA doesn't know yet can still be added as a product.
+- Usage analytics without personal data, and MERA as a joined-up recall database: recorded as product decisions (ARCHITECTURE §13, Q13–Q16), built in later phases.
 - My items: filter by Recalled, Probably recalled, Possible recall, Not affected and Expiring soon (with counts; empty filters hidden), sorted most urgent first.
 - Add item: a note when the barcode or model number is missing (only possible matches by brand and name), or when the lot number or date is missing (can't tell whether yours is in the recall). Targeted alerts only (ARCHITECTURE Q17).
 - Fixed: an expired sign-in on the phone now goes back to the sign-in screen.

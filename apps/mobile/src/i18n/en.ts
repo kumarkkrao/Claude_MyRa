@@ -1,6 +1,6 @@
 /** All user-facing text lives here (one file per language). */
 export const en = {
-  appName: 'Mera',
+  appName: 'MERA',
   tagline: 'Recall and expiry alerts for everything you own',
   signIn: {
     title: 'Sign in',
@@ -20,7 +20,7 @@ export const en = {
   home: {
     title: 'My items',
     empty:
-      'No items yet. Add what you buy and own, and Mera watches for recalls and reminds you before things expire.',
+      'No items yet. Add what you buy and own, and MERA watches for recalls and reminds you before things expire.',
     add: 'Add an item',
     addFromRecall: 'Add from a recall link',
     scan: 'Scan a barcode',
@@ -58,7 +58,7 @@ export const en = {
     exact:
       'Your barcode and lot number (or date) match this recall. Stop using the product and follow the advice below.',
     likely:
-      'The barcode or model matches this recall, but Mera does not know your lot number or date yet. Not every lot is always recalled: add yours to confirm.',
+      'The barcode or model matches this recall, but MERA does not know your lot number or date yet. Not every lot is always recalled: add yours to confirm.',
     possible:
       'The brand and product name look like a recalled product, but no barcode or model number matches. Check the official notice to see if yours is included.',
     not_affected: 'This product is in a recall, but your lot number or date is outside the recalled range.',
@@ -69,17 +69,17 @@ export const en = {
     likely: 'Add the lot number to confirm',
     possible: 'Check the official notice',
   } as Record<string, string>,
-  /** Shown on the add-item form when Mera cannot yet tell recalls of this exact product apart. */
+  /** Shown on the add-item form when MERA cannot yet tell recalls of this exact product apart. */
   precision: {
     noIdentifier:
-      'No barcode or model number yet. Mera can then only spot possible recalls by brand and name, which may not be your product. Add the barcode (or model number) to get alerts only for the product you have.',
+      'No barcode or model number yet. MERA can then only spot possible recalls by brand and name, which may not be your product. Add the barcode (or model number) to get alerts only for the product you have.',
     /** {years} is filled in from the admin setting for this category. */
     recallWindow:
-      'Mera checks this type of product against recalls from the last {years}. Older recalls show up only if your lot number or date matches.',
+      'MERA checks this type of product against recalls from the last {years}. Older recalls show up only if your lot number or date matches.',
     oneYear: 'year',
     years: '{n} years',
     noBatch:
-      'Add the lot number or date printed on the package too. Recalls often cover only some lots: with it, Mera can tell you whether yours is recalled, not just that it might be.',
+      'Add the lot number or date printed on the package too. Recalls often cover only some lots: with it, MERA can tell you whether yours is recalled, not just that it might be.',
   },
   product: {
     section: 'Product',
@@ -90,7 +90,7 @@ export const en = {
     barcodeLabel: 'Barcode',
     barcodeGuide:
       'The striped code with 12 or 13 digits under it, usually on the back or bottom of the package, for example 0 12000 16115 5. Scan it with the camera instead of typing. Medicines may also have a small square code; scanning that fills in the lot and expiry too.',
-    fromCatalogue: "From Mera's product list: the same for everyone who has this product.",
+    fromCatalogue: "From MERA's product list: the same for everyone who has this product.",
     change: 'Not this product',
     yours: 'Your details',
     yoursHelp:
@@ -127,14 +127,14 @@ export const en = {
   scan: {
     title: 'Scan a barcode',
     help: 'Point the camera at the barcode or the square code on the package. Medicine codes also fill in the lot, expiry and serial number.',
-    permission: 'Mera needs the camera to scan barcodes.',
+    permission: 'MERA needs the camera to scan barcodes.',
     allow: 'Allow the camera',
     noCamera: 'The camera is not available here. Type the barcode instead.',
     typed: 'Or type the barcode',
     look: 'Look up',
     notBarcode: 'That code is not a product barcode. Try the barcode with numbers under it.',
     unknown:
-      'This barcode is not in Mera yet. Choose its category, then add the name: the next person who scans it will find it.',
+      'This barcode is not in MERA yet. Choose its category, then add the name: the next person who scans it will find it.',
     found: 'Found',
     again: 'Scan again',
     filledFrom: 'Filled in from {source}. Check the brand and name match your product before saving.',
@@ -150,13 +150,13 @@ export const en = {
     products: 'Which of these do you have?',
     category: 'Choose its category',
     notKnown:
-      'Mera does not know this recall yet. It may arrive with the next recall check. You can still add the product now: Mera checks it against every new recall.',
+      'MERA does not know this recall yet. It may arrive with the next recall check. You can still add the product now: MERA checks it against every new recall.',
     addAnyway: 'Add the product anyway',
   },
   inbox: {
     title: 'Alerts',
     empty:
-      'No alerts. Mera tells you here, by push and by email when something you own is recalled or about to expire.',
+      'No alerts. MERA tells you here, by push and by email when something you own is recalled or about to expire.',
     markAll: 'Mark all read',
   },
   form: {
@@ -190,11 +190,11 @@ export const en = {
       'Push needs an Expo project id (EXPO_PUBLIC_EAS_PROJECT_ID). Alerts still arrive in the app and by email.',
     pushExpoGoAndroid:
       'Expo Go on Android cannot receive push. Use a development build, or test push on iPhone. In-app and email alerts still work.',
-    pushDenied: 'Notifications are not allowed for Mera in this phone’s settings.',
+    pushDenied: 'Notifications are not allowed for MERA in this phone’s settings.',
     enablePush: 'Turn on push',
     testAlert: 'Send me a test alert',
     testSent: 'Sent. Check the bell, your phone’s notifications and the email outbox.',
   },
-  errors: { network: 'Could not reach Mera. Check your connection.', generic: 'Something went wrong.' },
+  errors: { network: 'Could not reach MERA. Check your connection.', generic: 'Something went wrong.' },
 };
 export type Strings = typeof en;

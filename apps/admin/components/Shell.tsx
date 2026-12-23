@@ -33,7 +33,7 @@ export function Shell({ children }: { children: ReactNode }) {
       {(me) => (
         <div className="shell">
           <nav aria-label="Admin sections">
-            <h1>Mera admin</h1>
+            <h1>MERA admin</h1>
             {link('/', 'Overview')}
             <div className="group">Configuration</div>
             {CONFIG_ORDER.map((e) => link(`/config/${e}`, ENTITY_LABELS[e] ?? e))}

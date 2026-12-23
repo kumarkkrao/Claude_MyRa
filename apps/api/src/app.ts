@@ -64,9 +64,9 @@ export function createApp(deps: AppDeps, verifier: TokenVerifier = createVerifie
   app.doc31('/v1/openapi.json', {
     openapi: '3.1.0',
     info: {
-      title: 'Mera API',
+      title: 'MERA API',
       version: API_VERSION,
-      description: 'The single write path into Mera. Every write needs an Idempotency-Key header.',
+      description: 'The single write path into MERA. Every write needs an Idempotency-Key header.',
     },
     servers: [{ url: deps.env.PUBLIC_API_URL }],
   });

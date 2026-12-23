@@ -33,7 +33,7 @@ function newKey(): string {
   });
 }
 
-/** The app talks only to the Mera API. Writes carry an idempotency key so retries are safe. */
+/** The app talks only to the MERA API. Writes carry an idempotency key so retries are safe. */
 export async function api<T>(
   method: string,
   path: string,

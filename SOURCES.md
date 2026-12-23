@@ -42,7 +42,7 @@ Checked by calling each API live and running each adapter through the whole pipe
 
 ### openFDA food enforcement — `https://api.fda.gov/food/enforcement.json`
 - Auth: none needed. An optional free key (`OPENFDA_API_KEY`) raises the limits.
-- Limits (openFDA documentation): without a key, 240 requests a minute and 1,000 a day per IP; with a key, 120,000 a day. Mera makes about 1 to 3 requests per run.
+- Limits (openFDA documentation): without a key, 240 requests a minute and 1,000 a day per IP; with a key, 120,000 a day. MERA makes about 1 to 3 requests per run.
 - Query: `search=report_date:[YYYYMMDD+TO+YYYYMMDD]&sort=report_date:desc&limit=100&skip=N`. No matches returns HTTP 404, which the adapter reads as "no records".
 - Terms: https://open.fda.gov/terms/ and https://open.fda.gov/license/ (linked in every response's `meta`). Public-domain US government data; the response carries a disclaimer not to rely on it for medical decisions, so the app links to the official notice. Commercial use: allowed under the openFDA terms. **Owner to read the terms page once**; it could not be opened from the build environment.
 - Live result: 83 records from 2026-11-23 to 2026-12-23; 82 recalls stored. 51 had a barcode, 48 lot codes and 31 date ranges.
@@ -54,14 +54,14 @@ Checked by calling each API live and running each adapter through the whole pipe
   - dates without a year ("Best by 3/25") cannot be read and are ignored, so such recalls match by barcode or name only.
 
 ### CPSC Recalls — `https://www.saferproducts.gov/RestWebServices/Recall?format=json`
-- Auth: none. No published rate limit; Mera makes 1 request per run.
+- Auth: none. No published rate limit; MERA makes 1 request per run.
 - Query: `LastPublishDateStart` / `LastPublishDateEnd` (YYYY-MM-DD), so changed recalls come back as well as new ones.
 - Terms: US government public information (CPSC). **Owner to confirm** on cpsc.gov; the page could not be opened from the build environment.
 - Live result: 52 recalls published from 2026-12-01 to 2026-12-23, all stored. 30 had identifiers: UPCs from `ProductUPCs`, and model numbers and SKUs read from the description. The `Model` field is usually empty; text like "model numbers P100, P160 and P200" is where the models are.
 - Each record has a `URL` to the official notice.
 
 ### NHTSA recalls — `https://api.nhtsa.gov/recalls/recallsByVehicle?make=&model=&modelYear=`
-- Auth: none. No published rate limit; Mera makes one request per distinct vehicle users have (capped by `max_vehicles`), and one at once when a vehicle is saved.
+- Auth: none. No published rate limit; MERA makes one request per distinct vehicle users have (capped by `max_vehicles`), and one at once when a vehicle is saved.
 - There is no "recent recalls" feed in this API, so it is searched per vehicle. A later option for whole-fleet coverage is NHTSA's downloadable recall file.
 - Dates are day/month/year (`25/03/2021`). Notice link: `https://www.nhtsa.gov/recalls?nhtsaId=<campaign>`.
 - Terms: US government public data (NHTSA). **Owner to confirm.**
@@ -78,8 +78,8 @@ Checked by calling each API live and running each adapter through the whole pipe
 
 ### USDA FSIS — `https://www.fsis.usda.gov/fsis/api/recall/v/1`
 - Meat, poultry and processed egg products, which FDA does not cover.
-- Auth: none. The API returns every recall and public health alert in one list (English and Spanish rows); Mera keeps English rows changed since its last run.
-- **Not yet checked live.** USDA's site answers "Access Denied" to requests from Mera's build environment (a cloud data centre), even with a proper user-agent. The reader follows USDA's published field names (`field_title`, `field_recall_number`, `field_recall_date`, `field_product_items`, `field_establishment`, `field_risk_level`, `langcode` ...) and is tested against a sample in that shape. The source is seeded **off**.
+- Auth: none. The API returns every recall and public health alert in one list (English and Spanish rows); MERA keeps English rows changed since its last run.
+- **Not yet checked live.** USDA's site answers "Access Denied" to requests from MERA's build environment (a cloud data centre), even with a proper user-agent. The reader follows USDA's published field names (`field_title`, `field_recall_number`, `field_recall_date`, `field_product_items`, `field_establishment`, `field_risk_level`, `langcode` ...) and is tested against a sample in that shape. The source is seeded **off**.
 - **Owner check on the PC** (home internet is usually allowed). In PowerShell:
 
   ```
@@ -87,7 +87,7 @@ Checked by calling each API live and running each adapter through the whole pipe
   ```
 
   If it prints a recall with those field names, turn the source on in the console and click **Run now**. If it fails, or the names differ, paste the output to Claude.
-- 2026-12-23: the owner's home PC got the same "Access Denied" from PowerShell. USDA's site seems to refuse automated requests, not just cloud servers. Mera will not try to get around that (for example by pretending to be a browser). The API page does open in a normal browser, so the data is public but automated access is refused. Owner decision: no outreach to USDA for now; the source stays off. To enable later, FSIS would need to allow Mera's server.
+- 2026-12-23: the owner's home PC got the same "Access Denied" from PowerShell. USDA's site seems to refuse automated requests, not just cloud servers. MERA will not try to get around that (for example by pretending to be a browser). The API page does open in a normal browser, so the data is public but automated access is refused. Owner decision: no outreach to USDA for now; the source stays off. To enable later, FSIS would need to allow MERA's server.
 - History: the source's `history_days` (730) sets how far back **Load history** goes.
 - Terms: US government public information (USDA). **Owner to confirm.**
 
@@ -105,7 +105,7 @@ Checked by calling each API live and running each adapter through the whole pipe
 
 ## Phase 3 product lookups (verified 2026-12-23)
 
-Asked only when a scanned or typed code is not in Mera's catalogue, and only for households whose plan
+Asked only when a scanned or typed code is not in MERA's catalogue, and only for households whose plan
 includes `catalog.external_lookup` (premium; everyone during the trial). Only the code is sent, with a
 generic user agent; nothing about the user. Answers, found or not, are kept in `product_lookup` (90 days,
 misses 14) so each code is asked about once. Providers, URLs, order and on/off are the `catalog.lookup`

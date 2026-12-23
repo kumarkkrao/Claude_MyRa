@@ -208,7 +208,7 @@ export interface CodeLookup {
   product: CatalogProduct | null;
   /** Identifiers to save with a new product when none was found. */
   identifiers: { type: string; value: string }[];
-  /** From an outside database when Mera does not know the code (see product-lookup). */
+  /** From an outside database when MERA does not know the code (see product-lookup). */
   suggestion?: unknown;
   /** 'not_entitled' when the user's plan does not include outside lookups. */
   external?: 'asked' | 'not_entitled' | 'skipped';
@@ -216,7 +216,7 @@ export interface CodeLookup {
 
 /**
  * Look up a code from the camera or typed in: a barcode, a GS1 DataMatrix / QR (GTIN plus lot,
- * expiry and serial), or a US drug code. Mera's own catalogue first; outside databases come later.
+ * expiry and serial), or a US drug code. MERA's own catalogue first; outside databases come later.
  */
 export async function lookupCode(sql: Sql | TxSql, code: string, symbology?: string): Promise<CodeLookup> {
   const scan = parseScannedCode(code, symbology);

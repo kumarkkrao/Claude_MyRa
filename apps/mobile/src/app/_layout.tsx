@@ -13,7 +13,7 @@ export default function RootLayout() {
           <Stack screenOptions={{ headerBackTitle: 'Back' }}>
             <Stack.Screen name="index" options={{ headerShown: false }} />
             <Stack.Screen name="sign-in" options={{ title: 'Sign in', headerShown: false }} />
-            <Stack.Screen name="home" options={{ title: 'Mera', headerBackVisible: false }} />
+            <Stack.Screen name="home" options={{ title: 'MERA', headerBackVisible: false }} />
             <Stack.Screen name="add/index" options={{ title: 'Choose a category' }} />
             <Stack.Screen name="add/[categoryId]" options={{ title: 'Add item' }} />
             <Stack.Screen name="add/recall" options={{ title: 'Add from a recall link' }} />

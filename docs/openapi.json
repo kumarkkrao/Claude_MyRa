@@ -1,9 +1,9 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "Mera API",
+    "title": "MERA API",
     "version": "0.1.0",
-    "description": "The single write path into Mera. Every write needs an Idempotency-Key header."
+    "description": "The single write path into MERA. Every write needs an Idempotency-Key header."
   },
   "servers": [
     {

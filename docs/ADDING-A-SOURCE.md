@@ -1,6 +1,6 @@
 # Adding a recall source
 
-Mera reads each agency through a **source** (a row in the console under Configuration → Recall sources) and a **reader** (the code that understands that agency's format). Most new sources need no code: they reuse a reader that already exists, and everything else is settings.
+MERA reads each agency through a **source** (a row in the console under Configuration → Recall sources) and a **reader** (the code that understands that agency's format). Most new sources need no code: they reuse a reader that already exists, and everything else is settings.
 
 ## 1. Decide whether it is safe to add
 

@@ -98,7 +98,7 @@ export default function AddItem() {
   const [error, setError] = useState<string | null>(null);
 
   if (!form) return <Text style={s.muted}>…</Text>;
-  // What Mera can match on, from the fields' matching types in configuration.
+  // What MERA can match on, from the fields' matching types in configuration.
   const filled = (f: { key: string }) => {
     const v = values[f.key];
     return v !== undefined && v !== null && String(v).trim() !== '';

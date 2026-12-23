@@ -43,7 +43,7 @@ export class SourceHttpError extends Error {
 /** GET JSON with a timeout; 404 is returned as null because several APIs use it for "no results". */
 export async function getJson<T>(f: typeof fetch, url: string, timeoutMs = 30_000): Promise<T | null> {
   const res = await f(url, {
-    headers: { accept: 'application/json', 'user-agent': 'Mera-recall-checker/0.1' },
+    headers: { accept: 'application/json', 'user-agent': 'MERA-recall-checker/0.1' },
     signal: AbortSignal.timeout(timeoutMs),
   });
   if (res.status === 404) return null;

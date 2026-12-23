@@ -1,5 +1,5 @@
 <#
-  Starts Mera on a Windows PC for local testing.
+  Starts MERA on a Windows PC for local testing.
 
   Usage, from the claude_myra folder in PowerShell:
     .\scripts\windows\start.ps1            update the code, then open the server, worker, admin console and phone app
@@ -123,30 +123,30 @@ function Open-Window($title, $command) {
   Start-Process $shell -ArgumentList '-NoExit', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', $encoded
 }
 
-Say 'Starting the server (window "Mera server")'
-Open-Window 'Mera server' 'pnpm dev:api'
+Say 'Starting the server (window "MERA server")'
+Open-Window 'MERA server' 'pnpm dev:api'
 $up = $false
 for ($i = 0; $i -lt 60 -and -not $up; $i++) {
   Start-Sleep -Seconds 2
   try { $up = (Invoke-WebRequest -UseBasicParsing -TimeoutSec 2 'http://localhost:8787/v1/health').StatusCode -eq 200 } catch { }
 }
-if (-not $up) { Stop-With 'The server did not start within 2 minutes. Look at the "Mera server" window and paste its last lines to Claude.' }
+if (-not $up) { Stop-With 'The server did not start within 2 minutes. Look at the "MERA server" window and paste its last lines to Claude.' }
 Write-Host 'server is running'
 
 Say 'Starting the worker, the admin console and the phone app'
 # The worker checks recall sources, sends push and email, and sends expiry reminders.
-if (-not $NoWorker) { Open-Window 'Mera worker' 'pnpm dev:worker' }
-Open-Window 'Mera admin' 'pnpm dev:admin'
-Open-Window 'Mera phone app' 'pnpm dev:mobile'
+if (-not $NoWorker) { Open-Window 'MERA worker' 'pnpm dev:worker' }
+Open-Window 'MERA admin' 'pnpm dev:admin'
+Open-Window 'MERA phone app' 'pnpm dev:mobile'
 
 if (Get-Command Set-Clipboard -ErrorAction SilentlyContinue) { try { Set-Clipboard -Value $tokens.admin } catch { } }
 
 Write-Host ''
-Write-Host 'Mera is running.' -ForegroundColor Green
+Write-Host 'MERA is running.' -ForegroundColor Green
 Write-Host ''
 Write-Host "Admin console: http://localhost:3000 (the admin token is on your clipboard: paste it and click 'Use dev token')"
-Write-Host "Phone app:     scan the QR code in the 'Mera phone app' window. Server address for the phone: http://${ip}:8787"
+Write-Host "Phone app:     scan the QR code in the 'MERA phone app' window. Server address for the phone: http://${ip}:8787"
 Write-Host "Tokens:        both are in local-tokens.json and last until $(([datetime]$tokens.created).AddDays(30).ToString('d'))."
 Write-Host '               Run: Get-Content local-tokens.json   to see them again.'
 Write-Host ''
-Write-Host 'To stop everything, close the Mera windows.'
+Write-Host 'To stop everything, close the MERA windows.'

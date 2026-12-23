@@ -26,7 +26,7 @@ const projectId = (): string | undefined =>
   (Constants.expoConfig?.extra?.eas as { projectId?: string } | undefined)?.projectId;
 
 /**
- * Ask for permission, get this device's Expo push token and register it with Mera. Free: Expo's
+ * Ask for permission, get this device's Expo push token and register it with MERA. Free: Expo's
  * push service needs only a (free) Expo project id. Never throws; says why push is off instead.
  */
 export async function enablePush(ask = true): Promise<PushState> {

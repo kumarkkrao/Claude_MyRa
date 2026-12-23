@@ -1,6 +1,6 @@
-# Mera
+# MERA
 
-Recall and expiry alerts for everything a household owns. Mera tells people, by the morning after an official notice, that a product they own has been recalled or is about to expire.
+Recall and expiry alerts for everything a household owns. MERA tells people, by the morning after an official notice, that a product they own has been recalled or is about to expire.
 
 This repository holds the whole system: the mobile app (iOS and Android), the admin console, the public API, the background worker and the database schema.
 

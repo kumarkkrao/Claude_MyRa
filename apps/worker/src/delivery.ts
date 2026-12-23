@@ -30,13 +30,13 @@ const EXPO = 'https://exp.host/--/api/v2/push';
 
 async function sendEmail(deps: DeliveryDeps, n: DueNotification): Promise<void> {
   if (!n.email) return markNotificationFailed(deps.sql, n, 'no email address', true);
-  const from = await getSetting<string>(deps.sql, 'notify.email.from', 'Mera <alerts@mera.test>');
+  const from = await getSetting<string>(deps.sql, 'notify.email.from', 'MERA <alerts@mera.test>');
   if (!deps.mailer) return markNotificationSent(deps.sql, n, `outbox:${n.id}`);
   try {
     const id = await deps.mailer.send({
       from,
       to: n.email,
-      subject: n.rendered.subject ?? 'Mera',
+      subject: n.rendered.subject ?? 'MERA',
       text: n.rendered.body ?? '',
       html: n.rendered.body_html,
     });
@@ -74,7 +74,7 @@ async function sendPush(deps: DeliveryDeps, n: DueNotification): Promise<void> {
   if (!tokens.length) return markNotificationFailed(deps.sql, n, 'no registered device', true);
   const messages = tokens.map((to) => ({
     to,
-    title: n.rendered.subject ?? 'Mera',
+    title: n.rendered.subject ?? 'MERA',
     body: n.rendered.body ?? '',
     data: { ...(n.rendered.data ?? {}), notification_id: n.id, event_type: n.event_type },
     sound: 'default',

@@ -9,7 +9,7 @@ const app = createApp({ sql, env });
 
 const server = serve({ fetch: app.fetch, port: env.PORT }, (info) => {
   console.log(
-    JSON.stringify({ level: 'info', msg: `Mera API listening on :${info.port}`, env: env.APP_ENV }),
+    JSON.stringify({ level: 'info', msg: `MERA API listening on :${info.port}`, env: env.APP_ENV }),
   );
 });
 

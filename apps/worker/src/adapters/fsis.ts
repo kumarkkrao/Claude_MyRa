@@ -8,7 +8,7 @@ import { barcodesInText, companyName, getJson, lotTextIn, type SourceAdapter } f
  * The API returns every recall and public health alert in one list (English and Spanish rows), so
  * each run reads it all and keeps the rows changed since the last run.
  *
- * UNVERIFIED: USDA's site refuses requests from Mera's build environment, so field names follow
+ * UNVERIFIED: USDA's site refuses requests from MERA's build environment, so field names follow
  * USDA's published API documentation and must be checked against a live response (SOURCES.md).
  */
 export const fsisRecalls: SourceAdapter = {

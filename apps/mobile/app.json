@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Mera",
+    "name": "MERA",
     "slug": "mera",
     "scheme": "mera",
     "version": "0.1.0",
@@ -37,15 +37,15 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Mera uses the camera to scan barcodes and read labels on the products you add.",
+          "cameraPermission": "MERA uses the camera to scan barcodes and read labels on the products you add.",
           "recordAudioAndroid": false
         }
       ],
       [
         "expo-image-picker",
         {
-          "photosPermission": "Mera reads labels and receipts from photos you choose.",
-          "cameraPermission": "Mera uses the camera to photograph labels and receipts."
+          "photosPermission": "MERA reads labels and receipts from photos you choose.",
+          "cameraPermission": "MERA uses the camera to photograph labels and receipts."
         }
       ]
     ],

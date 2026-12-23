@@ -64,7 +64,7 @@ export function AuthGate({ children }: { children: (me: Me) => ReactNode }) {
   return (
     <main style={{ maxWidth: 460, margin: '10vh auto' }}>
       <div className="card">
-        <h2>Mera admin</h2>
+        <h2>MERA admin</h2>
         {state === 'loading' && <p className="muted">Checking your session…</p>}
         {state === 'not_staff' && (
           <p className="error">This account has no staff role. Ask a super admin for access.</p>

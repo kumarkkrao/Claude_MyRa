@@ -35,7 +35,7 @@ interface Lookup {
 }
 
 /**
- * Scan a barcode (UPC, EAN) or a GS1 code (DataMatrix, QR): the product comes from Mera's catalogue,
+ * Scan a barcode (UPC, EAN) or a GS1 code (DataMatrix, QR): the product comes from MERA's catalogue,
  * and lot, expiry and serial from the code itself. Everything ends on the usual confirm screen.
  */
 export default function Scan() {

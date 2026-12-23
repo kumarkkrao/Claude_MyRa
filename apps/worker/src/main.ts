@@ -78,7 +78,7 @@ const loops = [
   ),
 ];
 
-log('info', 'Mera worker started', {
+log('info', 'MERA worker started', {
   email: deps.mailer ? 'smtp' : 'outbox (shown in the admin console)',
   push: 'expo',
 });
