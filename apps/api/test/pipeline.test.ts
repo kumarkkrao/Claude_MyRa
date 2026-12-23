@@ -77,6 +77,31 @@ describe('console pipeline API', () => {
     expect((await call('POST', '/v1/admin/test/simulate', reader, { recall })).status).toBe(403);
   });
 
+  it('catalogue console: read-only staff can look, config staff can import, others cannot', async () => {
+    const csv =
+      'category,brand,name,model\nappliances,Kelvo,Stand Mixer 5 qt,KSM-150\nappliances,Kelvo,Stand Mixer 5qt,\n';
+    expect((await call('GET', '/v1/admin/catalog', tester)).status).toBe(403);
+    expect((await call('POST', '/v1/admin/catalog/import', reader, { csv })).status).toBe(403);
+    const dry = await call('POST', '/v1/admin/catalog/import', admin, { csv });
+    expect(dry.body).toMatchObject({ dry_run: true, created: 2 });
+    const real = await call('POST', '/v1/admin/catalog/import', admin, { csv, dry_run: false });
+    expect(real.body).toMatchObject({ created: 2 });
+
+    const list = await call('GET', '/v1/admin/catalog?q=kelvo%20stand%20mixer', reader);
+    expect(list.body.data).toHaveLength(2);
+    const dups = await call('GET', '/v1/admin/catalog-duplicates', reader);
+    const pair = dups.body.data.find((d: { a: { brand: string } }) => d.a.brand === 'Kelvo');
+    expect(pair).toBeDefined();
+    const merged = await call('POST', `/v1/admin/catalog-duplicates/${pair.id}/resolve`, admin, {
+      action: 'merge_into_a',
+    });
+    expect(merged.body).toMatchObject({ survivor_id: pair.a.id, merged_id: pair.b.id });
+    const verified = await call('PATCH', `/v1/admin/catalog/${pair.a.id}`, admin, {
+      data_quality: 'verified',
+    });
+    expect(verified.body).toMatchObject({ data_quality: 'verified', merged_from: [{ id: pair.b.id }] });
+  });
+
   it('queues a simulated recall run and shows it in runs and the worker queue', async () => {
     const sim = await call('POST', '/v1/admin/test/simulate', admin, { recall });
     expect(sim.status).toBe(200);

@@ -337,6 +337,9 @@ insert into public.app_setting (key, value, description, is_public) values
         "url":"https://vpic.nhtsa.dot.gov/api/vehicles/DecodeVinValues/{code}?format=json","category_key":"vehicles.cars",
         "attribution":"NHTSA vPIC"}
      ]}', 'Outside product databases asked when a scanned code is not in MERA (needs the catalog.external_lookup entitlement). Asked in this order; only the code is sent. Answers are kept cache_days (misses miss_cache_days). Turn one off with "enabled": false.', false),
+  ('catalog.dedupe', '{"min_similarity":0.55,"min_brand_similarity":0.5,"scan_limit":5000}', 'Likely duplicates for the console queue: brand-and-name similarity (0-1) at least min_similarity in the same main category, brands at least min_brand_similarity alike when both are known, and no conflicting barcode, model number, drug code or VIN. A shared identifier always counts. scan_limit caps one full catalogue scan.', false),
+  ('catalog.quality_rank', '{"verified":0.15,"external_source":0.05,"user_submitted":0,"llm_extracted":-0.05}', 'Added to a product''s search score by its data quality, so verified products come first.', false),
+  ('catalog.import.max_rows', '5000', 'Most rows in one CSV catalogue import.', false),
   ('harness.enabled', 'true', 'Allow the test tools (simulate, replay, clock override). Turn off in production.', false)
 on conflict (key) do nothing;
 

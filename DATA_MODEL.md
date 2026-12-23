@@ -206,8 +206,8 @@ Indexes: UNIQUE(type, normalized_value, coalesce(issuer,'')) **where product sta
 ### duplicate_candidate
 | id | product_a | product_b | similarity numeric | reason | status enum(`open, merged, not_duplicate`) | reviewed_by | reviewed_at |
 
-### external_lookup_cache
-| provider | lookup_key (normalized) | response jsonb | product_id null | fetched_at | PK(provider, lookup_key) — paid lookup done once |
+### product_lookup  (replaced the unused external_lookup_cache in Phase 3.3)
+| provider | code | found | result jsonb (suggestion) | error | fetched_at | hits | unique(provider, code). Outside database answers, found or not; no user recorded. Kept `catalog.lookup.cache_days` (misses `miss_cache_days`). |
 
 ### user_item  (hash-partitioned by household_id)
 | column | type | notes |

@@ -37,6 +37,10 @@ export function Shell({ children }: { children: ReactNode }) {
             {link('/', 'Overview')}
             <div className="group">Configuration</div>
             {CONFIG_ORDER.map((e) => link(`/config/${e}`, ENTITY_LABELS[e] ?? e))}
+            <div className="group">Catalogue</div>
+            {link('/catalog', 'Products')}
+            {link('/catalog/duplicates', 'Duplicate queue')}
+            {link('/catalog/import', 'Import CSV')}
             <div className="group">Pipeline</div>
             {link('/recalls', 'Recalls')}
             {link('/sources', 'Sources and runs')}

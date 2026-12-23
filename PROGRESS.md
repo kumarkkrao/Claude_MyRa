@@ -9,8 +9,10 @@
 
 - **Owner feedback (2026-12-23)**: the product name is written MERA everywhere people see it (code identifiers such as `@mera/...` and `mera.test` stay lower case). Category pickers make the sub-category the choice (its fields, like a car's VIN, depend on it); a scanned VIN or drug code picks its category; the category path shows on My items and the item page; an (i) beside key fields explains where to find the value (`attribute_definition.find_guide`, editable in the console).
 
+- **3.3 Catalogue clean-up** (console → Catalogue): every new product (user-added or imported) is checked for likely duplicates: similar brand and name in the same main category with no conflicting barcode, model number, drug code or VIN, or a shared identifier. Pairs go to the duplicate queue; nothing merges by itself. Merge keeps both records (the merged one points at the survivor), moves identifiers and users' items, and re-matches those items against recalls. Products page: search, edit, mark verified, deactivate (never delete); all changes audited. Verified products rank first in app search (`catalog.quality_rank`). CSV import with a dry run that shows exactly what would happen; barcodes must pass their check digit. Settings `catalog.dedupe`, `catalog.import.max_rows`. The unused `external_lookup_cache` table was dropped (`product_lookup` replaces it).
+
 ### Phase 3 next
-- 3.3 Duplicate queue, merge and data-quality ranking in the console; CSV bulk import.
+- **Manufacturer recall posting** (owner request 2026-12-23): verified manufacturers post recalls straight into MERA through a secure API key or by email in a fixed template from approved addresses; matched at once so alerts go out immediately. Test: add a product, post its recall as the manufacturer, get the notification.
 - 3.4 Label and receipt photos (on-server text reading, free).
 - 3.5 Email order import.
 - Demo script `docs/demo/phase-3.md`; a development build for the phone (needed for push on Android).

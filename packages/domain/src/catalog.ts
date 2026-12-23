@@ -8,6 +8,7 @@ import {
 } from '@mera/matching';
 import { z } from 'zod';
 import type { Actor } from './context.js';
+import { findDuplicatesFor, qualityBonus } from './catalog-dedupe.js';
 import { DomainError } from './errors.js';
 
 /** Identifier types a catalogue product can carry (table product_identifier). */
@@ -147,6 +148,8 @@ export async function resolveProduct(
             coalesce((select is_test from public.app_user where id = ${actor.id}), false))
     returning id`;
   await addIdentifiers(tx, created!.id, ids);
+  // Queue likely duplicates for the console (never merged automatically).
+  await findDuplicatesFor(tx, created!.id);
   return created!.id;
 }
 
@@ -196,10 +199,15 @@ export async function searchCatalog(
   const scored = new Map<string, number>(hits.map((id) => [id, 1]));
   for (const r of rows) if (r.score >= min && !scored.has(r.id)) scored.set(r.id, Number(r.score));
   const products = await getProducts(sql, [...scored.keys()]);
+  // Verified products first among similar matches (setting catalog.quality_rank).
+  const bonus = await qualityBonus(sql);
   return [...scored.entries()]
     .map(([id, score]) => ({ ...products.get(id)!, score }))
     .filter((p) => p.id)
-    .slice(0, limit);
+    .map((p) => ({ ...p, rank: p.score + (bonus[p.data_quality] ?? 0) }))
+    .sort((a, b) => b.rank - a.rank)
+    .slice(0, limit)
+    .map(({ rank: _rank, ...p }) => p);
 }
 
 /** A scanned or typed code, what it says, and the catalogue product it belongs to (if known). */
