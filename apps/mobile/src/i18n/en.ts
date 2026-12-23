@@ -72,6 +72,11 @@ export const en = {
   precision: {
     noIdentifier:
       'No barcode or model number yet. Mera can then only spot possible recalls by brand and name, which may not be your product. Add the barcode (or model number) to get alerts only for the product you have.',
+    /** {years} is filled in from the admin setting for this category. */
+    recallWindow:
+      'Mera checks this type of product against recalls from the last {years}. Older recalls show up only if your lot number or date matches.',
+    oneYear: 'year',
+    years: '{n} years',
     noBatch:
       'Add the lot number or date printed on the package too. Recalls often cover only some lots: with it, Mera can tell you whether yours is recalled, not just that it might be.',
   },
@@ -85,6 +90,7 @@ export const en = {
     pick: 'Use this product',
   },
   item: {
+    announced: 'announced',
     saved: 'Saved',
     matchesNow: 'This product matches a recall. Open it to see what to do.',
     recallTitle: 'Recall',

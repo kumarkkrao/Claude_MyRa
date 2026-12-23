@@ -22,6 +22,8 @@ export interface MatchWeights {
 export interface MatchSettings {
   thresholds: MatchThresholds;
   weights: MatchWeights;
+  /** Alerting only: days after which a recall counts as old, per main category (see the domain package). */
+  maxAgeDays?: Record<string, number | null>;
 }
 
 export const DEFAULT_SETTINGS: MatchSettings = {

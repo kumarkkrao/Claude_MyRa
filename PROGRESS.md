@@ -52,7 +52,7 @@ Owner decision (2026-12-22): local and free first, then one paid service at a ti
   - Fixed: a screen opened directly (a push tap) used to call the API before the saved sign-in had loaded.
 - **Start script**: opens the worker window by default.
 - **Demo script**: [docs/demo/phase-2.md](docs/demo/phase-2.md).
-- **Tests**: 111 passing (20 matching, 24 config engine, 30 domain, 19 API, 18 worker).
+- **Tests**: 120 passing (20 matching, 24 config engine, 32 domain, 19 API, 25 worker).
 
 ### Owner feedback during the run-through (2026-12-23)
 - Each match label now explains itself on the item page ("Probably recalled: the barcode matches, but Mera does not know your lot number yet..."), and the list shows a short hint ("Add the lot number to confirm").
@@ -61,6 +61,14 @@ Owner decision (2026-12-22): local and free first, then one paid service at a ti
 - My items: filter by Recalled, Probably recalled, Possible recall, Not affected and Expiring soon (with counts; empty filters hidden), sorted most urgent first.
 - Add item: a note when the barcode or model number is missing (only possible matches by brand and name), or when the lot number or date is missing (can't tell whether yours is in the recall). Targeted alerts only (ARCHITECTURE Q17).
 - Fixed: an expired sign-in on the phone now goes back to the sign-in screen.
+- **History and new sources**:
+  - Load history from the console: FDA food for 2 years, and CPSC since 1990. Loading took about 2 minutes live.
+  - Old recalls show on items but only alert on an exact match, with limits per category.
+  - The add-item form says how far back the item's category is checked, and the item page shows when each recall was announced.
+  - New sources:
+    - FDA same-day announcements, through a general RSS reader that any agency feed can use from the console.
+    - USDA FSIS for meat, poultry and eggs. It is built but off until the owner checks it from the PC, because USDA blocks the build environment.
+  - How to add a source: docs/ADDING-A-SOURCE.md.
 - Fixed: saving a recall source or notification template in the console was refused ("Unrecognized keys").
 
 ### Phase 2 exit tests
@@ -76,6 +84,8 @@ Owner decision (2026-12-22): local and free first, then one paid service at a ti
 - **Push**: needs a free Expo project id (demo step 8). Android push needs a development build, because Expo Go on Android cannot receive push; iPhone works in Expo Go.
 - **Source terms**: owner to read the openFDA, CPSC and NHTSA terms pages once (links in SOURCES.md).
 - **FDA dates without a year** ("Best by 3/25") are not read; those recalls match by barcode or name only.
+- **USDA FSIS**: owner to run the one-line check in SOURCES.md from the PC, then turn it on.
+- **Duplicate recalls**: an FDA announcement and the later full FDA record are stored as two recalls, so a user can get two alerts for the same recall (possible, then likely or recalled). Linking them is a later improvement.
 - **NHTSA** covers vehicles users have, not car seats, tires or equipment yet.
 
 ## Phase 1 — Foundations (done)

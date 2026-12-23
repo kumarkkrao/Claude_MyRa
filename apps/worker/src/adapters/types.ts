@@ -24,6 +24,8 @@ export interface FetchContext {
 export interface SourceAdapter {
   key: string;
   fetchRecords(ctx: FetchContext): Promise<RawRecord[]>;
+  /** For loading history: the earliest records the source holds and the window per run. Absent: no history. */
+  history?: { from: string; windowDays: number };
   /** One raw record → one recall, or null to skip it (with the reason logged by the caller). */
   normalize(record: RawRecord, ctx: Pick<FetchContext, 'config'>): NormalizedRecall | null;
 }
@@ -82,7 +84,7 @@ export function barcodesInText(text: string | null | undefined): string[] {
 
 const LOT_LABEL = /\b(?:lot|batch)(?:\s*(?:codes?|numbers?|nos?\.?|#))?s?\s*[:#.]?\s*/gi;
 const STOP =
-  /\b(?:best\s*(?:by|before|if used by)|use\s*by|exp(?:iry|iration)?(?:\s*date)?|sell\s*by|bb|upc|ean|manufactured|mfg|packed|sku|item|model)\b|[;\n]/i;
+  /\b(?:best\s*(?:by|before|if used by)|use\s*by|exp(?:iry|iration)?(?:\s*date)?|sell\s*by|bb|upc|ean|manufactured|mfg|packed|sku|item|model|due\s+to|because)\b|[;\n)]/i;
 
 /**
  * The lot part of free text such as "Lot Codes: 1234, 1235; Best By 01/15/2027". Everything after a

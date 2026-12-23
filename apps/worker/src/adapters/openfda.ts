@@ -23,7 +23,7 @@ export interface OpenFdaEnforcement {
 }
 
 /** parseLotText reads the lots after a label, so the label goes back in front. */
-const lotSpecsIn = (t: string | null) => (t ? parseLotText(t === 'all lots' ? t : `Lot ${t}`) : []);
+export const lotSpecsIn = (t: string | null) => (t ? parseLotText(t === 'all lots' ? t : `Lot ${t}`) : []);
 
 const yyyymmdd = (d: Date) => d.toISOString().slice(0, 10).replaceAll('-', '');
 const isoFrom = (s: string | undefined) =>
@@ -81,10 +81,16 @@ export function datesBefore(text: string | undefined): DateSpec[] {
  */
 export const openFdaEnforcement: SourceAdapter = {
   key: 'openfda_enforcement',
+  // Enforcement reports start in June 2012; about 1,400 food records a year.
+  history: { from: '2012-06-01', windowDays: 30 },
   async fetchRecords(ctx) {
     const base = String(ctx.config.endpoint ?? 'https://api.fda.gov/food/enforcement.json');
     const pageSize = Number(ctx.config.page_size ?? 100);
-    const maxRecords = Number(ctx.config.max_records ?? 2000);
+    // openFDA serves at most 25,000 records per query (skip limit); history windows stay far below it.
+    const maxRecords = Math.min(
+      Number(ctx.config.max_records ?? (ctx.payload.backfill ? 25_000 : 2000)),
+      25_000,
+    );
     const key = process.env.OPENFDA_API_KEY;
     const out: { id: string; payload: unknown }[] = [];
     for (let skip = 0; skip < maxRecords; skip += pageSize) {

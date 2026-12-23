@@ -33,7 +33,7 @@ export async function requestRematch(sql: Sql, actor: Actor, recallId: string) {
 export async function listSources(sql: Sql) {
   return sql`
     select s.id, s.key, s.name, s.adapter_key, s.countries, s.is_enabled, s.is_test, s.schedule_cron, s.schedule_tz,
-           s.processing_mode, s.trust_level, s.expected_max_quiet_hours, s.last_run_at, s.last_success_at, s.consecutive_errors,
+           s.processing_mode, s.trust_level, s.expected_max_quiet_hours, s.config, s.last_run_at, s.last_success_at, s.consecutive_errors,
            (select count(*)::int from public.recall r where r.source_id = s.id) as recall_count,
            (select row_to_json(x) from (select id, trigger, status, error, created_at, completed_at, fetched_count, new_count,
                                                updated_count, matched_count, notified_count
@@ -45,6 +45,7 @@ export async function listRuns(sql: Sql, opts: { sourceKey?: string; limit?: num
   return sql`
     select r.id, s.key as source_key, r.trigger, r.status, r.error, r.scheduled_for, r.created_at, r.started_at, r.completed_at,
            r.fetched_count, r.new_count, r.updated_count, r.matched_count, r.notified_count, r.trace_id,
+           r.payload ? 'backfill' as backfill, r.payload ->> 'until' as until,
            extract(epoch from (r.completed_at - r.created_at))::float as seconds
       from public.recall_run r join public.recall_source s on s.id = r.source_id
      where (${opts.sourceKey ?? null}::text is null or s.key = ${opts.sourceKey ?? null})

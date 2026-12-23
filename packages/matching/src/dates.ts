@@ -31,7 +31,8 @@ const lastDay = (y: number, m: number) => new Date(Date.UTC(y, m, 0)).getUTCDate
 const fullYear = (y: number) => (y < 100 ? 2000 + y : y);
 
 function iso(y: number, m: number, d: number): string | null {
-  if (m < 1 || m > 12 || d < 1 || d > lastDay(y, m)) return null;
+  // Years outside 1900-2199 are typos in the source ("Best By 8/22/205"), not dates.
+  if (y < 1900 || y > 2199 || m < 1 || m > 12 || d < 1 || d > lastDay(y, m)) return null;
   return `${y}-${pad(m)}-${pad(d)}`;
 }
 
@@ -75,7 +76,8 @@ export function parseDateLoose(text: string): { from: string; to: string } | nul
     const mo = MONTHS[m[1]!.slice(0, 3).toLowerCase()];
     if (!mo) return null;
     const y = +m[2]!;
-    return { from: iso(y, mo, 1)!, to: iso(y, mo, lastDay(y, mo))! };
+    const a = iso(y, mo, 1);
+    return a ? { from: a, to: iso(y, mo, lastDay(y, mo))! } : null;
   }
   return null;
 }

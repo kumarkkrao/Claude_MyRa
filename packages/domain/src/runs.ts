@@ -91,6 +91,7 @@ export async function requestRecallRun(
   sourceKey: string,
   trigger: 'manual' | 'immediate' | 'replay' | 'simulate',
   payload: Record<string, unknown> = {},
+  opts: { runAfter?: Date } = {},
 ): Promise<string> {
   const source = await getSource(sql, sourceKey);
   if (trigger === 'simulate' && !source.is_test)
@@ -103,10 +104,29 @@ export async function requestRecallRun(
       tx,
       'recall.run',
       { runId: run!.id },
-      { dedupeKey: `run:${run!.id}`, traceId: actor.traceId, requestedBy: actor.id },
+      { dedupeKey: `run:${run!.id}`, traceId: actor.traceId, requestedBy: actor.id, runAfter: opts.runAfter },
     );
     return run!.id;
   });
+}
+
+/**
+ * Load a source's history: one run per time window, newest first, each queuing the next until
+ * `from` is reached. Records already stored are skipped, so it can be started again safely.
+ */
+export async function startBackfill(
+  sql: Sql,
+  actor: Actor,
+  sourceKey: string,
+  from?: string,
+): Promise<string> {
+  const source = await getSource(sql, sourceKey);
+  if (source.is_test || !(source.config.history_from || source.config.history_days))
+    throw new DomainError(
+      'validation_failed',
+      'This source has no history to load (set "history_days" or "history_from" in its settings to allow it)',
+    );
+  return requestRecallRun(sql, actor, sourceKey, 'manual', { backfill: { from: from ?? null } });
 }
 
 export async function getRun(sql: Sql, runId: string): Promise<RecallRun> {
@@ -128,17 +148,21 @@ export async function finishRun(
 ): Promise<void> {
   const ok = !outcome.error;
   await withTx(sql, { type: 'system', id: null, traceId: runId }, async (tx) => {
-    const [run] = await tx<{ source_id: string; trigger: string }[]>`
+    const [run] = await tx<{ source_id: string; trigger: string; backfill: boolean }[]>`
       update public.recall_run set status = ${ok ? 'succeeded' : 'failed'}, completed_at = now(),
              fetched_count = ${outcome.fetched}, new_count = ${outcome.created}, updated_count = ${outcome.updated},
              matched_count = ${outcome.matched}, error = ${outcome.error ?? null}
-       where id = ${runId} returning source_id, trigger`;
+       where id = ${runId} returning source_id, trigger, payload ? 'backfill' as backfill`;
     if (!run || run.trigger === 'simulate') return; // simulations say nothing about the source's health
     const [before] = await tx<{ consecutive_errors: number; key: string; name: string }[]>`
       select consecutive_errors, key, name from public.recall_source where id = ${run.source_id}`;
     if (ok) {
-      await tx`update public.recall_source set last_run_at = now(), last_success_at = now(), consecutive_errors = 0
-                where id = ${run.source_id}`;
+      // A history window says nothing about recent records, so the schedule's "since" stays put.
+      if (run.backfill)
+        await tx`update public.recall_source set last_run_at = now(), consecutive_errors = 0 where id = ${run.source_id}`;
+      else
+        await tx`update public.recall_source set last_run_at = now(), last_success_at = now(), consecutive_errors = 0
+                  where id = ${run.source_id}`;
       if (before && before.consecutive_errors > 0)
         await tx`insert into public.source_health_event (source_id, kind, details)
                  values (${run.source_id}, 'recovered', ${tx.json({ run_id: runId, after_errors: before.consecutive_errors })})`;

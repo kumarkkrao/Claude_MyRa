@@ -11,8 +11,8 @@ Status legend: UNVERIFIED · VERIFIED (date) · REJECTED (reason)
 | US | openFDA drug / device enforcement APIs | 2–5 | UNVERIFIED |
 | US | CPSC Recalls API | 2 | VERIFIED (2026-12-23), see below |
 | US | NHTSA recalls API (vehicles, car seats, tires, equipment) | 2 | VERIFIED for vehicles (2026-12-23), see below |
-| US | USDA FSIS recalls | 5 | UNVERIFIED |
-| US | FDA recall press releases (page/RSS) | 5 | UNVERIFIED |
+| US | USDA FSIS recalls (meat, poultry, eggs) | 2 | BUILT, NOT YET CHECKED LIVE (blocked from the build environment), see below |
+| US | FDA recall announcements (RSS, same day) | 2 | VERIFIED (2026-12-23), see below |
 | CA | Health Canada Recalls and Safety Alerts, CFIA, Transport Canada | 5 | UNVERIFIED |
 | EU | Safety Gate, RASFF | 5 | UNVERIFIED |
 | UK | FSA alerts, OPSS, MHRA, DVSA | 5 | UNVERIFIED |
@@ -67,6 +67,40 @@ Checked by calling each API live and running each adapter through the whole pipe
 - Terms: US government public data (NHTSA). **Owner to confirm.**
 - Live result: Honda Accord 2020 and Toyota RAV4 2019 returned 12 campaigns, all stored with a make/model/year identifier.
 - Car seats, tires and equipment are not covered by this endpoint (later phase).
+
+### FDA recall announcements — `https://www.fda.gov/about-fda/contact-fda/stay-informed/rss-feeds/recalls/rss.xml`
+- Read by the general RSS reader (`adapter_key: rss`), configured in the console; no code specific to FDA.
+- Auth: none. The feed holds the latest 20 announcements (food, drugs, devices, cosmetics, pet food), published the same day as the press release, often days before the weekly enforcement report.
+- Live result: 20 announcements (2026-12-03 to 2026-12-22), all stored, with company, product and hazard read from the headline.
+- Limits: headlines rarely carry barcodes, so most matches are *possible* (brand and name) until the full FDA record arrives. Lot numbers are read from the headline only; announcement bodies mention doses and sizes ("10 mg/mL") that must not be mistaken for lots. No history (the feed only holds recent items).
+- Known overlap: the same recall later arrives as an openFDA enforcement record. They are stored as two recalls, so a user can get a *possible* alert from the announcement and then a *likely* or *recalled* alert from the record. Linking the two is a later improvement.
+- Terms: FDA website content is public domain (fda.gov). **Owner to confirm.**
+
+### USDA FSIS — `https://www.fsis.usda.gov/fsis/api/recall/v/1`
+- Meat, poultry and processed egg products, which FDA does not cover.
+- Auth: none. The API returns every recall and public health alert in one list (English and Spanish rows); Mera keeps English rows changed since its last run.
+- **Not yet checked live.** USDA's site answers "Access Denied" to requests from Mera's build environment (a cloud data centre), even with a proper user-agent. The reader follows USDA's published field names (`field_title`, `field_recall_number`, `field_recall_date`, `field_product_items`, `field_establishment`, `field_risk_level`, `langcode` ...) and is tested against a sample in that shape. The source is seeded **off**.
+- **Owner check on the PC** (home internet is usually allowed). In PowerShell:
+
+  ```
+  (Invoke-RestMethod https://www.fsis.usda.gov/fsis/api/recall/v/1)[0] | ConvertTo-Json
+  ```
+
+  If it prints a recall with those field names, turn the source on in the console and click **Run now**. If it fails, or the names differ, paste the output to Claude.
+- History: the source's `history_days` (730) sets how far back **Load history** goes.
+- Terms: US government public information (USDA). **Owner to confirm.**
+
+### Recall history (loaded 2026-12-23)
+- **Load history** (console → Sources and runs) loads a source's past recalls, one time window per run, newest first. It can be started again safely: stored records are skipped.
+- How far back is a source setting: `history_days` (a rolling window) or `history_from` (a fixed date).
+  - Food: 2 years (`history_days: 730`). Food is eaten or expired by then.
+  - CPSC: since 1990. Products like cribs, heaters and tools stay in homes for decades.
+  - NHTSA: has no history setting, because each vehicle lookup already returns all its recalls.
+- Live result in the build environment:
+  - FDA food: 2,899 recalls (Dec 2024 to Dec 2026) in 25 windows.
+  - CPSC: 9,566 recalls (1990 to 2026) in 38 windows.
+  - Together they took about 2 minutes and sent no alerts.
+- Old recalls do not flood users: `notify.recall_max_age_days` (per category) keeps recalls older than the limit off push and email unless the user's lot or date matches exactly. They are still shown on the matching item, with the date announced.
 
 ### Note for this build environment only
 Node's built-in `fetch` here must be run with `NODE_USE_ENV_PROXY=1` to use the environment's proxy. On the owner's PC and on servers it connects directly; no setting is needed.

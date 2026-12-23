@@ -127,6 +127,8 @@ describe('date specs', () => {
     expect(parseDateLoose('June 2027')).toEqual({ from: '2027-06-01', to: '2027-06-30' });
     expect(parseDateLoose('Feb 3, 2027')).toEqual({ from: '2027-02-03', to: '2027-02-03' });
     expect(parseDateLoose('02/30/2027')).toBeNull();
+    // A typo in an FDA record ("Best By: 8/22/205") is not the year 205.
+    expect(parseDateLoose('8/22/205')).toBeNull();
   });
 
   it('reads labelled date ranges from recall text', () => {

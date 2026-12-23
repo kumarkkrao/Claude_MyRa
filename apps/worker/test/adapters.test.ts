@@ -9,6 +9,7 @@ import {
 } from '../src/adapters/index.js';
 import { codesAfter, modelNumbers } from '../src/adapters/cpsc.js';
 import { datesBefore, productName } from '../src/adapters/openfda.js';
+import { productFromTitle } from '../src/adapters/rss.js';
 
 const fixture = (name: string) =>
   JSON.parse(readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8'));
@@ -30,7 +31,9 @@ function ctx(
       urls.push(url);
       const key = Object.keys(responses).find((k) => url.includes(k));
       return key
-        ? new Response(JSON.stringify(responses[key]), { status: 200 })
+        ? new Response(typeof responses[key] === 'string' ? responses[key] : JSON.stringify(responses[key]), {
+            status: 200,
+          })
         : new Response('{"error":{"code":"NOT_FOUND"}}', { status: 404 });
     }) as typeof fetch,
     ...extra,
@@ -171,5 +174,77 @@ describe('NHTSA', () => {
     const c2 = ctx({}, { payload: { vehicles: ['TOYOTA|CAMRY|2018'] } });
     await a.fetchRecords(c2);
     expect(c2.urls[0]).toContain('make=TOYOTA&model=CAMRY&modelYear=2018');
+  });
+});
+
+describe('RSS announcements (FDA feed, December 2026)', () => {
+  const xml = readFileSync(new URL('./fixtures/fda-rss.xml', import.meta.url), 'utf8');
+  const a = ADAPTERS.rss!;
+  const config = { url: 'https://www.fda.gov/recalls/rss.xml', category_keys: ['food'] };
+
+  it('reads company, product, hazard and headline lots from the title', async () => {
+    const c = ctx({ 'fda.gov': xml }, { config });
+    const records = await a.fetchRecords(c);
+    expect(records).toHaveLength(4);
+    const recalls = records.map((r) => a.normalize(r, c)!);
+    expect(recalls[0]).toMatchObject({
+      title: expect.stringContaining('Little Gems Salad Kit'),
+      hazard: 'Undeclared Egg',
+      officialUrl: expect.stringMatching(/^https:\/\/www\.fda\.gov\/safety\//),
+      categoryKeys: ['food'],
+      products: [{ brand: 'Church Brothers Farms', name: 'Little Gems Salad Kit, Champagne' }],
+    });
+    expect(recalls[1]).toMatchObject({
+      hazard: 'Undeclared Sesame',
+      products: [{ brand: 'California Snax', name: 'Raw Sprouted Organic Hummus and Flavor Variants' }],
+    });
+    const neem = recalls.find((r) => r.title.includes('Neem'))!;
+    expect(neem.products[0]!.lotSpecs).toEqual([expect.objectContaining({ values: ['25247'] })]);
+    // Doses in the body ("10 mg/mL") are never read as lot numbers.
+    const drug = recalls.find((r) => r.title.includes('Phytonadione'))!;
+    expect(drug.products[0]!.lotSpecs).toEqual([]);
+    expect(drug.products[0]!.name).toMatch(/^Phytonadione Injectable Emulsion/);
+  });
+
+  it('keeps only items published since the last run', async () => {
+    const c = ctx({ 'fda.gov': xml }, { config, since: new Date('2026-12-20T00:00:00Z') });
+    expect(await a.fetchRecords(c)).toHaveLength(2);
+  });
+
+  it('takes the product from common headline shapes', () => {
+    expect(productFromTitle('Flowers Foods Issues Recall of Select Products Due to Foreign Matter')).toBe(
+      'Products',
+    );
+    expect(productFromTitle('GoMacro Voluntarily Recalls Select Lots of Cherries MacroBar Due to Pits')).toBe(
+      'Cherries MacroBar',
+    );
+    expect(
+      productFromTitle("Klein's Issues Allergy Alert on Traces of Milk Allergen in Chocolate Lentils"),
+    ).toBe('Chocolate Lentils');
+  });
+
+  it('needs a url in its settings', async () => {
+    await expect(a.fetchRecords(ctx({}))).rejects.toThrow(/url/);
+  });
+});
+
+describe('USDA FSIS (shape from its documentation; not yet checked live)', () => {
+  it('keeps English rows changed since the last run and reads each product line', async () => {
+    const c = ctx({ 'fsis.usda.gov': fixture('fsis.json') });
+    const records = await ADAPTERS.fsis_recalls!.fetchRecords(c);
+    expect(records.map((r) => r.id)).toEqual(['001-2027']);
+    const n = ADAPTERS.fsis_recalls!.normalize(records[0]!, c)!;
+    expect(n).toMatchObject({
+      sourceReference: '001-2027',
+      severity: 'class_i',
+      status: 'ongoing',
+      publishedAt: '2026-12-20',
+      hazard: 'Product Contamination',
+      categoryKeys: ['food'],
+    });
+    expect(n.products).toHaveLength(2);
+    expect(n.products[0]).toMatchObject({ brand: 'Example Farms' });
+    expect(n.products[0]!.lotSpecs).toEqual([expect.objectContaining({ values: ['4321'] })]);
+    expect(n.products[0]!.dateSpecs).toEqual([expect.objectContaining({ from: '2027-01-15' })]);
   });
 });

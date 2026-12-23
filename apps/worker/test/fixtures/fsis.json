@@ -1,0 +1,30 @@
+[
+  {
+    "field_title": "Example Farms Recalls Ready-To-Eat Chicken Sausage Products Due to Possible Listeria Contamination",
+    "field_recall_number": "001-2027",
+    "field_recall_date": "2026-12-20",
+    "field_last_modified_date": "2026-12-21",
+    "field_archive_recall": "False",
+    "field_establishment": "Example Farms, LLC",
+    "field_product_items": "12-oz. vacuum-sealed packages containing \"Example Farms Chicken Sausage\" with lot code 4321 and use by date 01/15/2027.\n24-oz. packages containing \"Example Farms Chicken Sausage Family Pack\" with lot code 4322.",
+    "field_summary": "<p>Example Farms is recalling about 5,000 pounds of chicken sausage.</p>",
+    "field_recall_reason": "Product Contamination",
+    "field_recall_classification": "Class I",
+    "field_risk_level": "High - Class I",
+    "langcode": "English"
+  },
+  {
+    "field_title": "Example Farms retira del mercado productos de salchicha de pollo",
+    "field_recall_number": "001-2027",
+    "field_recall_date": "2026-12-20",
+    "langcode": "Spanish"
+  },
+  {
+    "field_title": "Old Ham Recall",
+    "field_recall_number": "099-2020",
+    "field_recall_date": "2020-03-01",
+    "field_last_modified_date": "2020-03-02",
+    "field_product_items": "Old ham.",
+    "langcode": "English"
+  }
+]

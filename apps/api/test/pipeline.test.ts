@@ -68,8 +68,10 @@ describe('console pipeline API', () => {
     const sources = await call('GET', '/v1/admin/sources', reader);
     expect(sources.body.data.map((s: { key: string }) => s.key)).toEqual([
       'us.cpsc',
+      'us.fda.announcements',
       'us.nhtsa',
       'us.openfda.food',
+      'us.usda.fsis',
       'test.simulator',
     ]);
     expect((await call('POST', '/v1/admin/test/simulate', reader, { recall })).status).toBe(403);

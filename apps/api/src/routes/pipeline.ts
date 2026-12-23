@@ -16,6 +16,7 @@ import {
   listTestHouseholds,
   NormalizedRecall,
   requestRecallRun,
+  startBackfill,
   requestRematch,
   sendTestAlert,
   setHouseholdClock,
@@ -115,6 +116,29 @@ export function pipelineRoutes(deps: AppDeps) {
     async (c) => {
       await staffActor(c, deps, false);
       return c.json({ data: await listSources(deps.sql) }, 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: 'post',
+      path: '/v1/admin/sources/{key}/backfill',
+      tags: tag,
+      security: bearer,
+      summary: 'Load history: every recall the source holds since a date, one window per run, newest first',
+      request: {
+        params: z.object({ key: z.string() }),
+        headers: IdempotencyHeader,
+        body: jsonBody(z.object({ from: z.iso.date().optional() }).strict()),
+      },
+      responses: { 200: ok, ...errorResponses },
+    }),
+    async (c) => {
+      const actor = await staffActor(c, deps, true);
+      return c.json(
+        { run_id: await startBackfill(deps.sql, actor, c.req.valid('param').key, c.req.valid('json').from) },
+        200,
+      );
     },
   );
 

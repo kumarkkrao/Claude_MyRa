@@ -32,6 +32,7 @@ function MatchCard({ m, item, onChange }: { m: Match; item: ItemDetail; onChange
       <Text style={[s.text, { fontWeight: '600' }]}>{m.recall_title}</Text>
       <Text style={s.muted}>
         {strings.item.score} {m.score}/100 · {m.source_name}
+        {m.published_at ? ` · ${strings.item.announced} ${m.published_at.slice(0, 10)}` : ''}
       </Text>
       <Text style={s.muted}>
         {strings.item.why}: {m.reason}

@@ -14,6 +14,7 @@ export interface Match {
   recall_remedy: string | null;
   official_url: string | null;
   source_name: string;
+  published_at: string | null;
 }
 
 export interface Item {

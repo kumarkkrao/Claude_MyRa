@@ -8,6 +8,7 @@ interface Source {
   key: string;
   name: string;
   adapter_key: string;
+  config: { history_from?: string; history_days?: number };
   is_enabled: boolean;
   is_test: boolean;
   schedule_cron: string | null;
@@ -29,6 +30,8 @@ interface Run {
   updated_count: number | null;
   matched_count: number | null;
   notified_count: number | null;
+  backfill: boolean;
+  until: string | null;
 }
 
 export default function SourcesPage() {
@@ -46,6 +49,24 @@ export default function SourcesPage() {
     try {
       await api('POST', `/v1/admin/sources/${key}/run`, {});
       setMsg(`${key}: run queued. The worker picks it up within a few seconds.`);
+      void runs.reload();
+    } catch (e) {
+      setMsg(errorText(e));
+    }
+  };
+  const loadHistory = async (src: Source) => {
+    const def =
+      src.config.history_from ??
+      new Date(Date.now() - (src.config.history_days ?? 0) * 86_400_000).toISOString().slice(0, 10);
+    const from = window.prompt(
+      `Load every ${src.name} recall published since (YYYY-MM-DD). It runs in the background, newest first; ` +
+        'old recalls appear on matching items but only alert on an exact match.',
+      def,
+    );
+    if (!from) return;
+    try {
+      await api('POST', `/v1/admin/sources/${src.key}/backfill`, { from });
+      setMsg(`${src.key}: loading history since ${from}. Watch "Recent runs" (one run per window).`);
       void runs.reload();
     } catch (e) {
       setMsg(errorText(e));
@@ -107,7 +128,12 @@ export default function SourcesPage() {
                   '—'
                 )}
               </td>
-              <td>{!s.is_test && <button onClick={() => void runNow(s.key)}>Run now</button>}</td>
+              <td>
+                {!s.is_test && <button onClick={() => void runNow(s.key)}>Run now</button>}{' '}
+                {!s.is_test && (s.config.history_from || s.config.history_days) && (
+                  <button onClick={() => void loadHistory(s)}>Load history</button>
+                )}
+              </td>
             </tr>
           ))}
         </tbody>
@@ -138,7 +164,10 @@ export default function SourcesPage() {
             <tr key={r.id}>
               <td>{when(r.created_at)}</td>
               <td>{r.source_key}</td>
-              <td>{r.trigger}</td>
+              <td>
+                {r.backfill ? 'history' : r.trigger}
+                {r.until && <div className="muted">to {r.until.slice(0, 10)}</div>}
+              </td>
               <td>
                 {r.status}
                 {r.error && <div className="error">{r.error}</div>}

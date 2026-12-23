@@ -287,6 +287,7 @@ insert into public.app_setting (key, value, description, is_public) values
   ('notify.links', '{"app_base":"mera://"}', 'Deep-link base for push and email links.', false),
   ('worker.poll_seconds', '2', 'How often the worker looks for new tasks and notifications to send.', false),
   ('recall.match.max_items_per_recall', '100000', 'Safety cap on items matched by one recall in one run (larger fans out over several runs).', false),
+  ('notify.recall_max_age_days', '{"food":365,"pet":365,"baby.formula":365,"medicine":1095,"supplements":1095,"cosmetics":1095,"default":null}', 'Recalls older than this many days (by category; the most specific key wins) are shown on matching items but only alert on an exact match. Categories not listed use "default"; null means no limit (cars, car seats, appliances stay relevant for years). The app tells users the limit when they add an item.', true),
   ('harness.enabled', 'true', 'Allow the test tools (simulate, replay, clock override). Turn off in production.', false)
 on conflict (key) do nothing;
 
@@ -311,10 +312,12 @@ insert into public.notification_template (event_type, channel, language, subject
 on conflict do nothing;
 
 -- Recall sources (US first; disabled until their adapters ship in Phase 2) -------------
-insert into public.recall_source (key, adapter_key, name, countries, category_keys, trust_level, is_enabled, expected_max_quiet_hours) values
-  ('us.openfda.food', 'openfda_enforcement', 'openFDA food enforcement', '{US}', '{food,baby,pet,supplements}', 'official', false, 168),
-  ('us.cpsc',         'cpsc_recalls',        'CPSC recalls',             '{US}', '{baby,electronics,appliances,toys,vehicles.car_seats,other}', 'official', false, 168),
-  ('us.nhtsa',        'nhtsa_recalls',       'NHTSA recalls',            '{US}', '{vehicles}', 'official', false, 336),
-  ('test.simulator',  'simulator',           'Test simulator',           '{US}', null, 'official', true, 100000)
+insert into public.recall_source (key, adapter_key, name, countries, category_keys, trust_level, is_enabled, expected_max_quiet_hours, config) values
+  ('us.openfda.food', 'openfda_enforcement', 'openFDA food enforcement', '{US}', '{food,baby,pet,supplements}', 'official', false, 168, '{"history_days":730,"backfill_window_days":30}'),
+  ('us.cpsc',         'cpsc_recalls',        'CPSC recalls',             '{US}', '{baby,electronics,appliances,toys,vehicles.car_seats,other}', 'official', false, 168, '{"history_from":"1990-01-01","backfill_window_days":365}'),
+  ('us.nhtsa',        'nhtsa_recalls',       'NHTSA recalls',            '{US}', '{vehicles}', 'official', false, 336, '{}'),
+  ('us.fda.announcements', 'rss',         'FDA recall announcements (same day)', '{US}', '{food,medicine,supplements,cosmetics,pet,baby}', 'official', false, 168, '{"url":"https://www.fda.gov/about-fda/contact-fda/stay-informed/rss-feeds/recalls/rss.xml","countries":["US"],"category_keys":["food","medicine","supplements","cosmetics","pet","baby"],"initial_days":30}'),
+  ('us.usda.fsis',    'fsis_recalls',        'USDA FSIS (meat, poultry, eggs)', '{US}', '{food}', 'official', false, 336, '{"history_days":730,"backfill_window_days":730}'),
+  ('test.simulator',  'simulator',           'Test simulator',           '{US}', null, 'official', true, 100000, '{}')
 on conflict (key) do nothing;
 update public.recall_source set is_test = true where key = 'test.simulator';

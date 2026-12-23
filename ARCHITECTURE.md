@@ -337,6 +337,9 @@ The owner asked for a US-first build that keeps global in mind, with non-US item
 
 | Q17 | **Targeted alerts only.** Users are alerted only about recalls matched to items they hold, never a general recall feed. The label says how sure the match is (Possible recall = brand and name only). Push and email per level come from `notify.default_channels` (an app setting). The add-item form tells users when a missing barcode, model number or lot number would limit Mera to possible matches. My items can be filtered by label and is sorted most urgent first. |
 
+| Q18 | **History by product type.** Mera loads past recalls per source: food for 2 years (`history_days`), durable products for decades (CPSC since 1990; NHTSA returns all recalls per vehicle). Recalls older than a category's limit (`notify.recall_max_age_days`: food 1 year, medicine 3 years, none for durable goods) appear on matching items but only alert on an exact lot or date match. The add-item form tells users how far back their category is checked. |
+| Q19 | **Sources are configuration.** A source is a console row (reader, countries, categories, schedule, history, on/off). Agencies with a standard RSS feed need no code (general `rss` reader); APIs need a small reader. Checklist: [docs/ADDING-A-SOURCE.md](docs/ADDING-A-SOURCE.md). |
+
 ### Phase 1 implementation notes
 
 - **Field storage.** System fields (lot, expiry, purchase date, …) are `attribute_definition` rows with `storage_column` mapping to a `user_item` column. All other fields live in `user_item.attributes` (JSONB). So admins can order and require core fields like any other field.

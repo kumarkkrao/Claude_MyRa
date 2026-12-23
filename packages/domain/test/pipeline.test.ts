@@ -13,6 +13,7 @@ import {
   matchFeedback,
   matchItem,
   matchRecall,
+  isStaleRecall,
   registerPushToken,
   systemActor,
   updateItem,
@@ -68,7 +69,7 @@ const recallFor = (upc: string, ref: string, lots = ['1234', '1235']): Normalize
   title: `Acme Creamy Peanut Butter recalled (${ref})`,
   hazard: 'Possible Salmonella',
   officialUrl: 'https://example.test/recall',
-  publishedAt: '2026-12-20',
+  publishedAt: new Date().toISOString().slice(0, 10),
   countries: ['US'],
   categoryKeys: ['food'],
   products: [
@@ -182,6 +183,35 @@ describe('recall → items', () => {
       products: [{ brand: 'Zebra Snacks Inc', name: 'Honey Oat Granola Bars 6 ct', identifiers: [] }],
     });
     expect(r.matches).toEqual([expect.objectContaining({ itemId: item.id, level: 'possible' })]);
+  });
+});
+
+describe('old recalls', () => {
+  it('shows an old food recall on the item but alerts only when it matches exactly', async () => {
+    const user = await newUser();
+    const upc = newUpc();
+    const { item } = await addItem(user, upc);
+    const old = { ...recallFor(upc, 'OLD-1'), publishedAt: '2019-05-01' };
+    const r = await publish('us.openfda.food', old);
+    expect(r.matches).toEqual([expect.objectContaining({ level: 'likely', notified: false })]);
+    expect((await getItem(db.sql, user.id!, item.id)).matches[0]).toMatchObject({ level: 'likely' });
+    expect(await notifications(user.id!)).toEqual([]);
+
+    // The lot printed on the user's jar is in the recall: that is worth an alert, however old.
+    const updated = await updateItem(db.sql, user, item.id, { values: { lot_number: '1234' } });
+    expect(await matchItem(db.sql, updated)).toEqual([
+      expect.objectContaining({ level: 'exact', notified: true }),
+    ]);
+  });
+
+  it('looks up the age limit by the most specific category', () => {
+    const limits = { food: 365, 'baby.formula': 365, default: null };
+    const fiveYearsAgo = new Date(Date.now() - 5 * 365 * 86_400_000);
+    expect(isStaleRecall(fiveYearsAgo, 'food.dairy', limits)).toBe(true);
+    expect(isStaleRecall(fiveYearsAgo, 'baby.formula', limits)).toBe(true);
+    expect(isStaleRecall(fiveYearsAgo, 'baby', limits)).toBe(false);
+    expect(isStaleRecall(fiveYearsAgo, 'vehicles.car_seats', limits)).toBe(false);
+    expect(isStaleRecall(new Date(), 'food.dairy', limits)).toBe(false);
   });
 });
 

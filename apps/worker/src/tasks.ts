@@ -9,6 +9,7 @@ import {
   getSource,
   matchRecall,
   NormalizedRecall,
+  requestRecallRun,
   runExpiry,
   sourceWatchdog,
   startRun,
@@ -18,7 +19,7 @@ import {
   withTx,
   type WorkerTask,
 } from '@mera/domain';
-import { ADAPTERS, type FetchContext, type RawRecord } from './adapters/index.js';
+import { ADAPTERS, type FetchContext, type RawRecord, type SourceAdapter } from './adapters/index.js';
 
 export interface WorkerDeps {
   sql: Sql;
@@ -41,6 +42,7 @@ export async function runRecallRun(deps: WorkerDeps, runId: string): Promise<Rec
   const source = await getSource(sql, run.source_id);
   await startRun(sql, runId);
   const counts = { fetched: 0, created: 0, updated: 0, unchanged: 0, skipped: 0, invalid: 0, matched: 0 };
+  let backfillNext: { from: string; windowDays: number; until: Date } | null = null;
   try {
     let records: RawRecord[];
     let normalize: (r: RawRecord) => NormalizedRecall | null;
@@ -78,14 +80,22 @@ export async function runRecallRun(deps: WorkerDeps, runId: string): Promise<Rec
       if (!adapter) throw new Error(`No adapter "${source.adapter_key}" for source ${source.key}`);
       if (!source.is_enabled && run.trigger === 'schedule')
         throw new Error(`Source ${source.key} is disabled`);
-      const now = deps.now();
+      let now = deps.now();
       const overlap = Number(source.config.overlap_days ?? 3) * DAY;
       const initial = Number(source.config.initial_days ?? 30) * DAY;
-      const since = run.payload.since
+      let since = run.payload.since
         ? new Date(String(run.payload.since))
         : source.last_success_at
           ? new Date(new Date(source.last_success_at).getTime() - overlap)
           : new Date(now.getTime() - initial);
+      const bf = run.payload.backfill as { from?: string | null } | undefined;
+      if (bf) {
+        // History: this run covers one window ending at `until` (now for the first window).
+        const h = backfillPlan(adapter, source.config, bf.from);
+        if (run.payload.until) now = new Date(String(run.payload.until));
+        since = new Date(Math.max(Date.parse(h.from), now.getTime() - h.windowDays * DAY));
+        backfillNext = since.getTime() > Date.parse(h.from) ? { ...h, until: since } : null;
+      }
       const ctx: FetchContext = {
         since,
         now,
@@ -152,13 +162,43 @@ export async function runRecallRun(deps: WorkerDeps, runId: string): Promise<Rec
     if (counts.fetched > 0 && counts.invalid === counts.fetched)
       throw new Error(`None of the ${counts.fetched} records could be read`);
     await finishRun(sql, runId, { ...counts, error: null });
-    return counts;
+    if (backfillNext) {
+      const pause = Number(source.config.backfill_pause_seconds ?? 2) * 1000;
+      await requestRecallRun(
+        sql,
+        { type: 'system', id: null, traceId: run.trace_id ?? runId },
+        source.key,
+        'manual',
+        { backfill: { from: backfillNext.from }, until: backfillNext.until.toISOString() },
+        { runAfter: new Date(Date.now() + pause) },
+      );
+    }
+    return { ...counts, ...(backfillNext && { next_window_until: backfillNext.until.toISOString() }) };
   } catch (e) {
     const error = e instanceof Error ? e.message : String(e);
     await finishRun(sql, runId, { ...counts, error });
     // A failed run is recorded and alerted; the schedule tries again next time (no task retry).
     return { ...counts, error };
   }
+}
+
+/** Where a source's history starts and how much one run loads: source config first, then the adapter's. */
+export function backfillPlan(
+  adapter: SourceAdapter,
+  config: Record<string, unknown>,
+  from?: string | null,
+): { from: string; windowDays: number } {
+  const days = Number(config.history_days ?? 0);
+  const start =
+    from ??
+    (config.history_from as string | undefined) ??
+    (days > 0 ? new Date(Date.now() - days * DAY).toISOString().slice(0, 10) : undefined) ??
+    adapter.history?.from;
+  if (!start) throw new Error('This source has no history to load (it is searched per item)');
+  return {
+    from: start,
+    windowDays: Number(config.backfill_window_days ?? adapter.history?.windowDays ?? 30),
+  };
 }
 
 export async function runMatchRecall(deps: WorkerDeps, recallId: string, runId?: string) {

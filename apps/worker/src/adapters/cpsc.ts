@@ -82,6 +82,8 @@ export function codesAfter(text: string | null | undefined, label: 'model' | 'sk
  */
 export const cpscRecalls: SourceAdapter = {
   key: 'cpsc_recalls',
+  // About 300 recalls a year; consumer products from before 1990 are out of scope by default.
+  history: { from: '1990-01-01', windowDays: 365 },
   async fetchRecords(ctx) {
     const base = String(ctx.config.endpoint ?? 'https://www.saferproducts.gov/RestWebServices/Recall');
     const url = `${base}?format=json&LastPublishDateStart=${ymd(ctx.since)}&LastPublishDateEnd=${ymd(ctx.now)}`;

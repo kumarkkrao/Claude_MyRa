@@ -5,6 +5,7 @@ import {
   registerPushToken,
   requestRecallRun,
   setHouseholdClock,
+  startBackfill,
   systemActor,
   type Actor,
 } from '@mera/domain';
@@ -43,11 +44,13 @@ const fakeFetch = (async (url: string, init?: RequestInit) => {
       ),
     });
   }
+  if (url.includes('saferproducts.gov')) cpscUrls.push(url);
   if (url.includes('api.fda.gov')) return new Response('boom', { status: 500 });
   return new Response('not found', { status: 404 });
 }) as typeof fetch;
 
 const sent: { to: string; subject: string }[] = [];
+const cpscUrls: string[] = [];
 let deps: DeliveryDeps;
 
 beforeAll(async () => {
@@ -268,6 +271,36 @@ describe('worker pipeline', () => {
     const [m] =
       await db.sql`select match_level from public.recall_match where household_id in (select household_id from public.household_member where user_id = ${user.id})`;
     expect(m!.match_level).toBe('likely');
+  });
+});
+
+describe('history', () => {
+  it('loads a source window by window, newest first, and stops at the start date', async () => {
+    await db.sql`update public.recall_source set config = config || '{"backfill_pause_seconds":0}'::jsonb,
+                   last_success_at = null where key = 'us.cpsc'`;
+    const from = new Date(Date.now() - 2.5 * 365 * 86_400_000).toISOString().slice(0, 10);
+    await startBackfill(db.sql, systemActor(), 'us.cpsc', from);
+    cpscUrls.length = 0;
+    for (let i = 0; i < 10; i++) await drainTasks(deps);
+
+    // Windows of 365 days: three runs reach back past `from`, each asking CPSC for one window.
+    expect(cpscUrls).toHaveLength(3);
+    const starts = cpscUrls.map((u) => new URL(u).searchParams.get('LastPublishDateStart')!);
+    expect(starts[2]).toBe(from);
+    expect([...starts].sort().reverse()).toEqual(starts);
+    const ends = cpscUrls.map((u) => new URL(u).searchParams.get('LastPublishDateEnd')!);
+    expect(ends.slice(1)).toEqual(starts.slice(0, 2));
+    const runs =
+      await db.sql`select status from public.recall_run r join public.recall_source s on s.id = r.source_id
+                               where s.key = 'us.cpsc' and r.payload ? 'backfill'`;
+    expect(runs.map((r) => r.status)).toEqual(['succeeded', 'succeeded', 'succeeded']);
+    // History does not move the schedule's starting point.
+    const [src] = await db.sql`select last_success_at from public.recall_source where key = 'us.cpsc'`;
+    expect(src!.last_success_at).toBeNull();
+  });
+
+  it('refuses sources without history settings', async () => {
+    await expect(startBackfill(db.sql, systemActor(), 'us.nhtsa')).rejects.toThrow(/no history/);
   });
 });
 

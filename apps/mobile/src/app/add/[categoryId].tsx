@@ -64,6 +64,16 @@ export default function AddItem() {
   const batchFields = form.fields.filter((f) => BATCH_TYPES.includes(typeOf(f)));
   const hasId = upc.trim() !== '' || idFields.some(filled);
   const hasBatch = batchFields.some(filled);
+  const windowDays = recallWindowDays(form.category.key, bundle?.settings['notify.recall_max_age_days']);
+  const windowNote =
+    windowDays == null
+      ? null
+      : strings.precision.recallWindow.replace(
+          '{years}',
+          Math.round(windowDays / 365) <= 1
+            ? strings.precision.oneYear
+            : strings.precision.years.replace('{n}', String(Math.round(windowDays / 365))),
+        );
   const precisionNote = !hasId
     ? strings.precision.noIdentifier
     : batchFields.length > 0 && !hasBatch
@@ -177,6 +187,7 @@ export default function AddItem() {
             <Text style={s.text}>{precisionNote}</Text>
           </View>
         )}
+        {windowNote && <Text style={s.muted}>{windowNote}</Text>}
         <DynamicForm
           form={form}
           values={values}
@@ -197,3 +208,14 @@ export default function AddItem() {
 /** Matching types that identify the product itself, and those that narrow it to a batch. */
 const ID_TYPES = ['MODEL', 'VIN', 'NDC', 'MODEL_YEAR'];
 const BATCH_TYPES = ['LOT', 'EXPIRY', 'BEST_BEFORE', 'MANUFACTURED', 'SERIAL'];
+
+/** Days of recalls this category is checked against (most specific setting wins), or null for no limit. */
+function recallWindowDays(categoryKey: string, setting: unknown): number | null {
+  const limits = (setting ?? {}) as Record<string, number | null>;
+  const parts = categoryKey.split('.');
+  for (let n = parts.length; n > 0; n--) {
+    const v = limits[parts.slice(0, n).join('.')];
+    if (v !== undefined) return v;
+  }
+  return limits.default ?? null;
+}

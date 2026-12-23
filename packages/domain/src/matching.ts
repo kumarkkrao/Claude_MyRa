@@ -20,10 +20,34 @@ export async function loadMatchSettings(sql: Sql | TxSql): Promise<MatchSettings
     getSetting(sql, 'match.thresholds', DEFAULT_SETTINGS.thresholds),
     getSetting(sql, 'match.weights', DEFAULT_SETTINGS.weights),
   ]);
+  const maxAge = await getSetting<Record<string, number | null>>(sql, 'notify.recall_max_age_days', {});
   return {
     thresholds: { ...DEFAULT_SETTINGS.thresholds, ...thresholds },
     weights: { ...DEFAULT_SETTINGS.weights, ...weights },
+    maxAgeDays: maxAge,
   };
+}
+
+/**
+ * Old recalls: a recall published longer ago than the item's category allows (food goes off, a car
+ * seat does not) is still matched and shown on the item, but only alerts when it matches exactly
+ * (barcode plus lot or date). Without this, loading years of history would alert people about
+ * products long gone.
+ */
+export function isStaleRecall(
+  publishedAt: Date | null,
+  categoryKey: string,
+  maxAgeDays: Record<string, number | null>,
+  now = new Date(),
+): boolean {
+  // The most specific setting wins: "baby.infant_formula", then "baby", then "default".
+  const parts = categoryKey.split('.');
+  let limit: number | null | undefined;
+  for (let n = parts.length; n > 0 && limit === undefined; n--)
+    limit = maxAgeDays[parts.slice(0, n).join('.')];
+  if (limit === undefined) limit = maxAgeDays.default ?? null;
+  if (limit == null || !publishedAt) return false;
+  return now.getTime() - new Date(publishedAt).getTime() > limit * 86_400_000;
 }
 
 interface ItemMatchRow {
@@ -31,6 +55,8 @@ interface ItemMatchRow {
   household_id: string;
   country: string;
   household_is_test: boolean;
+  /** The item's category key ("food.dairy"): old-recall alert limits are looked up by it. */
+  category_key: string;
   brand: string | null;
   name: string;
   lot: string | null;
@@ -51,7 +77,8 @@ async function loadMatchItems(
   const households = [...new Set(keys.map((k) => k.household_id))];
   const ids = keys.map((k) => k.id);
   return sql<ItemMatchRow[]>`
-    select i.id, i.household_id, i.country, h.is_test as household_is_test, p.brand, p.name, i.lot, i.serial,
+    select i.id, i.household_id, i.country, h.is_test as household_is_test,
+           c.key as category_key, p.brand, p.name, i.lot, i.serial,
            to_char(i.expiry_date, 'YYYY-MM-DD') as expiry_date, to_char(i.best_before_date, 'YYYY-MM-DD') as best_before_date,
            to_char(i.purchase_date, 'YYYY-MM-DD') as purchase_date, i.attributes ->> 'manufacture_date' as manufacture_date,
            coalesce((select json_agg(json_build_object('type', pi.type, 'value', pi.normalized_value))
@@ -62,6 +89,7 @@ async function loadMatchItems(
       from public.user_item i
       join public.household h on h.id = i.household_id
       join public.catalog_product p on p.id = i.catalog_product_id
+      join public.category c on c.id = i.category_id
      where i.household_id in ${sql(households)} and i.id in ${sql(ids)}
        and i.deleted_at is null and i.status = 'active'`;
 }
@@ -105,6 +133,7 @@ interface RecallForMatch {
   status: string;
   is_test: boolean;
   trace_id: string | null;
+  published_at: Date | null;
 }
 
 export interface MatchOutcome {
@@ -176,7 +205,8 @@ async function recordMatch(
   }
   await tx`update public.recall set first_matched_at = coalesce(first_matched_at, now()) where id = ${recall.id}`;
 
-  const alertable = level !== 'not_affected' && prev?.status !== 'dismissed';
+  const stale = isStaleRecall(recall.published_at, item.category_key, settings.maxAgeDays ?? {});
+  const alertable = level !== 'not_affected' && prev?.status !== 'dismissed' && (!stale || level === 'exact');
   const isNew = !prev;
   const upgraded = !!prev && RANK[level]! > RANK[prev.match_level]!;
   const newRevision = !!prev && (prev.recall_revision_notified ?? 0) < recall.revision && RANK[level]! > 0;
@@ -216,7 +246,7 @@ async function recordMatch(
 async function loadRecalls(sql: Sql | TxSql, ids: string[]): Promise<RecallForMatch[]> {
   if (!ids.length) return [];
   return sql<RecallForMatch[]>`
-    select id, revision, title, official_url, countries, status, is_test, trace_id
+    select id, revision, title, official_url, countries, status, is_test, trace_id, published_at
       from public.recall where id in ${sql(ids)} and status <> 'withdrawn'`;
 }
 
