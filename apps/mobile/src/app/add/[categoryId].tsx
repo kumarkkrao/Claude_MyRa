@@ -220,6 +220,7 @@ export default function AddItem() {
           keyboardType="number-pad"
           accessibilityLabel={strings.product.barcode}
         />
+        {params.from === 'scan' && upc !== '' && <Text style={s.muted}>{strings.scan.checkNumber}</Text>}
         {precisionNote && (
           <View style={s.note} accessibilityRole="alert">
             <Text style={s.text}>{precisionNote}</Text>

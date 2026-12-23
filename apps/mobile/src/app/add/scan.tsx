@@ -72,7 +72,15 @@ export default function Scan() {
     router.replace(`/add/${categoryId}?${q.toString()}`);
   };
 
-  const onScanned = (e: BarcodeScanningResult) => void look(e.data, e.type);
+  // Accept a code only when the camera reads the same value twice in a row: one-off misreads
+  // (a barcode caught at an angle) can still pass the check digit.
+  const lastRead = useRef<{ data: string; at: number } | null>(null);
+  const onScanned = (e: BarcodeScanningResult) => {
+    const now = Date.now();
+    const prev = lastRead.current;
+    lastRead.current = { data: e.data, at: now };
+    if (prev && prev.data === e.data && now - prev.at < 2000) void look(e.data, e.type);
+  };
   const cats = (bundle?.categories ?? []).filter((c) => c.is_active);
   const ordered = cats
     .filter((c) => !c.parent_id)
