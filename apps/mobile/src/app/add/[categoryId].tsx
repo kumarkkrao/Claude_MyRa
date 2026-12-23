@@ -123,7 +123,14 @@ export default function AddItem() {
     const v = validateValues(form, values, { language, today });
     setErrors(v.errors);
     if (!picked && !name.trim()) return setError(strings.product.nameRequired);
-    if (v.errors.length) return;
+    if (v.errors.length) {
+      // Say what is missing next to the Save button, where the user is looking.
+      const labels = v.errors.map((e) => {
+        const f = form.fields.find((x) => x.key === e.field);
+        return f ? t(f.attribute.label, language, f.key) : e.field;
+      });
+      return setError(`${strings.form.fixFields}: ${[...new Set(labels)].join(', ')}`);
+    }
     setBusy(true);
     setError(null);
     try {

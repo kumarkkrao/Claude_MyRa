@@ -150,6 +150,7 @@ export const en = {
   form: {
     required: 'Required',
     save: 'Save',
+    fixFields: 'Please fill in or correct',
     valid: 'All details look good.',
     photoSoon: 'Photos arrive with the scanning features.',
     yes: 'Yes',
