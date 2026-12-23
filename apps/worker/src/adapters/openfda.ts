@@ -1,4 +1,4 @@
-import { parseDateText, parseLotText } from '@mera/matching';
+import { parseDateLoose, parseDateText, parseLotText, type DateSpec } from '@mera/matching';
 import type { NormalizedRecall } from '@mera/domain';
 import { barcodesInText, companyName, getJson, lotTextIn, type SourceAdapter } from './types.js';
 
@@ -35,15 +35,44 @@ const SEVERITY: Record<string, NormalizedRecall['severity']> = {
   'class iii': 'class_iii',
 };
 
-/** The product's name: the description's first phrase, without the barcode and pack size. */
-function productName(description: string): string {
-  const first =
-    description.split(/(?<=\w)\.\s|;|\bUPC\b|\bNet\s*W(?:t|eight)\b|\bitem\b|\bsku\b/i)[0] ?? description;
-  return first
-    .replace(/\s+/g, ' ')
-    .replace(/[,\s]+$/, '')
-    .trim()
-    .slice(0, 300);
+/** The product's name: the description's first phrase, without item numbers, barcode and pack size. */
+export function productName(description: string): string {
+  const text = description.replace(/^\s*(?:item|sku)\s*(?:#|no\.?|number)?\s*[\w-]+\s*[,;:]?\s*/i, '');
+  const pieces = text.split(
+    /(?<=\w)\.\s|;|\t|\bUPC\b|\bNet\s*W(?:t|eight)\b|\bitem\b|\bsku\b|\bbest\s*by\b/i,
+  );
+  const first = pieces
+    .map((p) =>
+      p
+        .replace(/\s+/g, ' ')
+        .replace(/[,\s]+$/, '')
+        .trim(),
+    )
+    .find((p) => p.length >= 3);
+  return (first ?? description.replace(/\s+/g, ' ').trim()).slice(0, 300);
+}
+
+/** Codes with no label at all ("MK6201, MK6238", "261910, 262010"): every token has a digit. */
+function bareCodes(text: string | undefined): string | null {
+  if (!text) return null;
+  const tokens = text
+    .split(/\s*(?:,|;|&|\band\b)\s*|\s+/i)
+    .map((t) => t.trim())
+    .filter(Boolean);
+  return tokens.length && tokens.length <= 200 && tokens.every((t) => /\d/.test(t) && !/\//.test(t))
+    ? tokens.join(', ')
+    : null;
+}
+
+/** "All dates prior to OCT 27 2026": every date up to the day before. */
+export function datesBefore(text: string | undefined): DateSpec[] {
+  const m = text?.match(
+    /\b(?:prior to|before)\s+([A-Za-z]{3,9}\.?\s+\d{1,2},?\s+\d{4}|\d{1,2}\/\d{1,2}\/\d{4})/i,
+  );
+  const d = m ? parseDateLoose(m[1]!.replace('.', '')) : null;
+  if (!d) return [];
+  const to = new Date(Date.parse(d.from) - 86_400_000).toISOString().slice(0, 10);
+  return [{ dateType: 'any', from: null, to, rawText: m![0] }];
 }
 
 /**
@@ -115,8 +144,8 @@ export const openFdaEnforcement: SourceAdapter = {
           description: description.slice(0, 5000),
           categoryKey: 'food',
           identifiers: barcodesInText(`${description} ${codes}`).map((value) => ({ type: 'UPC', value })),
-          lotSpecs: lotSpecsIn(lotTextIn(codes) ?? lotTextIn(description)),
-          dateSpecs: parseDateText(codes),
+          lotSpecs: lotSpecsIn(lotTextIn(codes) ?? lotTextIn(description) ?? bareCodes(codes)),
+          dateSpecs: [...parseDateText(codes), ...datesBefore(codes)],
         },
       ],
     };

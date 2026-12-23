@@ -7,7 +7,8 @@ import {
   lotTextIn,
   type FetchContext,
 } from '../src/adapters/index.js';
-import { modelNumbers } from '../src/adapters/cpsc.js';
+import { codesAfter, modelNumbers } from '../src/adapters/cpsc.js';
+import { datesBefore, productName } from '../src/adapters/openfda.js';
 
 const fixture = (name: string) =>
   JSON.parse(readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8'));
@@ -48,6 +49,19 @@ describe('text helpers', () => {
     expect(lotTextIn('Best By 06/15/2027')).toBeNull();
     expect(companyName('Acme Nut Butters, Inc.')).toBe('Acme Nut Butters');
     expect(modelNumbers('Models SB100, SB200 and SB300')).toEqual(['SB100', 'SB200', 'SB300']);
+    // Real CPSC wording (December 2026 notices).
+    expect(
+      codesAfter('with model numbers P100, P160, P200, P230 and P1100 printed on the back', 'model'),
+    ).toEqual(['P100', 'P160', 'P200', 'P230', 'P1100']);
+    expect(codesAfter('model number “OC-H01” on the underside of the unit', 'model')).toEqual(['OC-H01']);
+    expect(codesAfter('Model 424, Coleman Single Fuel 2 Burner Camping Stove Model 425', 'model')).toEqual([
+      '424',
+      '425',
+    ]);
+    expect(codesAfter('model number: RC-01, SKU: CZRC-001FN', 'sku')).toEqual(['CZRC-001FN']);
+    expect(codesAfter('Model Year 2024-2026 Brawley GTS Electric ROVs', 'model')).toEqual([]);
+    expect(codesAfter('model blade includes 80 carbide teeth', 'model')).toEqual([]);
+    expect(codesAfter('The model numbers printed on them', 'model')).toEqual([]);
   });
 });
 
@@ -79,6 +93,38 @@ describe('openFDA food enforcement', () => {
     expect(all.status).toBe('completed');
     expect(all.products[0]!.lotSpecs).toEqual([expect.objectContaining({ kind: 'all' })]);
   });
+  it('reads real FDA wording (December 2026 reports)', () => {
+    const a = ADAPTERS.openfda_enforcement!;
+    expect(
+      productName(
+        'Item # 010851, 1/40 CT Created Fresh, Bulk 40 CT Breakfast Sandwich Sausage Egg\tBest by Date 03/25',
+      ),
+    ).toBe('1/40 CT Created Fresh, Bulk 40 CT Breakfast Sandwich Sausage Egg');
+    expect(datesBefore('All dates prior to OCT 27 2026  are all recalled')).toEqual([
+      { dateType: 'any', from: null, to: '2026-10-26', rawText: 'prior to OCT 27 2026' },
+    ]);
+    const huel = a.normalize(
+      {
+        id: 'H-0285-2027',
+        payload: {
+          recall_number: 'H-0285-2027',
+          recalling_firm: 'HUEL',
+          product_description: 'Huel Unflavored, UPC 5060925298123',
+          code_info: 'MK6201, MK6238',
+        },
+      },
+      { config: {} },
+    )!;
+    expect(huel.products[0]!.lotSpecs).toEqual([
+      expect.objectContaining({ kind: 'list', values: ['MK6201', 'MK6238'] }),
+    ]);
+    const best = a.normalize(
+      { id: 'x', payload: { recall_number: 'x', product_description: 'Salad', code_info: 'Best by 3/25' } },
+      { config: {} },
+    )!;
+    expect(best.products[0]!.lotSpecs).toEqual([]);
+  });
+
   it('treats "no matches" (404) as no records', async () => {
     expect(await a.fetchRecords(ctx({}))).toEqual([]);
   });

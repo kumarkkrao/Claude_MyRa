@@ -51,7 +51,10 @@ export async function listRuns(sql: Sql, opts: { sourceKey?: string; limit?: num
      order by r.created_at desc limit ${Math.min(opts.limit ?? 50, 200)}`;
 }
 
-export async function listRawRecords(sql: Sql, opts: { sourceKey?: string; q?: string; limit?: number } = {}) {
+export async function listRawRecords(
+  sql: Sql,
+  opts: { sourceKey?: string; q?: string; limit?: number } = {},
+) {
   return sql`
     select r.id, s.key as source_key, r.source_record_id, r.received_via, r.received_at, r.processed_at,
            left(r.payload::text, 300) as preview
@@ -76,7 +79,10 @@ export async function listTestHouseholds(sql: Sql) {
       from public.household h where h.is_test and h.deleted_at is null order by h.created_at desc limit 200`;
 }
 
-export async function findUserForTest(sql: Sql, emailOrId: string): Promise<{ id: string; is_test: boolean }> {
+export async function findUserForTest(
+  sql: Sql,
+  emailOrId: string,
+): Promise<{ id: string; is_test: boolean }> {
   const v = emailOrId.trim();
   const [u] = await sql<{ id: string; is_test: boolean }[]>`
     select id, is_test from public.app_user
@@ -90,7 +96,10 @@ export async function assertHarness(sql: Sql): Promise<void> {
     throw new DomainError('forbidden', 'Test tools are switched off (app setting harness.enabled)');
 }
 
-export async function listNotifications(sql: Sql, opts: { channel?: string; userId?: string; status?: string; limit?: number } = {}) {
+export async function listNotifications(
+  sql: Sql,
+  opts: { channel?: string; userId?: string; status?: string; limit?: number } = {},
+) {
   return sql`
     select n.id, n.user_id, u.email, n.channel, n.status, n.error, n.attempt_count, n.provider_ref, n.rendered,
            n.queued_at, n.sent_at, n.delivered_at, n.read_at, n.is_test, e.event_type, e.dedupe_key, n.fallback_of_id
@@ -137,7 +146,12 @@ const pct = (xs: number[], p: number) => {
   const s = [...xs].sort((a, b) => a - b);
   return Math.round(s[Math.min(s.length - 1, Math.floor((p / 100) * s.length))]! * 10) / 10;
 };
-const stats = (xs: number[]) => ({ count: xs.length, p50: pct(xs, 50), p95: pct(xs, 95), max: xs.length ? Math.max(...xs) : null });
+const stats = (xs: number[]) => ({
+  count: xs.length,
+  p50: pct(xs, 50),
+  p95: pct(xs, 95),
+  max: xs.length ? Math.max(...xs) : null,
+});
 
 /**
  * Latency report, in seconds, for the last `hours`:

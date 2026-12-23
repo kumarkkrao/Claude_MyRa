@@ -1,8 +1,75 @@
 # PROGRESS
 
-## Current phase: 1 — Foundations (built; running on the owner's Windows PC and phone)
+## Current phase: 2 — Alert pipeline and harness (built and verified here; next: owner's run-through on the PC and phone)
 
 Owner decision (2026-12-22): local and free first, then one paid service at a time ([docs/COST-PLAN.md](docs/COST-PLAN.md)). Every outside service must work as an optional adapter that is off until its keys are configured.
+
+### Phase 2 done (2026-12-23)
+- **Matching package** (`packages/matching`): text and identifier normalization (GTIN check digits, UPC/EAN to GTIN-14, NDC 10/11-digit forms, VIN, model numbers, vehicle make/model/year), lot parsing (lists, ranges, prefixes, "all lots"), date ranges, and a scorer with configurable thresholds and weights. Results: exact, likely, possible or not affected, with a plain-language reason.
+- **Items**:
+  - create, edit (optimistic concurrency), remove, used, thrown away, extend and snooze;
+  - validated by the category configuration;
+  - catalogue find-or-create by barcode, and search that ignores case, punctuation and typos;
+  - matching keys; expiry estimated from shelf life;
+  - reminders per date type and offset;
+  - the plan's product limit (`limit_reached`).
+- **Recalls**:
+  - one normalized format for every source, with every raw record kept;
+  - revisions on material change.
+- **Two-way matching**:
+  - item → recalls runs inside the save (instant);
+  - recall → items runs in the worker;
+  - an alert dedupe key per match, revision and level;
+  - "Not mine" is respected;
+  - test recalls reach test accounts only.
+- **Notifications**:
+  - planned per household member and channel from admin-editable templates and the plan;
+  - in-app is delivered at once;
+  - push through Expo, with receipts and retired devices;
+  - email through SMTP when `SMTP_URL` is set, otherwise kept in the console's outbox;
+  - retries with backoff, then fallback to another channel;
+  - bell inbox with an unread count.
+- **Worker** (queue in Postgres, replacing pg-boss; ARCHITECTURE §4.5):
+  - the database-driven schedule tick;
+  - recall runs with source health, admin alerts and an hourly quiet-source watchdog;
+  - the expiry job, grouped per date in each household's own time zone.
+- **US sources, verified live** (SOURCES.md):
+  - openFDA food enforcement and CPSC;
+  - NHTSA, searched per vehicle users own, with instant lookup when a vehicle is saved.
+- **Console**:
+  - Recalls (matches with score, reason and history; Match again);
+  - Sources and runs (Run now, worker queue status);
+  - Deliveries and email outbox; Latency report; Admin alerts;
+  - Test tools: simulate a recall, replay a real one, move a test household's clock, channel test, run the expiry job now.
+- **App**:
+  - My items, with the strongest match and next reminder;
+  - add item (catalogue search or brand, name and barcode, then the configured fields);
+  - add from a recall link;
+  - item detail (level, score, why, hazard, remedy, official notice, I have this one / Not mine, add the lot to confirm);
+  - bell inbox;
+  - push registration (needs a free Expo project id);
+  - debug: Send me a test alert.
+  - Fixed: a screen opened directly (a push tap) used to call the API before the saved sign-in had loaded.
+- **Start script**: opens the worker window by default.
+- **Demo script**: [docs/demo/phase-2.md](docs/demo/phase-2.md).
+- **Tests**: 110 passing (20 matching, 24 config engine, 29 domain, 19 API, 18 worker).
+
+### Phase 2 exit tests
+- Item added from a recall link alerts in under 60 s: it is flagged before the save returns (API test). Locally the alert was in the inbox within the request.
+- Simulated recall to push in under 2 minutes:
+  - the worker test checks it with the latency report;
+  - a local run with the real API and worker put the alert in the inbox in 1.1 s;
+  - the email reached the outbox about 2 s later.
+- Checked in a phone-sized browser against the real API and worker: list, item detail (Probably recalled 94 → Recalled 100 after entering the lot), inbox, debug test alert, add item.
+
+### Phase 2 open items
+- **Owner**: run docs/demo/phase-2.md on the PC and phone, one step at a time.
+- **Push**: needs a free Expo project id (demo step 8). Android push needs a development build, because Expo Go on Android cannot receive push; iPhone works in Expo Go.
+- **Source terms**: owner to read the openFDA, CPSC and NHTSA terms pages once (links in SOURCES.md).
+- **FDA dates without a year** ("Best by 3/25") are not read; those recalls match by barcode or name only.
+- **NHTSA** covers vehicles users have, not car seats, tires or equipment yet.
+
+## Phase 1 — Foundations (done)
 
 ### Done
 - **Planning** approved; owner decisions recorded in ARCHITECTURE.md §13 and docs/DEPLOYMENT.md.
@@ -24,7 +91,7 @@ Owner decision (2026-12-22): local and free first, then one paid service at a ti
 - Recall schedule defaults to 4:00 AM Eastern and can be switched to every 2 minutes with no deploy (scheduler test + live worker run).
 - Clients cannot write to the database directly (database test + lint rule).
 
-### Next
+### Next (as of Phase 1)
 1. **Owner**: local setup on Windows is done (2026-12-22; start with `scripts\windows\start.ps1`). Checked on the phone: admin-added category and required field, audit log. Remaining Phase 1 checks (trial switch, schedule) as we go.
 2. **Phase 2, all free and local**: verify openFDA food enforcement, CPSC and NHTSA (SOURCES.md); then items, normalization, two-way matching with scores, the expiry job, in-app inbox, email through a local Mailpit inbox, push on an Android development build, and the test-harness tools.
 3. Cloud accounts and paid services later, one at a time, in the order in docs/COST-PLAN.md.

@@ -46,6 +46,36 @@ export function modelNumbers(text: string | null | undefined): string[] {
   ];
 }
 
+const SKIP = /^(?:numbers?|nos?\.?|#|:|is|are|includes?)$/i;
+
+/**
+ * Codes written after a label in free text: "model numbers P100, P160 and P200", "model number
+ * “OC-H01” on the underside", "SKU ARCI1106". Reading stops at the first ordinary word, so
+ * "Model Year 2024" and "model blade includes" give nothing.
+ */
+export function codesAfter(text: string | null | undefined, label: 'model' | 'sku'): string[] {
+  if (!text) return [];
+  const re = label === 'model' ? /\bmodels?\b/gi : /\b(?:sku|item)s?\b/gi;
+  const out = new Set<string>();
+  for (const m of text.matchAll(re)) {
+    const rest = text.slice(m.index! + m[0].length, m.index! + m[0].length + 200);
+    const tokens = rest.split(/[\s,;()]+|\band\b|\bor\b|&/i).filter(Boolean);
+    let started = false;
+    for (const raw of tokens) {
+      const tok = raw.replace(/^[\s:#"“”'‘’]+|[\s.:"“”'‘’]+$/g, '');
+      if (!tok) continue;
+      if (!started && SKIP.test(tok)) continue;
+      if (/\d/.test(tok) && /^[A-Za-z0-9][A-Za-z0-9./_-]{1,40}$/.test(tok)) {
+        out.add(tok);
+        started = true;
+        continue;
+      }
+      break;
+    }
+  }
+  return [...out];
+}
+
 /**
  * US Consumer Product Safety Commission recalls (toys, baby gear, appliances, electronics ...).
  * Free, no key. Records are fetched by last publish date, so changed recalls come back too.
@@ -78,8 +108,12 @@ export const cpscRecalls: SourceAdapter = {
       description: p.Description?.slice(0, 5000) ?? null,
       identifiers: [
         ...upcs.map((value) => ({ type: 'UPC', value })),
-        ...modelNumbers(p.Model).map((value) => ({ type: 'MODEL', value })),
-      ],
+        ...[...new Set([...modelNumbers(p.Model), ...codesAfter(r.Description, 'model')])].map((value) => ({
+          type: 'MODEL',
+          value,
+        })),
+        ...codesAfter(r.Description, 'sku').map((value) => ({ type: 'SKU', value })),
+      ].slice(0, 50),
     }));
     return {
       sourceReference: String(r.RecallNumber || r.RecallID),

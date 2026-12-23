@@ -274,7 +274,11 @@ describe('worker pipeline', () => {
 describe('expiry job', () => {
   it('groups reminders per date and follows a test household’s moved clock', async () => {
     const user = await newUser();
-    const today = new Date().toISOString().slice(0, 10);
+    // "Today" in the household's own time zone (New York), not UTC: they differ for hours each day.
+    const [tz] = await db.sql<{ today: string }[]>`
+      select to_char((now() at time zone h.time_zone)::date, 'YYYY-MM-DD') as today
+        from public.household h join public.household_member m on m.household_id = h.id where m.user_id = ${user.id}`;
+    const today = tz!.today;
     const inDays = (d: number) => new Date(Date.parse(today) + d * 86_400_000).toISOString().slice(0, 10);
     for (const name of ['Milk', 'Yogurt'])
       await createItem(db.sql, user, {

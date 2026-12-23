@@ -23,9 +23,16 @@ const token = (sub: string, email: string, aal = 'aal2') =>
     .sign(new TextEncoder().encode(SECRET));
 
 async function call(method: string, path: string, tok: string, body?: unknown) {
-  const headers: Record<string, string> = { 'content-type': 'application/json', authorization: `Bearer ${tok}` };
+  const headers: Record<string, string> = {
+    'content-type': 'application/json',
+    authorization: `Bearer ${tok}`,
+  };
   if (method !== 'GET') headers['idempotency-key'] = randomUUID();
-  const res = await app.request(path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+  const res = await app.request(path, {
+    method,
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
   const text = await res.text();
   return { status: res.status, body: text ? JSON.parse(text) : null };
 }
@@ -39,7 +46,10 @@ const recall = {
 
 beforeAll(async () => {
   db = await createTestDb();
-  app = createApp({ sql: db.sql, env: loadEnv({ APP_ENV: 'test', DATABASE_URL: db.url, SUPABASE_JWT_SECRET: SECRET }) });
+  app = createApp({
+    sql: db.sql,
+    env: loadEnv({ APP_ENV: 'test', DATABASE_URL: db.url, SUPABASE_JWT_SECRET: SECRET }),
+  });
   const a = newUserId();
   const r = newUserId();
   testerId = newUserId();
@@ -56,7 +66,12 @@ describe('console pipeline API', () => {
   it('only staff can read; only config roles can act', async () => {
     expect((await call('GET', '/v1/admin/sources', tester)).status).toBe(403);
     const sources = await call('GET', '/v1/admin/sources', reader);
-    expect(sources.body.data.map((s: { key: string }) => s.key)).toEqual(['us.cpsc', 'us.nhtsa', 'us.openfda.food', 'test.simulator']);
+    expect(sources.body.data.map((s: { key: string }) => s.key)).toEqual([
+      'us.cpsc',
+      'us.nhtsa',
+      'us.openfda.food',
+      'test.simulator',
+    ]);
     expect((await call('POST', '/v1/admin/test/simulate', reader, { recall })).status).toBe(403);
   });
 
@@ -64,7 +79,12 @@ describe('console pipeline API', () => {
     const sim = await call('POST', '/v1/admin/test/simulate', admin, { recall });
     expect(sim.status).toBe(200);
     const runs = await call('GET', '/v1/admin/runs', admin);
-    expect(runs.body.data[0]).toMatchObject({ id: sim.body.run_id, source_key: 'test.simulator', trigger: 'simulate', status: 'pending' });
+    expect(runs.body.data[0]).toMatchObject({
+      id: sim.body.run_id,
+      source_key: 'test.simulator',
+      trigger: 'simulate',
+      status: 'pending',
+    });
     const worker = await call('GET', '/v1/admin/worker', admin);
     expect(worker.body.due).toBe(1);
     const bad = await call('POST', '/v1/admin/test/simulate', admin, { recall: { title: 'x' } });
@@ -72,20 +92,33 @@ describe('console pipeline API', () => {
   });
 
   it('sends channel tests and moves clocks for test accounts only', async () => {
-    const sent = await call('POST', '/v1/admin/test/channel', admin, { user: 'tester@example.test', channels: ['inapp'] });
+    const sent = await call('POST', '/v1/admin/test/channel', admin, {
+      user: 'tester@example.test',
+      channels: ['inapp'],
+    });
     expect(sent.body.data).toEqual([expect.objectContaining({ channel: 'inapp', status: 'sent' })]);
-    expect((await call('POST', '/v1/admin/test/channel', admin, { user: 'reader@mail.invalid' })).status).toBe(403);
+    expect(
+      (await call('POST', '/v1/admin/test/channel', admin, { user: 'reader@mail.invalid' })).status,
+    ).toBe(403);
 
     const hh = await call('GET', '/v1/admin/test/households', admin);
-    const mine = hh.body.data.find((h: { members: { user_id: string }[] }) => h.members.some((m) => m.user_id === testerId));
-    const moved = await call('POST', '/v1/admin/test/clock', admin, { household_id: mine.id, offset_days: 5 });
+    const mine = hh.body.data.find((h: { members: { user_id: string }[] }) =>
+      h.members.some((m) => m.user_id === testerId),
+    );
+    const moved = await call('POST', '/v1/admin/test/clock', admin, {
+      household_id: mine.id,
+      offset_days: 5,
+    });
     expect(moved.body.expiry_task_id).toBeTruthy();
     const after = await call('GET', '/v1/admin/test/households', admin);
     expect(after.body.data.find((h: { id: string }) => h.id === mine.id).clock_offset_days).toBe(5);
 
-    const [real] = await db.sql`select h.id from public.household h join public.household_member m on m.household_id = h.id
+    const [real] =
+      await db.sql`select h.id from public.household h join public.household_member m on m.household_id = h.id
                                  join public.app_user u on u.id = m.user_id where u.email = 'admin@mail.invalid'`;
-    expect((await call('POST', '/v1/admin/test/clock', admin, { household_id: real!.id, offset_days: 5 })).status).toBe(403);
+    expect(
+      (await call('POST', '/v1/admin/test/clock', admin, { household_id: real!.id, offset_days: 5 })).status,
+    ).toBe(403);
   });
 
   it('turns the test tools off with the harness switch', async () => {
@@ -96,7 +129,11 @@ describe('console pipeline API', () => {
 
   it('reports latency, the email outbox and alerts', async () => {
     const lat = await call('GET', '/v1/admin/latency?hours=1', admin);
-    expect(lat.body).toMatchObject({ hours: 1, targets: { item_to_inapp: 60, run_to_push: 120 }, run_to_push: { count: 0 } });
+    expect(lat.body).toMatchObject({
+      hours: 1,
+      targets: { item_to_inapp: 60, run_to_push: 120 },
+      run_to_push: { count: 0 },
+    });
     expect((await call('GET', '/v1/admin/notifications?channel=email', admin)).status).toBe(200);
     expect((await call('GET', '/v1/admin/alerts?open=true', admin)).body.data).toEqual([]);
   });
