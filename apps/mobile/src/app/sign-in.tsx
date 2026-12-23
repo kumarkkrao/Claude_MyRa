@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, Text, TextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -10,6 +10,7 @@ import { supabase, useSession } from '../lib/session';
 
 export default function SignIn() {
   const { signInWithDevToken } = useSession();
+  const { expired } = useLocalSearchParams<{ expired?: string }>();
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [sent, setSent] = useState(false);
@@ -43,6 +44,7 @@ export default function SignIn() {
           {strings.appName}
         </Text>
         <Text style={s.muted}>{strings.tagline}</Text>
+        {expired && <Text style={s.error}>{strings.signIn.expired}</Text>}
         {supabase ? (
           <>
             <Text style={s.h2}>{strings.signIn.title}</Text>

@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js';
 import {
@@ -12,7 +13,7 @@ import {
 } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import 'react-native-url-polyfill/auto';
-import { setTokenProvider } from './api';
+import { setTokenProvider, setUnauthenticatedHandler } from './api';
 import { ALLOW_DEV_TOKEN, SUPABASE_ANON_KEY, SUPABASE_URL } from './env';
 
 const DEV_TOKEN_KEY = 'mera.devToken';
@@ -74,6 +75,20 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setDevToken(null);
     await supabase?.auth.signOut();
   }, []);
+
+  // An expired or refused sign-in: forget it and go back to the sign-in screen.
+  useMemo(
+    () =>
+      setUnauthenticatedHandler(() => {
+        void (async () => {
+          await AsyncStorage.removeItem(DEV_TOKEN_KEY);
+          setDevToken(null);
+          await supabase?.auth.signOut();
+          router.replace('/sign-in?expired=1');
+        })();
+      }),
+    [],
+  );
 
   const value = useMemo(
     () => ({ ready, session, signedIn: !!session || !!devToken, signInWithDevToken, signOut }),

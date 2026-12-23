@@ -12,6 +12,7 @@ export const en = {
     apple: 'Sign in with Apple',
     google: 'Continue with Google',
     socialSoon: 'Apple and Google sign-in need the production app IDs (coming with the first store build).',
+    expired: 'Your sign-in has expired. Please sign in again.',
     devToken: 'Development token',
     useDevToken: 'Use development token',
     notConfigured: 'Sign-in is not configured for this build.',

@@ -17,6 +17,12 @@ export function setTokenProvider(fn: () => Promise<string | null>) {
   tokenProvider = fn;
 }
 
+let onUnauthenticated: () => void = () => {};
+/** Called when the API refuses the sign-in (expired or invalid token). */
+export function setUnauthenticatedHandler(fn: () => void) {
+  onUnauthenticated = fn;
+}
+
 const appVersion = Constants.expoConfig?.version ?? '0.0.0';
 
 function newKey(): string {
@@ -45,6 +51,7 @@ export async function api<T>(
   });
   const text = await res.text();
   const json = text ? JSON.parse(text) : null;
+  if (res.status === 401 && token) onUnauthenticated();
   if (!res.ok)
     throw new ApiError(
       res.status,
