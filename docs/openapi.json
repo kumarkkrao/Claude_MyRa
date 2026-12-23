@@ -2501,7 +2501,7 @@
         "tags": [
           "Photos"
         ],
-        "summary": "Add a product photo or a receipt to an item (private to me)",
+        "summary": "Add a product photo or a receipt to an item (private to its household)",
         "description": "Send `image` (base64 JPEG or PNG). It is stored as a smaller JPEG with location data removed. `kind`: product (default) or receipt.",
         "parameters": [
           {

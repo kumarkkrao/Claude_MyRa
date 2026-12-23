@@ -6,7 +6,7 @@ The one page that says where MERA stands. It is updated with every change that i
 
 The dated history, with the reasons for each decision, is in [PROGRESS.md](../PROGRESS.md). The daily test is in [CHEATSHEET.md](CHEATSHEET.md).
 
-Last updated: 2026-12-24 (pack photos, kept receipts and private product photos built).
+Last updated: 2026-12-24 (item photos and kept receipts shared with the household).
 
 Legend: **Done** = built, tested and checked by the owner on the phone or console. **Built** = built and tested here, not yet checked by the owner. **Partly** = some of it works; the rest is listed in To do.
 
@@ -53,7 +53,7 @@ Legend: **Done** = built, tested and checked by the owner on the phone or consol
 | Receipt photos: the products on a receipt to add one by one, with store, date, price and quantity | Built |
 | Fill in from photos: one photo per side of the pack until everything is filled (barcodes and GS1 codes decoded from the photo; product from MERA, outside databases or the biggest print) | Built |
 | Kept receipts: stored once, linked to each item added from the receipt | Built |
-| Private product photos on items, in a carousel; only the person who added them sees them; location data removed | Built |
+| Private product photos on items, in a carousel; only the item's household sees them; location data removed | Built |
 
 ### Started early (from later phases)
 | Area | Phase | State |
@@ -117,7 +117,6 @@ Legend: **Done** = built, tested and checked by the owner on the phone or consol
 | OCR languages for other countries | Each language is an npm package (`@tesseract.js-data/<code>`) plus its keywords in `ocr.label_keywords`; Phase 5 |
 | Manufacturer API-key test failed once when every test ran in parallel (passes alone and on rerun) | Find the timing it depends on |
 | Cloud photo storage (Supabase Storage or S3) | Photos are in a local folder today; needed before staging |
-| Ask whether photos should be shared with the household once Phase 4 households exist | Today only the person who added a photo sees it |
 | Photos in data export and account deletion | Part of the launch tasks below |
 | Read the barcode on the phone itself from the photo (development build) | Server decoding works today |
 

@@ -3,7 +3,7 @@ import {
   addItemPhoto,
   deleteItemPhoto,
   DomainError,
-  listMyItemPhotos,
+  listItemPhotos,
   loadMediaSettings,
   readMediaFile,
   type ItemPhoto,
@@ -49,7 +49,7 @@ export async function photoForStorage(deps: AppDeps, image: string): Promise<Sto
 const ItemParam = z.object({ id: z.uuid() });
 
 /**
- * Private item photos: product photos and kept receipts. Only the person who added a photo sees it;
+ * Private item photos: product photos and kept receipts. Only the item's household sees them;
  * the files are served through links that work for `media.url_minutes` and name one photo each.
  */
 export function photoRoutes(deps: AppDeps) {
@@ -78,7 +78,7 @@ export function photoRoutes(deps: AppDeps) {
     async (c) => {
       const actor = await userActor(c, deps);
       const { id } = c.req.valid('param');
-      return c.json({ data: await withLinks(await listMyItemPhotos(deps.sql, actor, id)) }, 200);
+      return c.json({ data: await withLinks(await listItemPhotos(deps.sql, actor, id)) }, 200);
     },
   );
 
@@ -88,7 +88,7 @@ export function photoRoutes(deps: AppDeps) {
       method: 'post',
       path: '/v1/items/{id}/photos',
       tags: ['Photos'],
-      summary: 'Add a product photo or a receipt to an item (private to me)',
+      summary: 'Add a product photo or a receipt to an item (private to its household)',
       description:
         'Send `image` (base64 JPEG or PNG). It is stored as a smaller JPEG with location data removed. `kind`: product (default) or receipt.',
       request: {

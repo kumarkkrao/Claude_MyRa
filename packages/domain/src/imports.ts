@@ -296,9 +296,11 @@ export async function importReceipt(
   };
 }
 
-/** A receipt import of the user's (without the raw text). Receipts are private to whoever read them. */
+/** A receipt import of one of the user's households (without the raw text). */
 export async function getImport(sql: Sql, actor: Actor, id: string): Promise<ReceiptImport> {
   if (actor.type !== 'user' || !actor.id) throw new DomainError('unauthenticated', 'Sign in required');
+  const households = (await memberHouseholds(sql, actor.id)).map((h) => h.id);
+  if (!households.length) throw new DomainError('not_found', 'Import not found');
   const [job] = await sql<
     {
       id: string;
@@ -310,7 +312,7 @@ export async function getImport(sql: Sql, actor: Actor, id: string): Promise<Rec
   >`
     select j.id, j.kind, j.extracted, j.created_at,
            (select m.id from public.media_file m where m.id = j.media_id and m.deleted_at is null) as media_id
-      from public.import_job j where j.id = ${id} and j.user_id = ${actor.id}`;
+      from public.import_job j where j.id = ${id} and j.household_id in ${sql(households)}`;
   if (!job || job.kind !== 'receipt' || !job.extracted)
     throw new DomainError('not_found', 'Import not found');
   const { store, date, total, currency, lines } = job.extracted;
@@ -339,7 +341,7 @@ export async function markImportLine(
     update public.import_job
        set extracted = jsonb_set(extracted, ${['lines', String(ref.line), 'item_id']}::text[], to_jsonb(${itemId}::text)),
            updated_at = now()
-     where id = ${ref.job_id} and household_id = ${householdId} and user_id = ${userId} and kind = 'receipt'
+     where id = ${ref.job_id} and household_id = ${householdId} and kind = 'receipt'
        and jsonb_typeof(extracted -> 'lines' -> ${ref.line}::int) = 'object'
      returning id, (select m.id from public.media_file m where m.id = media_id and m.deleted_at is null) as media_id`;
   if (!job) throw new DomainError('validation_failed', 'That receipt line was not found');

@@ -245,7 +245,7 @@ A stored photo (JPEG at most `media.max_side_px`, EXIF and location removed, plu
 ### user_item_photo
 | id | household_id | item_id | media_id → media_file | kind enum(`product, label, receipt`) | added_by → app_user | sort_order | ocr_text | storage_path (unused, null) | created_at | deleted_at |
 
-Only `added_by` sees a photo. A kept receipt is one media_file linked to each item added from it; the file is deleted when no live link and no unpurged receipt import uses it.
+The item's household sees its photos (owner decision 2026-12-24); viewers cannot add or remove them. `added_by` records who added each. A kept receipt is one media_file linked to each item added from it; the file is deleted when no live link and no unpurged receipt import uses it.
 
 ### expiry_reminder
 | id | item_id | household_id | date_type | target_date | offset_days | remind_on date | status enum(`pending, sent, cancelled, snoozed`) | snoozed_until | notification_event_id |
@@ -254,7 +254,7 @@ Index `(remind_on, status)`; partial `WHERE status='pending'`.
 ### import_job
 | id | household_id | user_id | kind enum(`receipt, email_forward, email_oauth, bulk_csv, recall_url, label`) | status | source_storage_path | extracted jsonb | error | purge_after |
 
-A receipt (Phase 3.4) is stored as `kind = 'receipt'`, `status = 'ready'`, with `extracted = { text, store, date, total, currency, lines: [{ n, text, name, quantity, price, barcode, product, values, item_id }] }`. `item_id` is set when the person adds that line (`POST /v1/items` with `import_line`). The hourly `imports.purge` task removes `text` once `purge_after` (now + `retention.receipt_days`) has passed and marks the import `completed`; the lines stay. `media_id` is set when the person chose to keep the receipt photo: each item added from it gets the photo (`user_item_photo`, kind `receipt`); a kept photo no item uses is deleted by the purge. Receipt imports are visible only to the person who made them. Label photos are never stored unless the person keeps them with the item.
+A receipt (Phase 3.4) is stored as `kind = 'receipt'`, `status = 'ready'`, with `extracted = { text, store, date, total, currency, lines: [{ n, text, name, quantity, price, barcode, product, values, item_id }] }`. `item_id` is set when the person adds that line (`POST /v1/items` with `import_line`). The hourly `imports.purge` task removes `text` once `purge_after` (now + `retention.receipt_days`) has passed and marks the import `completed`; the lines stay. `media_id` is set when the person chose to keep the receipt photo: each item added from it gets the photo (`user_item_photo`, kind `receipt`); a kept photo no item uses is deleted by the purge. Receipt imports are visible to the household. Label photos are never stored unless the person keeps them with the item.
 
 ### email_connection
 | id | user_id | provider (`gmail`,`outlook`) | scopes | token_ref (secret vault reference, never the token) | last_sync_at | status |
@@ -411,7 +411,7 @@ Every recall a manufacturer sends is kept here whatever happened to it.
 | Table group | Policy |
 |---|---|
 | user_item, recall_match, expiry_reminder, household_* | member of `household_id` (viewers read-only) |
-| import_job, media_file, user_item_photo | no client access; the API shows them only to the person who made them |
+| import_job, media_file, user_item_photo | no client access; the API shows them to members of `household_id` (viewers read-only) |
 | notification, notification_preference, push_token, credit_ledger | `user_id = auth.uid()` |
 | catalog_product, product_identifier, recall*, config bundle tables | readable by authenticated users (non-test unless user is test); no client writes |
 | community_report / vote | read where status visible; write via API only |

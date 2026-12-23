@@ -7,9 +7,9 @@ import { memberHouseholds } from './items.js';
 import { userCan } from './product-lookup.js';
 
 /**
- * Private photos on items: product photos the person takes, and receipts they keep. A photo is
- * visible only to the person who added it (not to other household members, not to staff tools),
- * and only through short-lived signed links made by the API. Files live in a MediaStore.
+ * Private photos on items: product photos, and receipts people keep. A photo is visible to the
+ * item's household (owner decision 2026-12-24), never to other users or staff tools, and only
+ * through short-lived signed links made by the API. Viewers can look but not add or remove. Files live in a MediaStore.
  */
 
 export interface MediaSettings {
@@ -47,14 +47,24 @@ function requireUser(actor: Actor): string {
   return actor.id;
 }
 
-/** The item, if it is in one of the user's households and not removed. */
-async function ownItem(sql: Sql | TxSql, userId: string, itemId: string): Promise<{ household_id: string }> {
-  const households = (await memberHouseholds(sql, userId)).map((h) => h.id);
+/**
+ * The item, if it is in one of the user's households and not removed. `change`: the user must be
+ * allowed to change the household's items (viewers only look).
+ */
+async function householdItem(
+  sql: Sql | TxSql,
+  userId: string,
+  itemId: string,
+  change = false,
+): Promise<{ household_id: string }> {
+  const households = await memberHouseholds(sql, userId);
   if (!households.length) throw new DomainError('not_found', 'Item not found');
   const [item] = await sql<{ household_id: string }[]>`
     select household_id from public.user_item
-     where id = ${itemId} and household_id in ${sql(households)} and deleted_at is null`;
+     where id = ${itemId} and household_id in ${sql(households.map((h) => h.id))} and deleted_at is null`;
   if (!item) throw new DomainError('not_found', 'Item not found');
+  if (change && households.find((h) => h.id === item.household_id)?.role === 'viewer')
+    throw new DomainError('forbidden', 'Viewers cannot change items');
   return item;
 }
 
@@ -78,7 +88,7 @@ export async function saveMediaFile(
   return row!.id;
 }
 
-/** Add a photo (or a receipt) to one of the user's items. */
+/** Add a photo (or a receipt) to an item of one of the user's households. */
 export async function addItemPhoto(
   sql: Sql,
   actor: Actor,
@@ -88,7 +98,7 @@ export async function addItemPhoto(
   photo: StoredPhoto,
 ): Promise<ItemPhoto> {
   const userId = requireUser(actor);
-  const item = await ownItem(sql, userId, itemId);
+  const item = await householdItem(sql, userId, itemId, true);
   if (!(await userCan(sql, userId, 'item.photos')))
     throw new DomainError('entitlement_required', 'Your plan does not include photos', {
       feature: 'item.photos',
@@ -96,7 +106,7 @@ export async function addItemPhoto(
   const settings = await loadMediaSettings(sql);
   const [count] = await sql<{ n: number }[]>`
     select count(*)::int as n from public.user_item_photo
-     where item_id = ${itemId} and added_by = ${userId} and deleted_at is null and media_id is not null`;
+     where item_id = ${itemId} and deleted_at is null and media_id is not null`;
   if ((count?.n ?? 0) >= settings.max_photos_per_item)
     throw new DomainError('limit_reached', `Up to ${settings.max_photos_per_item} photos per item`, {
       limit: settings.max_photos_per_item,
@@ -119,19 +129,17 @@ export async function linkPhoto(
   return row!;
 }
 
-/** The user's own photos on one of their items (not found for anyone else). */
-export async function listMyItemPhotos(sql: Sql, actor: Actor, itemId: string): Promise<ItemPhoto[]> {
+/**
+ * The photos on an item, for anyone in its household (not found for anyone else): product photos
+ * first, then receipts, oldest first.
+ */
+export async function listItemPhotos(sql: Sql, actor: Actor, itemId: string): Promise<ItemPhoto[]> {
   const userId = requireUser(actor);
-  await ownItem(sql, userId, itemId);
-  return listItemPhotos(sql, userId, itemId);
-}
-
-/** The user's own photos on an item: product photos first, then receipts, oldest first. */
-export async function listItemPhotos(sql: Sql | TxSql, userId: string, itemId: string): Promise<ItemPhoto[]> {
+  await householdItem(sql, userId, itemId);
   return sql<ItemPhoto[]>`
     select ph.id, ph.media_id, ph.kind, ph.created_at
       from public.user_item_photo ph join public.media_file m on m.id = ph.media_id
-     where ph.item_id = ${itemId} and ph.added_by = ${userId} and ph.deleted_at is null and m.deleted_at is null
+     where ph.item_id = ${itemId} and ph.deleted_at is null and m.deleted_at is null
      order by ph.kind = 'receipt', ph.sort_order, ph.created_at`;
 }
 
@@ -147,9 +155,10 @@ export async function deleteItemPhoto(
   photoId: string,
 ): Promise<void> {
   const userId = requireUser(actor);
+  await householdItem(sql, userId, itemId, true);
   const [ph] = await sql<{ media_id: string; household_id: string }[]>`
     update public.user_item_photo set deleted_at = now()
-     where id = ${photoId} and item_id = ${itemId} and added_by = ${userId} and deleted_at is null
+     where id = ${photoId} and item_id = ${itemId} and deleted_at is null
     returning media_id, household_id`;
   if (!ph) throw new DomainError('not_found', 'Photo not found');
   const [use] = await sql<{ n: number }[]>`

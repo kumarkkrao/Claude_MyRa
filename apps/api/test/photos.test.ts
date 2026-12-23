@@ -159,6 +159,31 @@ describe('my product photos', () => {
     ).toBe(403);
   });
 
+  it('are shared with the household: viewers look, members can also add', async () => {
+    const partnerId = newUserId();
+    const partner = await token(partnerId, 'partner@example.test');
+    await call('GET', '/v1/me', partner);
+    const [{ household_id }] =
+      (await db.sql`select household_id from public.user_item where id = ${itemId}`) as unknown as [
+        { household_id: string },
+      ];
+    await db.sql`insert into public.household_member (household_id, user_id, role, joined_at)
+                 values (${household_id}, ${partnerId}, 'viewer', now())`;
+    const seen = await call('GET', `/v1/items/${itemId}/photos`, partner);
+    expect(seen.body.data.map((p: { id: string }) => p.id)).toEqual(photoIds);
+    expect((await open(seen.body.data[0].url)).status).toBe(200);
+    expect(
+      (await call('POST', `/v1/items/${itemId}/photos`, partner, { image: fixture('pack-back.png') })).status,
+    ).toBe(403);
+    expect((await call('DELETE', `/v1/items/${itemId}/photos/${photoIds[0]}`, partner)).status).toBe(403);
+    await db.sql`update public.household_member set role = 'member' where user_id = ${partnerId}`;
+    const added = await call('POST', `/v1/items/${itemId}/photos`, partner, {
+      image: fixture('pack-back.png'),
+    });
+    expect(added.status).toBe(201);
+    expect((await call('DELETE', `/v1/items/${itemId}/photos/${added.body.id}`, me)).status).toBe(200);
+  }, 60_000);
+
   it('refuses what is not a photo and stops at the limit', async () => {
     const bad = await call('POST', `/v1/items/${itemId}/photos`, me, {
       image: Buffer.from('not a photo').toString('base64'),

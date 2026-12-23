@@ -23,7 +23,7 @@ const PhotoBody = z.object({
   /** Or text already read from it (for example on the phone). */
   text: z.string().max(50_000).optional(),
   category_id: z.uuid().optional(),
-  /** Receipts: keep the photo with the products added from it (private to me). */
+  /** Receipts: keep the photo with the products added from it (private to the household). */
   keep_photo: z.boolean().optional(),
 });
 
