@@ -15,6 +15,10 @@ function look(type: string): { icon: IconName; color: string; bg: string } {
     return { icon: 'alert-circle', color: colors.danger, bg: colors.dangerSoft };
   if (type.startsWith('recall')) return { icon: 'warning-outline', color: colors.warn, bg: colors.warnSoft };
   if (type.startsWith('expiry')) return { icon: 'time-outline', color: colors.accent, bg: colors.accentSoft };
+  if (type.startsWith('coupon'))
+    return { icon: 'pricetag-outline', color: colors.accent, bg: colors.accentSoft };
+  if (type.startsWith('feedback'))
+    return { icon: 'chatbubble-ellipses-outline', color: colors.accent, bg: colors.accentSoft };
   if (type.startsWith('import'))
     return { icon: 'mail-open-outline', color: colors.accent, bg: colors.accentSoft };
   return { icon: 'notifications-outline', color: colors.accent, bg: colors.accentSoft };
@@ -36,7 +40,11 @@ export default function Inbox() {
     }
     const itemId = (e.data.item_id as string | undefined) ?? (e.data.item_ids as string[] | undefined)?.[0];
     const importId = e.data.import_id as string | undefined;
-    if (itemId) router.push(`/item/${itemId}`);
+    if (e.event_type === 'coupon.offer' && e.data.coupon_id)
+      router.push(`/coupon/${e.data.coupon_id as string}`);
+    else if (e.event_type === 'feedback.reply' && e.data.feedback_id)
+      router.push(`/account/feedback-thread?id=${e.data.feedback_id as string}`);
+    else if (itemId) router.push(`/item/${itemId}`);
     else if (importId) router.push({ pathname: '/add/receipt', params: { id: importId } });
     else void reload();
   };

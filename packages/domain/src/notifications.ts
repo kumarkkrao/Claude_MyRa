@@ -373,6 +373,8 @@ export const PREFERENCE_EVENTS = [
   'recall.possible',
   'expiry.reminder',
   'import.email',
+  'coupon.offer',
+  'feedback.reply',
 ] as const;
 /** Channels a person can switch (the in-app inbox is always on; SMS arrives in Phase 4). */
 export const PREFERENCE_CHANNELS = ['push', 'email'] as const;

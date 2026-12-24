@@ -340,6 +340,16 @@ The owner asked for a US-first build that keeps global in mind, with non-US item
 | Q18 | **History by product type.** MERA loads past recalls per source: food for 2 years (`history_days`), durable products for decades (CPSC since 1990; NHTSA returns all recalls per vehicle). Recalls older than a category's limit (`notify.recall_max_age_days`: food 1 year, medicine 3 years, none for durable goods) appear on matching items but only alert on an exact lot or date match. The add-item form tells users how far back their category is checked. |
 | Q19 | **Sources are configuration.** A source is a console row (reader, countries, categories, schedule, history, on/off). Agencies with a standard RSS feed need no code (general `rss` reader); APIs need a small reader. Checklist: [docs/ADDING-A-SOURCE.md](docs/ADDING-A-SOURCE.md). |
 
+### Owner decisions and design notes (2026-12-24: reviews, coupons, feedback)
+
+| # | Decision |
+|---|---|
+| Q20 | **Reviews only from owners.** Only people whose household has the product can review it (one review each, editable), which keeps reviews honest without a purchase check. Up to `reviews.max_photos` photos (3). |
+| Q21 | **Blocking on MERA's own server, configurable.** Words: a word list in `moderation.blocked_words` (console), matched after undoing common disguises (`sh1t`, `s.h.i.t`, `shiiit`) but on whole words, so "Scunthorpe" and "class" pass. Photos: an open image model (NSFWJS, MobileNetV2, MIT) runs on the API's CPU; nothing is sent to an outside service. Thresholds in `moderation.photo_check`: refuse, hold for staff, or show. Reports hide a review at `reviews.auto_hide_reports`. |
+| Q22 | **Coupons are targeted, and private.** A coupon reaches people who have the product, the people one of the maker's own recalls affects, or a list of customers sent only as SHA-256 hashes of their email address. MERA matches inside the database and never tells the maker who matched; staff see counts only. Codes are drawn as images by the API (bwip-js, MIT) behind short-lived signed links. |
+| Q23 | **Feedback is a conversation.** Feedback carries a rating and a message; staff reply in the console (support, moderators and config admins), the person is alerted, can answer and change the rating; the first rating is kept. |
+| Q24 | **Staff roles by task.** Moderators handle reviews and coupons, support handles feedback; neither needs configuration rights (`staffWithRole` in the API). |
+
 ### Phase 1 implementation notes
 
 - **Field storage.** System fields (lot, expiry, purchase date, …) are `attribute_definition` rows with `storage_column` mapping to a `user_item` column. All other fields live in `user_item.attributes` (JSONB). So admins can order and require core fields like any other field.

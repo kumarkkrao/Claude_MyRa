@@ -43,6 +43,10 @@ export default function RootLayout() {
                 <Stack.Screen name="account/help" options={{ title: strings.help.title }} />
                 <Stack.Screen name="account/privacy" options={{ title: strings.privacy.title }} />
                 <Stack.Screen name="account/about" options={{ title: strings.about.title }} />
+                <Stack.Screen name="account/coupons" options={{ title: strings.account.coupons }} />
+                <Stack.Screen name="account/feedback" options={{ title: strings.feedback.title }} />
+                <Stack.Screen name="account/feedback-thread" options={{ title: strings.feedback.title }} />
+                <Stack.Screen name="coupon/[id]" options={{ title: '' }} />
                 <Stack.Screen name="debug" options={{ title: strings.debug.title }} />
               </Stack>
             </AccountMenuProvider>

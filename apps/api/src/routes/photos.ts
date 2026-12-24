@@ -54,7 +54,7 @@ const ItemParam = z.object({ id: z.uuid() });
  */
 export function photoRoutes(deps: AppDeps) {
   const app = new OpenAPIHono<AppEnv>();
-  const signer = mediaSigner(deps.env.MEDIA_URL_SECRET);
+  const signer = deps.signer ?? mediaSigner(deps.env.MEDIA_URL_SECRET);
   app.use('/v1/items/*', bodyLimit({ maxSize: HARD_LIMIT }));
 
   const withLinks = async (photos: ItemPhoto[]) => {

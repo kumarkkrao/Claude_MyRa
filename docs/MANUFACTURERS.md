@@ -117,6 +117,73 @@ Lots: all
 - Mail counts only when it comes from an approved address and passes your domain's DKIM or SPF check,
   so a forged sender is not enough. Mail from any other address is ignored.
 
+## Coupons
+
+Verified organisations can also post coupons for their approved brands: a general offer, a free
+replacement after one of your recalls, or an offer for particular customers. People see them on the
+product page (Coupons) and in **My coupons**, with the code drawn large enough to scan at the till.
+Keys need the `coupons:write` scope (`coupons:read` to list); keys issued before 2026-12-24 have
+only the recall scopes, so ask MERA for a new key.
+
+```
+POST https://<MERA API>/v1/partner/coupons
+Authorization: Bearer mera_pk_...
+Idempotency-Key: <new random value>
+Content-Type: application/json
+```
+
+```json
+{
+  "sourceReference": "CW-REPLACE-001",
+  "title": "Free replacement granola after the recall",
+  "offer": "Free 16 oz bag",
+  "brand": "Crunchwell",
+  "products": [{ "type": "UPC", "value": "036000291452" }],
+  "code": "5012345678900",
+  "codeFormat": "ean13",
+  "promoCode": "REPLACE1",
+  "redeemUrl": "https://example.com/redeem",
+  "expiresAt": "2027-06-30",
+  "countries": ["US"],
+  "audience": { "type": "recall", "recallReference": "CW-2026-001" },
+  "terms": "One per household."
+}
+```
+
+- `products`: the products it is for. Leave it out for every product of the brand.
+- Give at least one of `code` (with `codeFormat`: `qr`, `code128`, `ean13`, `upca`, `datamatrix`,
+  `gs1_128`, `databar`), `promoCode` or `redeemUrl`. EAN-13 codes are 12 or 13 digits, UPC-A 11 or 12.
+- `audience`:
+  - `{ "type": "all" }` (default): everyone who has one of the products.
+  - `{ "type": "recall", "recallReference": "..." }`: the people one of **your** recalls affects; it shows
+    on the recalled item too.
+  - `{ "type": "emails", "emailSha256": ["..."] }`: your customers, each as the SHA-256 (hex) of the
+    trimmed, lower-case email address. MERA compares hashes and never tells you who matched.
+- People the `recall` and `emails` coupons are for get an alert (they can turn it off).
+- Posting the same `sourceReference` again updates the coupon. `POST /v1/partner/coupons/{sourceReference}/withdraw`
+  removes it at once. `GET /v1/partner/coupons` lists yours, with no information about people.
+- Sandbox keys post test coupons that only test accounts see.
+- Limits (active coupons per organisation, longest run, size of an email list) are MERA settings.
+
+**By email**, from an approved address: start the email with a `Coupon:` line (or a subject starting
+"Coupon"). Audience by email is `all` or `recall <your recall number>`; email lists need the API.
+
+```
+Coupon: CW-SPRING-01
+Title: $2 off Crunchwell Granola
+Offer: $2.00 off
+Brand: Crunchwell
+UPC: 036000291452
+Code: 5012345678900
+Code format: ean13
+Promo code: SPRING2
+Link: https://example.com/redeem
+Expires: 2027-06-30
+Countries: US
+Audience: all
+Terms: One per purchase.
+```
+
 ## Recall CSV (MERA staff)
 
 Staff can also import recalls from a spreadsheet: console → Pipeline → Import recalls (CSV). It uses

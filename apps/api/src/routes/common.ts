@@ -58,3 +58,19 @@ export async function staffActor(c: Context<AppEnv>, deps: AppDeps, write: boole
     throw new DomainError('forbidden', 'Your role cannot change configuration');
   return { type: 'staff', id: auth.userId, traceId: c.get('traceId') };
 }
+
+/**
+ * Staff with one of the given roles (super_admin always passes). Moderation and support work does
+ * not need configuration rights, so moderators handle reviews and support staff handle feedback.
+ */
+export async function staffWithRole(
+  c: Context<AppEnv>,
+  deps: AppDeps,
+  roles: readonly string[],
+): Promise<Actor> {
+  const actor = await staffActor(c, deps, false);
+  const mine = c.get('staffRoles');
+  if (!mine.some((r) => r === 'super_admin' || roles.includes(r)))
+    throw new DomainError('forbidden', `This needs one of these roles: ${roles.join(', ')}`);
+  return actor;
+}

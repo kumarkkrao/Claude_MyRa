@@ -4,6 +4,7 @@ import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 import { parseCsv } from './catalog-admin.js';
 import { getSetting } from './config.js';
+import { couponFromEmail, isCouponEmail, submitPartnerCoupon, type CouponResult } from './coupons.js';
 import { withTx, type Actor } from './context.js';
 import { DomainError } from './errors.js';
 import { recallFromEmail, recallsFromRows } from './recall-text.js';
@@ -41,7 +42,7 @@ export interface PartnerPrincipal {
 
 const ORG_COLS = `id, name, slug, status, require_review_first_n, is_sandbox, contact, notes, verified_at, created_at`;
 
-export const PARTNER_SCOPES = ['recalls:write', 'recalls:read'] as const;
+export const PARTNER_SCOPES = ['recalls:write', 'recalls:read', 'coupons:write', 'coupons:read'] as const;
 
 const sha256 = (s: string) => createHash('sha256').update(s).digest('hex');
 
@@ -547,7 +548,7 @@ export async function receiveRecallEmail(
   sql: Sql,
   input: InboundEmail,
   opts: { traceId?: string } = {},
-): Promise<SubmissionResult | { status: 'ignored'; reason: string }> {
+): Promise<SubmissionResult | CouponResult | { status: 'ignored'; reason: string }> {
   const mail = InboundEmail.parse(input);
   const address = emailAddressOf(mail.from);
   const [sender] = await sql<{ org_id: string; status: string }[]>`
@@ -557,6 +558,18 @@ export async function receiveRecallEmail(
   const requireAuth = await getSetting<boolean>(sql, 'partner.email.require_auth', true);
   if (requireAuth && mail.dkim !== 'pass' && mail.spf !== 'pass')
     return { status: 'ignored', reason: 'not_authenticated' };
+  // The same approved addresses send coupons; a coupon email says so in its first lines.
+  if (isCouponEmail(mail.subject, mail.text)) {
+    const { payload, errors } = couponFromEmail(mail.text);
+    if (errors.length) return { coupon_id: null, status: 'rejected', errors: { messages: errors } };
+    return submitPartnerCoupon(sql, {
+      orgId: sender.org_id,
+      env: 'production',
+      channel: 'email',
+      payload,
+      traceId: opts.traceId,
+    });
+  }
   const text =
     /^\s*title\s*:/im.test(mail.text) || !mail.subject ? mail.text : `Title: ${mail.subject}\n${mail.text}`;
   const { recall, errors } = recallFromEmail(text);

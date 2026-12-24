@@ -14,9 +14,11 @@ import {
 import { LevelBadge } from '../../components/LevelBadge';
 import { Button } from '../../components/Button';
 import { colors, s } from '../../components/theme';
-import { CategoryIcon, Icon } from '../../components/ui';
+import { CategoryIcon, Icon, Segments } from '../../components/ui';
 import { language, strings } from '../../i18n';
+import { CouponList, type Coupon } from '../../components/Coupons';
 import { ItemPhotos } from '../../components/ItemPhotos';
+import { ProductReviewsSection, type ProductReviews } from '../../components/Reviews';
 import { api } from '../../lib/api';
 import { categoryPath } from '../../lib/categories';
 import { confirm } from '../../lib/confirm';
@@ -164,11 +166,15 @@ export default function ItemScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { bundle } = useConfig();
   const { data: item, error, loading, reload } = useLoad<ItemDetail>(`/v1/items/${id}`);
+  const coupons = useLoad<{ data: Coupon[] }>(`/v1/coupons?item_id=${id}`);
+  const [tab, setTab] = useState<string>('details');
+  const [summary, setSummary] = useState<ProductReviews['summary'] | null>(null);
   // Back from editing: show the saved details and any new matches.
   useFocusEffect(
     useCallback(() => {
       void reload();
-    }, [reload]),
+      void coupons.reload();
+    }, [reload, coupons.reload]),
   );
   if (!item)
     return (
@@ -253,7 +259,6 @@ export default function ItemScreen() {
           }}
         />
       </View>
-      <ItemPhotos itemId={item.id} editable={item.status === 'active'} />
       {open.map((m) => (
         <MatchCard
           key={m.id}
@@ -273,74 +278,101 @@ export default function ItemScreen() {
           {strings.item.notAffected}: {checked.map((m) => m.recall_title).join('; ')}
         </Text>
       )}
-      <Text style={s.section}>{strings.item.details}</Text>
-      <View style={[s.card, { padding: 0, gap: 0 }]}>
-        {details.map(([key, label, value], i) => (
-          <View
-            key={key}
-            style={{
-              flexDirection: 'row',
-              gap: 12,
-              paddingHorizontal: 16,
-              paddingVertical: 11,
-              borderBottomWidth: i === details.length - 1 ? 0 : 1,
-              borderBottomColor: colors.line,
-            }}
-          >
-            <Text style={[s.muted, { flex: 2 }]}>{label}</Text>
-            <Text style={[s.text, { flex: 3 }]} selectable>
-              {value}
-            </Text>
-          </View>
-        ))}
+      <ItemPhotos itemId={item.id} editable={item.status === 'active'} />
+      <Segments
+        value={tab}
+        onChange={setTab}
+        options={[
+          { key: 'details', label: strings.productTabs.details },
+          {
+            key: 'reviews',
+            label: strings.productTabs.reviews,
+            badge: summary?.count ? `★ ${summary.average?.toFixed(1)}` : undefined,
+          },
+          {
+            key: 'coupons',
+            label: strings.productTabs.coupons,
+            badge: coupons.data?.data.length ? String(coupons.data.data.length) : undefined,
+          },
+        ]}
+      />
+      {/* Every section stays loaded, so the tab badges are right before it is opened. */}
+      <View style={{ display: tab === 'reviews' ? 'flex' : 'none' }}>
+        <ProductReviewsSection productId={item.product.id} onSummary={setSummary} />
       </View>
-      {item.reminders.length > 0 && (
-        <>
-          <Text style={s.section}>{strings.item.reminders}</Text>
-          <View style={[s.card, { gap: 8 }]}>
-            {item.reminders.map((r, i) => (
-              <View key={i} style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-                <Icon
-                  name={r.status === 'sent' ? 'checkmark-circle' : 'time-outline'}
-                  size={18}
-                  color={colors.accent}
-                />
-                <Text style={[s.text, { flex: 1 }]}>
-                  {r.remind_on}
-                  <Text style={s.muted}>
-                    {' '}
-                    · {r.date_type} {r.target_date} · {r.status}
+      <View style={{ display: tab === 'coupons' ? 'flex' : 'none' }}>
+        <CouponList coupons={coupons.data?.data ?? []} empty={strings.coupons.none} />
+      </View>
+      <View style={{ display: tab === 'details' ? 'flex' : 'none', gap: 12 }}>
+        <Text style={s.section}>{strings.item.details}</Text>
+        <View style={[s.card, { padding: 0, gap: 0 }]}>
+          {details.map(([key, label, value], i) => (
+            <View
+              key={key}
+              style={{
+                flexDirection: 'row',
+                gap: 12,
+                paddingHorizontal: 16,
+                paddingVertical: 11,
+                borderBottomWidth: i === details.length - 1 ? 0 : 1,
+                borderBottomColor: colors.line,
+              }}
+            >
+              <Text style={[s.muted, { flex: 2 }]}>{label}</Text>
+              <Text style={[s.text, { flex: 3 }]} selectable>
+                {value}
+              </Text>
+            </View>
+          ))}
+        </View>
+        {item.reminders.length > 0 && (
+          <>
+            <Text style={s.section}>{strings.item.reminders}</Text>
+            <View style={[s.card, { gap: 8 }]}>
+              {item.reminders.map((r, i) => (
+                <View key={i} style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+                  <Icon
+                    name={r.status === 'sent' ? 'checkmark-circle' : 'time-outline'}
+                    size={18}
+                    color={colors.accent}
+                  />
+                  <Text style={[s.text, { flex: 1 }]}>
+                    {r.remind_on}
+                    <Text style={s.muted}>
+                      {' '}
+                      · {r.date_type} {r.target_date} · {r.status}
+                    </Text>
                   </Text>
-                </Text>
-              </View>
-            ))}
-          </View>
-        </>
-      )}
-      <View style={{ gap: 8, marginTop: 12 }}>
-        {item.status === 'active' ? (
-          <View style={s.row}>
-            <Button
-              kind="secondary"
-              icon="checkmark-circle-outline"
-              title={strings.item.markUsed}
-              onPress={() => void action('used')}
-            />
-            <Button
-              kind="secondary"
-              icon="trash-bin-outline"
-              title={strings.item.markDiscarded}
-              onPress={() => void action('discarded')}
-            />
-          </View>
-        ) : (
-          <Button
-            kind="secondary"
-            icon="refresh-outline"
-            title={strings.item.restore}
-            onPress={() => void action('restore')}
-          />
+                </View>
+              ))}
+            </View>
+          </>
         )}
+        <View style={{ gap: 8, marginTop: 12 }}>
+          {item.status === 'active' ? (
+            <View style={s.row}>
+              <Button
+                kind="secondary"
+                icon="checkmark-circle-outline"
+                title={strings.item.markUsed}
+                onPress={() => void action('used')}
+              />
+              <Button
+                kind="secondary"
+                icon="trash-bin-outline"
+                title={strings.item.markDiscarded}
+                onPress={() => void action('discarded')}
+              />
+            </View>
+          ) : (
+            <Button
+              kind="secondary"
+              icon="refresh-outline"
+              title={strings.item.restore}
+              onPress={() => void action('restore')}
+            />
+          )}
+        </View>
       </View>
     </ScrollView>
   );

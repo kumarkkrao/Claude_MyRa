@@ -380,7 +380,7 @@ Each organisation gets its own `recall_source` (adapter `push`, trust `verified_
 ### partner_credential
 | id | org_id | kind (`oauth_client, api_key`) | client_id | secret_hash | scopes text[] | env (`sandbox, production`) | last_used_at | revoked_at |
 
-API keys look like `mera_pk_<client_id>_<64 hex>`; only the SHA-256 of the secret part is stored, and the full key is shown once. Scopes `recalls:write`, `recalls:read`.
+API keys look like `mera_pk_<client_id>_<64 hex>`; only the SHA-256 of the secret part is stored, and the full key is shown once. Scopes `recalls:write`, `recalls:read`, `coupons:write`, `coupons:read` (keys made before 2026-12-24 have only the recall scopes).
 
 ### partner_email_sender  (Phase 3)
 | id | org_id | email (lower case; unique among active) | approved_by, approved_at | revoked_at |
@@ -389,6 +389,31 @@ API keys look like `mera_pk_<client_id>_<64 hex>`; only the SHA-256 of the secre
 | id | org_id | channel (`api, email, console_csv`) | status (`published, held_for_review, rejected`) | source_reference | payload (as received) | sender | credential_id | recall_id | errors | reviewed_by, reviewed_at |
 
 Every recall a manufacturer sends is kept here whatever happened to it.
+
+### Reviews, coupons and feedback (2026-12-24)
+
+**product_review** | id | product_id | user_id | household_id | rating 1–5 | title | body | status (`published, hidden, removed`) | hidden_reason | report_count | is_test | created_at, updated_at |
+One review per person per product (`unique(product_id, user_id)`); only people whose household has the product may write one. The name shown is "First L." or "A MERA user" (`reviews.names`).
+
+**product_review_photo** | id | review_id | media_id (→ media_file, kind `review`) | status (`visible, held, rejected`) | screen jsonb (image-model scores) | sort_order |
+Held photos are seen only by their author and staff; a rejected photo's file is deleted.
+
+**product_review_report** | review_id | user_id | reason (`offensive, spam, not_this_product, other`) | note | unique per person. At `reviews.auto_hide_reports` reports the review is hidden until staff look.
+
+**coupon** | id | org_id | source_reference (unique per org) | channel (`api, email, console`) | title | offer | description | terms | brand, normalized_brand (an approved brand) | identifiers jsonb (`[{type,value,normalized}]`; empty = whole brand) | code, code_format | promo_code | redeem_url | starts_at, expires_at | countries | audience (`all, recall, emails`) | recall_id (for `recall`) | status (`active, withdrawn`) | is_test |
+At least one of code, promo code or link.
+
+**coupon_target** | coupon_id | email_sha256 | — the hashed list for `emails` coupons. Matched against `public.email_sha256(app_user.email)` (an indexed SQL function); addresses are never stored from the list.
+
+**coupon_use** | coupon_id | user_id | used_at | — "I used it", so used coupons sort last. Counts only are shown to staff.
+
+`public.coupon_recipients(coupon_id)` returns (household, person, item) for a coupon: who it reaches and on which item it shows. Nothing about recipients is returned to the manufacturer.
+
+**feedback** | id | user_id | category | first_rating | rating | status (`open, answered, resolved`) | app_version | last_message_at | resolved_at, resolved_by | is_test |
+**feedback_message** | id | feedback_id | author (`user, staff`) | author_id | body | created_at |
+The first rating is kept so the console can compare it with the rating after staff help.
+
+Settings: `reviews` (public), `moderation.blocked_words`, `moderation.photo_check`, `coupons`, `feedback` (public). Alert kinds `coupon.offer` and `feedback.reply`.
 
 ### webhook_endpoint / webhook_delivery
 | endpoint: id, org_id, url, events text[], secret_ref, is_active |

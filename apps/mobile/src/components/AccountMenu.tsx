@@ -73,6 +73,8 @@ function AccountMenu({
       | '/account/help'
       | '/account/privacy'
       | '/account/about'
+      | '/account/coupons'
+      | '/account/feedback'
       | '/debug',
   ): void;
   close(then?: () => void): void;
@@ -171,8 +173,24 @@ function AccountMenu({
         />
       </MenuGroup>
 
+      <MenuGroup title={a.sectionShopping}>
+        <MenuRow
+          icon="pricetags-outline"
+          label={a.coupons}
+          detail={a.couponsDetail}
+          onPress={() => go('/account/coupons')}
+          last
+        />
+      </MenuGroup>
+
       <MenuGroup title={a.sectionHelp}>
         <MenuRow icon="help-circle-outline" label={a.help} onPress={() => go('/account/help')} />
+        <MenuRow
+          icon="chatbubbles-outline"
+          label={a.feedback}
+          detail={a.feedbackDetail}
+          onPress={() => go('/account/feedback')}
+        />
         <MenuRow icon="shield-checkmark-outline" label={a.privacy} onPress={() => go('/account/privacy')} />
         <MenuRow
           icon="information-circle-outline"

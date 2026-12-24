@@ -44,6 +44,10 @@ export function Shell({ children }: { children: ReactNode }) {
             <div className="group">Manufacturers</div>
             {link('/partners', 'Organisations')}
             {link('/partners/submissions', 'Submissions and review')}
+            {link('/coupons', 'Coupons')}
+            <div className="group">Community</div>
+            {link('/reviews', 'Reviews')}
+            {link('/feedback', 'Feedback')}
             <div className="group">Pipeline</div>
             {link('/recalls', 'Recalls')}
             {link('/recalls/import', 'Import recalls (CSV)')}

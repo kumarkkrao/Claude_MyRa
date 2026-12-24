@@ -23,4 +23,8 @@ export * from './receipt-read.js';
 export * from './imports.js';
 export * from './media.js';
 export * from './order-email.js';
+export * from './moderation.js';
+export * from './reviews.js';
+export * from './coupons.js';
+export * from './feedback.js';
 export * from './email-import.js';

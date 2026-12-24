@@ -285,6 +285,8 @@ from (values
   ('free', 'import.receipt', 'true'),
   ('free', 'item.photos', 'true'),
   ('free', 'import.email', 'true'),
+  ('free', 'reviews.post', 'true'),
+  ('free', 'coupons.view', 'true'),
   ('free', 'community.reports', 'true'),
   ('premium', 'products.max', '{"limit":null}'),
   ('premium', 'household.members.max', '{"limit":6}'),
@@ -300,10 +302,50 @@ from (values
   ('premium', 'import.receipt', 'true'),
   ('premium', 'item.photos', 'true'),
   ('premium', 'import.email', 'true'),
+  ('premium', 'reviews.post', 'true'),
+  ('premium', 'coupons.view', 'true'),
   ('premium', 'community.reports', 'true')
 ) as e(plan_key, feature_key, value)
 join public.plan p on p.key = e.plan_key
 on conflict (plan_id, feature_key) do nothing;
+
+-- Reviews, coupons and feedback (migration 20261225000019) ----------------------
+insert into public.app_setting (key, value, description, is_public) values
+  ('reviews',
+   '{"enabled": true, "max_photos": 3, "max_length": 2000, "auto_hide_reports": 3, "names": "first_name_initial"}',
+   'Product reviews. max_photos: pictures per review; max_length: characters of text; auto_hide_reports: reports from different people that hide a review until staff look; names: how reviewers are shown (first_name_initial or anonymous).',
+   true),
+  ('moderation.blocked_words',
+   '{"words": ["fuck*", "motherfuck*", "shit*", "bullshit", "bitch*", "bastard*", "asshole*", "dickhead*", "cunt*", "cock", "cocks", "cocksuck*", "pussy", "pussies", "dick", "dicks", "twat*", "wank*", "whore*", "slut*", "porn*", "nude*", "nudes", "blowjob*", "handjob*", "dildo*", "jizz*", "cum", "cumshot*", "boob", "boobs", "tits", "titties", "nigger*", "nigga*", "faggot*", "fag", "fags", "retard", "retards", "kike*", "spic", "spics", "chink*", "tranny", "kill yourself", "kys"]}',
+   'Words and phrases a review may not contain. Matching ignores case, accents, look-alike characters (sh1t, $hit), repeated letters (shiiit) and spaced-out letters (s h i t), but only whole words: "Scunthorpe" and "class" are fine. A word ending in * also blocks longer words that start with it (fuck* blocks fucking). Add a word to block it from the next review on.',
+   false),
+  ('moderation.photo_check',
+   '{"enabled": true, "block": {"Porn": 0.7, "Hentai": 0.7, "Sexy": 0.9}, "hold": {"Porn": 0.25, "Hentai": 0.25, "Sexy": 0.6}}',
+   'Screening of review photos on MERA''s own server (an open image model, nothing leaves MERA). Each photo gets a probability per class; reaching a block score refuses the photo, reaching a hold score keeps it hidden until staff approve it (console: Reviews). enabled false shows photos without screening.',
+   false),
+  ('coupons',
+   '{"enabled": true, "max_active_per_org": 200, "max_email_hashes": 100000, "max_valid_days": 366, "notify_targeted": true}',
+   'Manufacturer coupons. max_active_per_org: active coupons an organisation may have; max_email_hashes: hashed email addresses per coupon; max_valid_days: longest a coupon may run; notify_targeted: alert the people a recall or email-list coupon is for (they can turn coupon alerts off).',
+   false),
+  ('feedback',
+   '{"categories": ["app", "recalls", "reminders", "products", "coupons", "other"], "max_length": 4000}',
+   'Feedback from people to MERA. categories: the topics they choose from (labels are in the app''s text files); max_length: characters per message.',
+   true)
+on conflict (key) do nothing;
+
+insert into public.notification_template (event_type, channel, language, subject, body, variables) values
+  ('coupon.offer', 'push',  'en', null, '{{brand}}: {{offer}}. {{title}}', '{brand,offer,title,coupon_id,item_id}'),
+  ('coupon.offer', 'inapp', 'en', 'Coupon from {{brand}}', '{{offer}}: {{title}}', '{brand,offer,title,coupon_id,item_id}'),
+  ('feedback.reply', 'push',  'en', null, 'MERA replied to your feedback', '{feedback_id,preview}'),
+  ('feedback.reply', 'inapp', 'en', 'MERA replied to your feedback', '{{preview}}', '{feedback_id,preview}'),
+  ('feedback.reply', 'email', 'en', 'MERA replied to your feedback', 'Hello,
+
+We replied to your feedback:
+
+{{preview}}
+
+Open MERA and tap ☰ → Feedback to read it all and answer.', '{feedback_id,preview}')
+on conflict do nothing;
 
 -- Feature flags --------------------------------------------------------------------
 insert into public.feature_flag (key, description, is_enabled, default_value, rules) values
@@ -344,7 +386,7 @@ insert into public.app_setting (key, value, description, is_public) values
   ('admin.require_mfa', 'true', 'Require two-factor (AAL2) sessions for the admin console.', false),
   ('api.rate_limit', '{"per_minute":120,"burst":60}', 'Per-principal API rate limit.', false),
   ('scheduler.tick_seconds', '60', 'How often the worker checks schedules.', false),
-  ('notify.default_channels', '{"recall.exact":["inapp","push","email"],"recall.likely":["inapp","push","email"],"recall.possible":["inapp","push"],"expiry.reminder":["inapp","push","email"],"import.email":["inapp","push"],"test":["inapp","push","email"]}', 'Channels each event type uses until the user chooses (in-app is always on).', false),
+  ('notify.default_channels', '{"recall.exact":["inapp","push","email"],"recall.likely":["inapp","push","email"],"recall.possible":["inapp","push"],"expiry.reminder":["inapp","push","email"],"import.email":["inapp","push"],"coupon.offer":["inapp","push"],"feedback.reply":["inapp","push","email"],"test":["inapp","push","email"]}', 'Channels each event type uses until the user chooses (in-app is always on).', false),
   ('notify.retry', '{"max_attempts":5,"base_seconds":30,"max_seconds":3600}', 'Delivery retries with exponential backoff.', false),
   ('notify.fallback_order', '["push","email","sms"]', 'Channel to fall back to when one keeps failing.', false),
   ('notify.email.from', '"MERA <alerts@mera.test>"', 'From address for email alerts (mera.test is a placeholder until there is a domain).', false),

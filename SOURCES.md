@@ -136,3 +136,12 @@ Recorded answers for tests: `packages/domain/test/fixtures/lookup/`.
 ### Note for this build environment only
 Node's built-in `fetch` here must be run with `NODE_USE_ENV_PROXY=1` to use the environment's proxy. On the owner's PC and on servers it connects directly; no setting is needed.
 
+
+## Libraries that hold data or models (2026-12-24)
+
+| Library | Use | Licence | Network |
+|---|---|---|---|
+| NSFWJS 4.4.0 with TensorFlow.js 4.22.0 | Screens review photos (Neutral, Drawing, Sexy, Porn, Hentai scores). The MobileNetV2 model ships inside the npm package. | MIT (NSFWJS), Apache-2.0 (TensorFlow.js) | None: runs on the API's CPU, about 1 s a photo after a 1 s first load |
+| bwip-js 4.11 | Draws coupon codes (EAN-13, UPC-A, Code 128, GS1-128, GS1 DataBar, QR, DataMatrix) as PNG | MIT | None |
+
+The blocked word list in `moderation.blocked_words` is MERA's own short starter list (English). It should be extended (and other languages added) in the console before launch.

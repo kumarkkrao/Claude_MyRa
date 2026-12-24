@@ -33,7 +33,7 @@ export async function loadMediaSettings(sql: Sql | TxSql): Promise<MediaSettings
   };
 }
 
-export type PhotoKind = 'product' | 'receipt';
+export type PhotoKind = 'product' | 'receipt' | 'review';
 
 export interface ItemPhoto {
   id: string;

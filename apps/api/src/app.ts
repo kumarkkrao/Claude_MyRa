@@ -1,12 +1,13 @@
 import { OpenAPIHono } from '@hono/zod-openapi';
 import { DomainError } from '@mera/domain';
-import { defaultMediaDir, localMediaStore } from '@mera/media';
+import { defaultMediaDir, localMediaStore, mediaSigner, nsfwScreener } from '@mera/media';
 import { cors } from 'hono/cors';
 import { secureHeaders } from 'hono/secure-headers';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import { createVerifier, type TokenVerifier } from './auth.js';
 import { authenticate, idempotency, rateLimit, trace } from './middleware/core.js';
 import { adminRoutes } from './routes/admin.js';
+import { engagementRoutes } from './routes/engagement.js';
 import { importRoutes } from './routes/imports.js';
 import { photoRoutes } from './routes/photos.js';
 import { itemRoutes } from './routes/items.js';
@@ -23,6 +24,8 @@ export function createApp(given: AppDeps, verifier: TokenVerifier = createVerifi
   const deps: AppDeps = {
     ...given,
     media: given.media ?? localMediaStore(defaultMediaDir({ MEDIA_DIR: given.env.MEDIA_DIR })),
+    screener: given.screener ?? nsfwScreener(),
+    signer: given.signer ?? mediaSigner(given.env.MEDIA_URL_SECRET),
   };
   const app = new OpenAPIHono<AppEnv>({
     defaultHook: (result, c) => {
@@ -43,7 +46,11 @@ export function createApp(given: AppDeps, verifier: TokenVerifier = createVerifi
   // other response keeps the default same-origin rule.
   const headers = secureHeaders();
   const mediaHeaders = secureHeaders({ crossOriginResourcePolicy: 'cross-origin' });
-  app.use('*', (c, next) => (c.req.path.startsWith('/v1/media/') ? mediaHeaders(c, next) : headers(c, next)));
+  app.use('*', (c, next) =>
+    c.req.path.startsWith('/v1/media/') || c.req.path.startsWith('/v1/coupon-codes/')
+      ? mediaHeaders(c, next)
+      : headers(c, next),
+  );
   app.use(
     '*',
     cors({
@@ -68,6 +75,7 @@ export function createApp(given: AppDeps, verifier: TokenVerifier = createVerifi
   app.route('/', itemRoutes(deps));
   app.route('/', importRoutes(deps));
   app.route('/', photoRoutes(deps));
+  app.route('/', engagementRoutes(deps));
   app.route('/', adminRoutes(deps));
   app.route('/', pipelineRoutes(deps));
   app.route('/', catalogAdminRoutes(deps));

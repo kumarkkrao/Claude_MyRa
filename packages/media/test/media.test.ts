@@ -48,3 +48,18 @@ describe('photos', () => {
     expect(s.verify('p1', 'full', exp, q.get('sig')!, now + 61 * 60_000)).toBe(false);
   });
 });
+
+describe('photo screening', () => {
+  it('passes ordinary product photos, and applies the configured limits', async () => {
+    const { nsfwScreener, screenVerdict } = await import('../src/index.js');
+    const fixtures = new URL('../../ocr/test/fixtures/', import.meta.url);
+    const { readFile } = await import('node:fs/promises');
+    const scores = await nsfwScreener().screen(await readFile(new URL('pack-back-photo.jpg', fixtures)));
+    expect(scores.Neutral).toBeGreaterThan(0.5);
+    const rules = { enabled: true, block: { Porn: 0.7 }, hold: { Porn: 0.25, Sexy: 0.6 } };
+    expect(screenVerdict(scores, rules)).toBe('visible');
+    expect(screenVerdict({ Porn: 0.3 }, rules)).toBe('held');
+    expect(screenVerdict({ Porn: 0.8 }, rules)).toBe('blocked');
+    expect(screenVerdict({ Sexy: 0.61 }, rules)).toBe('held');
+  }, 60_000);
+});

@@ -6,7 +6,7 @@ The one page that says where MERA stands. It is updated with every change that i
 
 The dated history, with the reasons for each decision, is in [PROGRESS.md](../PROGRESS.md). The daily test is in [CHEATSHEET.md](CHEATSHEET.md).
 
-Last updated: 2026-12-24 (app redesign: tab bar, Account menu, notification settings).
+Last updated: 2026-12-24 (reviews, coupons and feedback; product page sections).
 
 Legend: **Done** = built, tested and checked by the owner on the phone or console. **Built** = built and tested here, not yet checked by the owner. **Partly** = some of it works; the rest is listed in To do.
 
@@ -63,6 +63,15 @@ Legend: **Done** = built, tested and checked by the owner on the phone or consol
 | Manufacturer recalls by email (template, approved senders); pasted into the console for now | 5 | Partly: real inbound mail needs a mail service |
 | Recall CSV import in the console | 5 | Done |
 | Plan product limit with an upgrade prompt | 4 | Done (upgrade itself: To do) |
+| Product page in sections: recall cards and photos on top, then **Details / Reviews ★ / Coupons (n)** | – | Built |
+| Reviews: stars, title, text, up to 3 photos (`reviews.max_photos`); only people who have the product; one each, editable; reports hide a review at 3 (`reviews.auto_hide_reports`) | 6 | Built |
+| Blocking rude text (word list `moderation.blocked_words`, catches disguises like `sh1t`) and explicit photos (open image model on MERA's server; refuse / hold for staff / show, thresholds in `moderation.photo_check`) | 6 | Built |
+| Console → Community → **Reviews**: reports, hidden reviews, held photos (approve or reject) | 6 | Built |
+| Manufacturer coupons by API (`coupons:write` key scope) and by email; for everyone with the product, for the people one of their recalls affects (replacement), or for a hashed email list; alerts for targeted ones | – | Built (email: pasted into the console until there is a mail service) |
+| Coupons in the app: on the product page and ☰ → **My coupons**; full-screen coupon with the code to scan (screen brightened), promo code with Copy, the maker's link, terms, "I used it" | – | Built |
+| Console → Manufacturers → **Coupons**: list with counts only, withdraw, email template | – | Built |
+| Feedback: ☰ → **Send feedback** (stars, topic, message); conversations with replies; change the rating later | – | Built |
+| Console → Community → **Feedback**: reply (the person is alerted), reply and resolve, average first rating vs rating now | – | Built |
 
 ---
 
@@ -83,7 +92,8 @@ Legend: **Done** = built, tested and checked by the owner on the phone or consol
 | Dark mode | To do |
 
 ### Phase 3 (now)
-1. **Owner check of 3.4, 3.5 and the new look** on the phone: pack photos, kept receipts, item photos, order emails, and the tabs and Account menu (Cheat sheet steps 13a–13e).
+1. **Owner check of 3.4, 3.5, the new look, reviews, coupons and feedback** on the phone and console (Cheat sheet steps 13a–13h). Coupons need a new sandbox key: older keys lack the `coupons:write` scope.
+1a. **Extend the blocked word list** (`moderation.blocked_words`) before launch: it is a short English starter list. Other languages need their own words.
 2. **Phase 3 run-through** with [docs/demo/phase-3.md](demo/phase-3.md) once 1 is done.
 3. **Development build for the phone.** Needed for push on Android: Expo Go cannot receive push there.
 4. **Inbound mail service** on MERA's own domain, so forwarded order emails and manufacturer recall emails arrive by themselves (owner to choose; see COST-PLAN).

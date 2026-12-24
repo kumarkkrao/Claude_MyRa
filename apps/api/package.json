@@ -20,6 +20,7 @@
     "@mera/domain": "workspace:*",
     "@mera/media": "workspace:*",
     "@mera/ocr": "workspace:*",
+    "bwip-js": "^4.11.4",
     "hono": "^4.13.0",
     "jose": "^6.1.0",
     "zod": "^4.1.0"
@@ -27,7 +28,7 @@
   "devDependencies": {
     "@mera/test-kit": "workspace:*",
     "@types/node": "^22.18.0",
-    "tsx": "^4.20.0",
-    "sharp": "0.35.6"
+    "sharp": "0.35.6",
+    "tsx": "^4.20.0"
   }
 }

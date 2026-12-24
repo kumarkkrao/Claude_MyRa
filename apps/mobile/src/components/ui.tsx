@@ -272,3 +272,57 @@ export function useColumns(): number {
   const { width } = useWindowDimensions();
   return width >= 700 ? 2 : 1;
 }
+
+/** A segmented switch between the sections of a screen (Details, Reviews, Coupons). */
+export function Segments<K extends string>({
+  value,
+  options,
+  onChange,
+}: {
+  value: K;
+  options: { key: K; label: string; badge?: string }[];
+  onChange(k: K): void;
+}) {
+  return (
+    <View
+      accessibilityRole="tablist"
+      style={{ flexDirection: 'row', backgroundColor: '#e7eaee', borderRadius: 12, padding: 3, gap: 3 }}
+    >
+      {options.map((o) => {
+        const on = o.key === value;
+        return (
+          <Pressable
+            key={o.key}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: on }}
+            accessibilityLabel={o.badge ? `${o.label}, ${o.badge}` : o.label}
+            onPress={() => onChange(o.key)}
+            style={{
+              flex: 1,
+              minHeight: 40,
+              borderRadius: 9,
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexDirection: 'row',
+              gap: 5,
+              paddingHorizontal: 6,
+              backgroundColor: on ? colors.surface : 'transparent',
+              boxShadow: on ? '0 1px 3px rgba(16,24,40,0.12)' : undefined,
+            }}
+          >
+            <Text
+              style={{ fontSize: 15, fontWeight: on ? '700' : '500', color: on ? colors.fg : colors.muted }}
+            >
+              {o.label}
+            </Text>
+            {o.badge && (
+              <Text style={{ fontSize: 12, color: on ? colors.accent : colors.muted, fontWeight: '600' }}>
+                {o.badge}
+              </Text>
+            )}
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}

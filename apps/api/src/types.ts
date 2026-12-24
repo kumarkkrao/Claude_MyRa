@@ -1,6 +1,6 @@
 import type { FetchFn, PartnerPrincipal } from '@mera/domain';
 import type { Sql } from '@mera/db';
-import type { MediaStore } from '@mera/media';
+import type { MediaStore, PhotoScreener, mediaSigner } from '@mera/media';
 import type { OcrEngine } from '@mera/ocr';
 import type { Env } from './env.js';
 
@@ -21,6 +21,10 @@ export interface AppDeps {
   ocr?: OcrEngine;
   /** Where private photos are kept; a local folder when not given (MEDIA_DIR). */
   media?: MediaStore;
+  /** Screens review photos; the open image model when not given (tests pass a fake). */
+  screener?: PhotoScreener;
+  /** Signs photo and coupon-code links; one for the whole API, made by createApp. */
+  signer?: ReturnType<typeof mediaSigner>;
 }
 
 export type AppEnv = {
