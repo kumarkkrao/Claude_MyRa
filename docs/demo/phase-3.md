@@ -13,12 +13,12 @@ Setup on Windows: `.\scripts\windows\start.ps1` (server, worker, admin and phone
 
 ## 1. Search the catalogue
 
-1. Phone → **Add an item → Food → Packaged food**. In the product name, type `PEANUT butter`, then `peanut-butter`, then `penut buter`.
+1. Phone → **Add** tab → **Food → Packaged food**. In the product name, type `PEANUT butter`, then `peanut-butter`, then `penut buter`.
 2. Each finds the same catalogue product (case, punctuation and typos are ignored). Verified products come first.
 
 ## 2. Scan a barcode, and a GS1 DataMatrix
 
-1. Phone → **Scan**. Scan a real product's barcode (or type it). A product MERA knows opens the form filled in; an unknown one is looked up in Open Food Facts and the form is filled from it, marked with where it came from. Check and **Save**.
+1. Phone → **Add** tab → **Scan a barcode**. Scan a real product's barcode (or type it). A product MERA knows opens the form filled in; an unknown one is looked up in Open Food Facts and the form is filled from it, marked with where it came from. Check and **Save**.
 2. Scan the same barcode as a second test account (or ask someone else): it is found in MERA's catalogue at once, without an outside lookup (console → **Catalogue → Products** shows its source).
 3. A medicine box with a square DataMatrix: one scan fills the barcode, lot, expiry and serial number.
 
@@ -30,7 +30,7 @@ Setup on Windows: `.\scripts\windows\start.ps1` (server, worker, admin and phone
 
 ## 4. Fill in from photos (one side of the pack at a time)
 
-1. Phone → **Add an item → Food → Packaged food**. The **Fill in from photos** card lists what MERA needs: product, barcode, lot, expiry and best-before.
+1. Phone → **Add** tab → **Food → Packaged food**. The **Fill in from photos** card lists what MERA needs: product, barcode, lot, expiry and best-before.
 2. **Take a photo** of the side with the barcode. Product and barcode turn ✓, and the card says what is still missing.
 3. Turn the pack and photograph where the lot and date are printed. The lot and dates turn ✓: "Everything MERA needs to watch for recalls is filled in."
 4. With no barcode in the photo, the biggest print on the front is offered as brand and name ("only a guess": tap **Use this**).
@@ -38,21 +38,21 @@ Setup on Windows: `.\scripts\windows\start.ps1` (server, worker, admin and phone
 
 ## 5. A receipt photo
 
-1. Phone → My items → **Add from a receipt photo**. Leave **Keep the receipt with the products I add** on, and photograph a receipt, flat and in good light.
+1. Phone → **Add** tab → **Receipt photo**. Leave **Keep the receipt with the products I add** on, and photograph a receipt, flat and in good light.
 2. The products are listed with quantity and price; totals, tax and payment lines are left out. A line MERA recognises says "MERA has: …".
 3. **Add** a line: the form has the shop, date, unit price and quantity. Save: back on the list the line shows **✓ Added**. The item page shows the receipt under **Receipt**.
 
 ## 6. An order email
 
 1. Open a real order confirmation in your email app, select all its text and copy it.
-2. Phone → My items → **Add from an order email** → paste it → **Find the products**.
+2. Phone → **Add** tab → **Order email** → paste it → **Find the products**.
 3. The products are listed with the shop, order number, quantities and prices. **Add** one; the order shows "1 of N products added" under **Order emails**.
 4. The same screen shows your own import address (`…@in.mera.test`). Forwarding to it starts working once MERA has a mail service on its own domain (To do). Its handling is covered by tests: an order gives an in-app notice that opens the order; anything that is not an order is dropped without being stored.
 
 ## 7. Add from a recall link
 
 1. Console → **Recalls**: copy a recall's notice link (or a recall number such as `H-0289-2027`).
-2. Phone → **Add from a recall link**, paste it, **Find recall**, tap the product you have, choose its category, **Save**. The item opens already flagged.
+2. Phone → **Add** tab → **From a recall**, paste it, **Find recall**, tap the product you have, choose its category, **Save**. The item opens already flagged.
 
 ## 8. Duplicates and the catalogue
 

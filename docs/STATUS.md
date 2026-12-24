@@ -6,7 +6,7 @@ The one page that says where MERA stands. It is updated with every change that i
 
 The dated history, with the reasons for each decision, is in [PROGRESS.md](../PROGRESS.md). The daily test is in [CHEATSHEET.md](CHEATSHEET.md).
 
-Last updated: 2026-12-24 (3.5 order emails built; Phase 3 demo script written).
+Last updated: 2026-12-24 (app redesign: tab bar, Account menu, notification settings).
 
 Legend: **Done** = built, tested and checked by the owner on the phone or console. **Built** = built and tested here, not yet checked by the owner. **Partly** = some of it works; the rest is listed in To do.
 
@@ -68,8 +68,19 @@ Legend: **Done** = built, tested and checked by the owner on the phone or consol
 
 ## To do
 
+### App look (built 2026-12-24)
+| Area | State |
+|---|---|
+| Tab bar along the bottom: My items, Add, Alerts (red unread count), Account | Done |
+| My items: greeting, Recalled / To check / Expiring soon numbers that filter, search, filter chips, cards with category icons; two columns on a tablet or wide browser | Done |
+| Add tab: Scan, Type it or take photos, Receipt photo, Order email, From a recall, then the category list | Done |
+| Account: profile (name, country, time zone, language), household and plan (read only until Phase 4), notification settings, How MERA works, Privacy, About, Debug (test accounts and dev builds only), Sign out with a confirmation | Done |
+| Notification settings: push and email per kind of alert, saved per person and used when alerts are sent; push status and a test alert for this phone | Done |
+| Account deletion and data export | To do (before launch; the spec requires both) |
+| Dark mode | To do |
+
 ### Phase 3 (now)
-1. **Owner check of 3.4 and 3.5** on the phone: pack photos, kept receipts, item photos, order emails (Cheat sheet steps 13a–13d).
+1. **Owner check of 3.4, 3.5 and the new look** on the phone: pack photos, kept receipts, item photos, order emails, and the tabs and Account menu (Cheat sheet steps 13a–13e).
 2. **Phase 3 run-through** with [docs/demo/phase-3.md](demo/phase-3.md) once 1 is done.
 3. **Development build for the phone.** Needed for push on Android: Expo Go cannot receive push there.
 4. **Inbound mail service** on MERA's own domain, so forwarded order emails and manufacturer recall emails arrive by themselves (owner to choose; see COST-PLAN).

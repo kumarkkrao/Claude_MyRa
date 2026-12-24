@@ -1,10 +1,20 @@
 import { buildCategoryForm, t, type CategoryForm } from '@mera/config-engine';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, Linking, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
-import { LevelBadge } from '../../components/Bell';
+import {
+  ActivityIndicator,
+  Alert,
+  Linking,
+  RefreshControl,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { LevelBadge } from '../../components/LevelBadge';
 import { Button } from '../../components/Button';
-import { s } from '../../components/theme';
+import { colors, s } from '../../components/theme';
+import { CategoryIcon, Icon } from '../../components/ui';
 import { language, strings } from '../../i18n';
 import { ItemPhotos } from '../../components/ItemPhotos';
 import { api } from '../../lib/api';
@@ -56,7 +66,12 @@ function MatchCard({
         ? strings.levelHelp.likelyNoBatch
         : strings.levelHelp[m.level];
   return (
-    <View style={s.card}>
+    <View
+      style={[
+        s.card,
+        { borderLeftWidth: 4, borderLeftColor: m.level === 'exact' ? colors.danger : colors.warn },
+      ]}
+    >
       <LevelBadge level={m.level} />
       {help && <Text style={s.text}>{help}</Text>}
       <Text style={[s.text, { fontWeight: '600' }]}>{m.recall_title}</Text>
@@ -82,6 +97,7 @@ function MatchCard({
       {m.official_url && (
         <Button
           kind="secondary"
+          icon="open-outline"
           title={strings.item.official}
           onPress={() => void Linking.openURL(m.official_url!)}
         />
@@ -121,6 +137,7 @@ function MatchCard({
       {m.level !== 'not_affected' && m.status === 'new' && (
         <View style={s.row}>
           <Button
+            icon="checkmark"
             title={strings.item.mine}
             disabled={busy}
             onPress={() =>
@@ -129,6 +146,7 @@ function MatchCard({
           />
           <Button
             kind="secondary"
+            icon="close"
             title={strings.item.notMine}
             disabled={busy}
             onPress={() =>
@@ -152,7 +170,12 @@ export default function ItemScreen() {
       void reload();
     }, [reload]),
   );
-  if (!item) return <Text style={[s.screen, error ? s.error : s.muted]}>{error ?? '…'}</Text>;
+  if (!item)
+    return (
+      <View style={s.screen}>
+        {error ? <Text style={s.error}>{error}</Text> : <ActivityIndicator color={colors.accent} />}
+      </View>
+    );
   const form = bundle ? buildCategoryForm(bundle, item.category_id, { includeInactive: true }) : null;
   const open = item.matches.filter((m) => m.level !== 'not_affected' && m.status !== 'dismissed');
   const checked = item.matches.filter((m) => m.level === 'not_affected');
@@ -161,6 +184,20 @@ export default function ItemScreen() {
   // A vehicle's recalls are fetched from NHTSA just after it is saved; say so for a few minutes.
   const vehicle = form?.fields.some((f) => f.attribute.matching_identifier_type === 'VIN');
   const justAdded = item.created_at && Date.now() - new Date(item.created_at).getTime() < 10 * 60_000;
+  const iconOf = (categoryId: string) => {
+    const c = bundle?.categories.find((x) => x.id === categoryId);
+    return c?.icon ?? bundle?.categories.find((x) => x.id === c?.parent_id)?.icon;
+  };
+  const details: [string, string, string][] = (form?.sections ?? []).flatMap((sec) =>
+    sec.fields
+      .filter((f) => item.values[f.key] != null && item.values[f.key] !== '')
+      .map((f): [string, string, string] => [
+        f.key,
+        t(f.attribute.label, language, f.key),
+        showValue(item.values[f.key]) +
+          (f.key === 'expiry_date' && item.expiry_estimated ? ` (${strings.item.estimated})` : ''),
+      ]),
+  );
   const action = async (a: 'used' | 'discarded' | 'restore') => {
     await api('POST', `/v1/items/${item.id}/actions`, { action: a });
     void reload();
@@ -171,12 +208,23 @@ export default function ItemScreen() {
       refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void reload()} />}
     >
       <Stack.Screen options={{ title: productLabel(item.product) }} />
-      <Text style={s.h1}>{productLabel(item.product)}</Text>
-      <Text style={s.muted}>{categoryPath(bundle, item.category_id)}</Text>
+      <View style={[s.card, { flexDirection: 'row', gap: 14, alignItems: 'center' }]}>
+        <CategoryIcon icon={iconOf(item.category_id)} size={24} tone={open.length ? 'danger' : 'accent'} />
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={[s.h1, { fontSize: 22 }]}>{productLabel(item.product)}</Text>
+          <Text style={s.muted}>{categoryPath(bundle, item.category_id)}</Text>
+          {item.product.identifiers.length > 0 && (
+            <Text style={[s.muted, { fontSize: 13 }]} selectable>
+              {item.product.identifiers.map((i) => `${i.type} ${i.value}`).join(' · ')}
+            </Text>
+          )}
+        </View>
+      </View>
       <View style={s.row}>
         {item.status === 'active' && (
           <Button
             kind="secondary"
+            icon="create-outline"
             title={strings.item.edit}
             onPress={() =>
               router.push({
@@ -187,7 +235,8 @@ export default function ItemScreen() {
           />
         )}
         <Button
-          kind="secondary"
+          kind="danger"
+          icon="trash-outline"
           title={strings.item.delete}
           onPress={async () => {
             if (
@@ -205,9 +254,6 @@ export default function ItemScreen() {
         />
       </View>
       <ItemPhotos itemId={item.id} editable={item.status === 'active'} />
-      {item.product.identifiers.length > 0 && (
-        <Text style={s.muted}>{item.product.identifiers.map((i) => `${i.type} ${i.value}`).join(' · ')}</Text>
-      )}
       {open.map((m) => (
         <MatchCard
           key={m.id}
@@ -227,42 +273,73 @@ export default function ItemScreen() {
           {strings.item.notAffected}: {checked.map((m) => m.recall_title).join('; ')}
         </Text>
       )}
-      <Text style={s.h2}>{strings.item.details}</Text>
-      <View style={s.card}>
-        {form?.sections.flatMap((sec) =>
-          sec.fields
-            .filter((f) => item.values[f.key] != null && item.values[f.key] !== '')
-            .map((f) => (
-              <Text key={f.key} style={s.text}>
-                <Text style={s.muted}>{t(f.attribute.label, language, f.key)}: </Text>
-                {showValue(item.values[f.key])}
-                {f.key === 'expiry_date' && item.expiry_estimated ? ` (${strings.item.estimated})` : ''}
-              </Text>
-            )),
-        )}
+      <Text style={s.section}>{strings.item.details}</Text>
+      <View style={[s.card, { padding: 0, gap: 0 }]}>
+        {details.map(([key, label, value], i) => (
+          <View
+            key={key}
+            style={{
+              flexDirection: 'row',
+              gap: 12,
+              paddingHorizontal: 16,
+              paddingVertical: 11,
+              borderBottomWidth: i === details.length - 1 ? 0 : 1,
+              borderBottomColor: colors.line,
+            }}
+          >
+            <Text style={[s.muted, { flex: 2 }]}>{label}</Text>
+            <Text style={[s.text, { flex: 3 }]} selectable>
+              {value}
+            </Text>
+          </View>
+        ))}
       </View>
       {item.reminders.length > 0 && (
         <>
-          <Text style={s.h2}>{strings.item.reminders}</Text>
-          {item.reminders.map((r, i) => (
-            <Text key={i} style={s.muted}>
-              {r.remind_on} · {r.date_type} {r.target_date} · {r.status}
-            </Text>
-          ))}
+          <Text style={s.section}>{strings.item.reminders}</Text>
+          <View style={[s.card, { gap: 8 }]}>
+            {item.reminders.map((r, i) => (
+              <View key={i} style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+                <Icon
+                  name={r.status === 'sent' ? 'checkmark-circle' : 'time-outline'}
+                  size={18}
+                  color={colors.accent}
+                />
+                <Text style={[s.text, { flex: 1 }]}>
+                  {r.remind_on}
+                  <Text style={s.muted}>
+                    {' '}
+                    · {r.date_type} {r.target_date} · {r.status}
+                  </Text>
+                </Text>
+              </View>
+            ))}
+          </View>
         </>
       )}
       <View style={{ gap: 8, marginTop: 12 }}>
         {item.status === 'active' ? (
           <View style={s.row}>
-            <Button kind="secondary" title={strings.item.markUsed} onPress={() => void action('used')} />
             <Button
               kind="secondary"
+              icon="checkmark-circle-outline"
+              title={strings.item.markUsed}
+              onPress={() => void action('used')}
+            />
+            <Button
+              kind="secondary"
+              icon="trash-bin-outline"
               title={strings.item.markDiscarded}
               onPress={() => void action('discarded')}
             />
           </View>
         ) : (
-          <Button kind="secondary" title={strings.item.restore} onPress={() => void action('restore')} />
+          <Button
+            kind="secondary"
+            icon="refresh-outline"
+            title={strings.item.restore}
+            onPress={() => void action('restore')}
+          />
         )}
       </View>
     </ScrollView>

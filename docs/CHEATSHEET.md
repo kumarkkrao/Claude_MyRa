@@ -48,7 +48,7 @@ cd ~\claude_myra
 These stay in the database and are reused every day.
 
 1. **Test product.**
-   1. Phone → **Add an item → Food → Packaged food**.
+   1. Phone → **Add** tab → **Food → Packaged food**.
    2. Barcode `036000291483`, brand `TESTCO` (in capitals), name `granola bar 16oz`, then **Save**.
    3. It is saved as **Testco Granola Bar 16 oz**: names are tidied to one format.
 2. **Test manufacturer.** Console → **Manufacturers**:
@@ -73,11 +73,11 @@ $env:MERA_TEST_KEY = 'mera_pk_sb...'
 | # | Where | Do | Expect |
 |---|---|---|---|
 | 1 | Console → Overview, **Sources and runs**, **Admin alerts** | Look | Enabled sources' last runs succeeded; no new admin alerts |
-| 2 | Phone → **Scan** | Scan `036000291483` (type it if there is nothing to scan), then **Save** | The form opens already filled in as **Testco Granola Bar 16 oz**. Today's item is saved |
-| 3 | Phone → Add an item → Food → Packaged food, no barcode | Brand `Testco`, name `Granola Bars 16 oz`, **Save** | **"MERA already has … Is yours the same product?"** Tap **Yes, use this product** |
-| 4 | Phone → Scan | Scan any product at home twice | Known product: the form opens filled in. Unknown: filled in from Open Food Facts, or you type it |
+| 2 | Phone → **Add** tab → **Scan a barcode** | Scan `036000291483` (type it if there is nothing to scan), then **Save** | The form opens already filled in as **Testco Granola Bar 16 oz**. Today's item is saved |
+| 3 | Phone → **Add** tab → Food → Packaged food, no barcode | Brand `Testco`, name `Granola Bars 16 oz`, **Save** | **"MERA already has … Is yours the same product?"** Tap **Yes, use this product** |
+| 4 | Phone → Add → Scan a barcode | Scan any product at home twice | Known product: the form opens filled in. Unknown: filled in from Open Food Facts, or you type it |
 | 5 | Phone → Vehicles → Cars and trucks | Type only a VIN, e.g. `5FNRL6H75KB012345` | Make, model and year fill in, and the name shows **Honda Odyssey 2019**. Save; pull down after a minute: NHTSA recalls, each with **Check my VIN** |
-| 6 | Console → Test tools → **Simulate a recall** | Brand `Testco`, name `Granola Bar 16 oz`, barcode `036000291483`, lots `A1, A2`, **Publish simulated recall** | Within seconds the bell shows a new alert, and today's item shows **Probably recalled** |
+| 6 | Console → Test tools → **Simulate a recall** | Brand `Testco`, name `Granola Bar 16 oz`, barcode `036000291483`, lots `A1, A2`, **Publish simulated recall** | Within seconds the **Alerts** tab shows a new alert, and today's item shows **Probably recalled** |
 | 7 | Phone → today's item | Type lot `a1`, **Save and check again** | **Recalled 100/100** and a second alert |
 | 8 | PowerShell (2nd window, `cd ~\claude_myra`) | `.\scripts\windows\post-recall.ps1 -Brand Testco -Name "Granola Bar 16 oz" -Upc 036000291483` | `published`, and a new alert on the phone within seconds |
 | 9 | Console → Manufacturers → **Submissions → Process a recall email by hand** | From `recalls@testco.example`; paste the template below with today's recall number; **Process email** | "Published: matching users are being alerted now." A new alert on the phone |
@@ -85,10 +85,11 @@ $env:MERA_TEST_KEY = 'mera_pk_sb...'
 | 11 | Console → Catalogue → **Import CSV** | **Use an example** → **Check (dry run)** | Rows listed as new or known; nothing saved |
 | 12 | Console → Catalogue → **Duplicate queue** | Look | Pairs to decide with **Keep left / Keep right / Not duplicates** (empty is fine) |
 | 13 | Phone → today's granola item | **Edit details**, change the quantity, **Save changes**. Then **Remove item** on it and on today's car | The change shows; removed items leave My items (the products stay in the catalogue) |
-| 13a | Phone → Add an item → Food → Packaged food | **Fill in from photos → Take a photo** of the side of a real pack with the barcode; then turn it and photograph the side where the lot and dates are printed | The checklist ticks ✓ what was found (product, barcode, lot, dates) and says what is still missing. Leave **Keep these photos** on and Save: the item page shows the photos; swipe between them, tap one for full screen |
-| 13b | Phone → My items → **Add from a receipt photo** | Leave **Keep the receipt** on; photograph a real shop receipt, flat and in good light | The products listed with price and quantity (totals and tax left out). **Add** one: the form has the store, date and price; back on the list it shows **✓ Added**. Tap it: the item page shows the receipt under **Receipt** |
+| 13a | Phone → **Add** tab → Food → Packaged food | **Fill in from photos → Take a photo** of the side of a real pack with the barcode; then turn it and photograph the side where the lot and dates are printed | The checklist ticks ✓ what was found (product, barcode, lot, dates) and says what is still missing. Leave **Keep these photos** on and Save: the item page shows the photos; swipe between them, tap one for full screen |
+| 13b | Phone → **Add** tab → **Receipt photo** | Leave **Keep the receipt** on; photograph a real shop receipt, flat and in good light | The products listed with price and quantity (totals and tax left out). **Add** one: the form has the store, date and price; back on the list it shows **✓ Added**. Tap it: the item page shows the receipt under **Receipt** |
 | 13c | Phone → any item | **Add a photo**; then tap the photo → **Remove this photo** | The photo appears in the carousel, "Only your household can see these photos"; removing it takes it away |
-| 13d | Phone → My items → **Add from an order email** | Open a real order confirmation in your email app, select all its text, copy it; paste it here → **Find the products** | The products listed with quantity and price. **Add** one; back on the list it is ticked; the order shows "1 of N products added". (Your import address is shown too; forwarding starts working once MERA has a mail service.) |
+| 13d | Phone → **Add** tab → **Order email** | Open a real order confirmation in your email app, select all its text, copy it; paste it here → **Find the products** | The products listed with quantity and price. **Add** one; back on the list it is ticked; the order shows "1 of N products added". (Your import address is shown too; forwarding starts working once MERA has a mail service.) |
+| 13e | Phone → the four tabs along the bottom | Tap **My items**, **Add**, **Alerts**, **Account**. On My items tap the **To check** number, then type in **Search my items**. Account → **Profile**: type your name, **Save**. Account → **Notification settings**: turn **Possible recall → Email** on, leave the screen and come back | My items lists the most urgent first; the number filters, the search narrows it. The Alerts tab shows a red count of unread alerts. After the profile change, My items says **Hello, <your name>**. The switch stays as you left it |
 | 14 | Console → Test tools → **Clock override** (weekly is enough) | Add Food → Dairy `Milk` expiring in 10 days, then move your household `7` days | "Expiring in 3 days: Milk"; then press **Reset** and remove the milk |
 | 15 | Console → **Deliveries** and **Latency** | Look | Today's alerts *sent*, emails in the outbox, times in seconds |
 | 16 | Console → Configuration → **Categories** → `vehicles.tires` → `product_identity` (weekly) | Change a placeholder, save; switch away from Expo Go and back | The new text shows on the Tires form. Put it back afterwards |

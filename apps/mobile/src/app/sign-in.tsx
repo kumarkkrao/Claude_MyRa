@@ -1,9 +1,10 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, Text, TextInput } from 'react-native';
+import { ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '../components/Button';
-import { s } from '../components/theme';
+import { colors, s } from '../components/theme';
+import { Icon } from '../components/ui';
 import { strings } from '../i18n';
 import { ALLOW_DEV_TOKEN } from '../lib/env';
 import { supabase, useSession } from '../lib/session';
@@ -38,16 +39,33 @@ export default function SignIn() {
   };
 
   return (
-    <SafeAreaView style={{ flex: 1 }}>
-      <ScrollView contentContainerStyle={s.screen} keyboardShouldPersistTaps="handled">
-        <Text style={s.h1} accessibilityRole="header">
-          {strings.appName}
-        </Text>
-        <Text style={s.muted}>{strings.tagline}</Text>
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
+      <ScrollView
+        contentContainerStyle={[s.screen, { maxWidth: 480, justifyContent: 'center' }]}
+        keyboardShouldPersistTaps="handled"
+      >
+        <View style={{ alignItems: 'center', gap: 10, marginBottom: 12 }}>
+          <View
+            style={{
+              width: 72,
+              height: 72,
+              borderRadius: 22,
+              backgroundColor: colors.accent,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Icon name="shield-checkmark" size={38} color="#fff" />
+          </View>
+          <Text style={[s.h1, { fontSize: 32 }]} accessibilityRole="header">
+            {strings.appName}
+          </Text>
+          <Text style={[s.muted, { textAlign: 'center' }]}>{strings.tagline}</Text>
+        </View>
         {expired && <Text style={s.error}>{strings.signIn.expired}</Text>}
         {supabase ? (
-          <>
-            <Text style={s.h2}>{strings.signIn.title}</Text>
+          <View style={[s.card, { gap: 12 }]}>
+            <Text style={[s.h2, { marginTop: 0 }]}>{strings.signIn.title}</Text>
             <TextInput
               accessibilityLabel={strings.signIn.email}
               placeholder={strings.signIn.email}
@@ -75,13 +93,13 @@ export default function SignIn() {
               </>
             )}
             <Text style={s.muted}>{strings.signIn.socialSoon}</Text>
-          </>
+          </View>
         ) : (
           <Text style={s.muted}>{strings.signIn.notConfigured}</Text>
         )}
         {ALLOW_DEV_TOKEN && (
-          <>
-            <Text style={s.h2}>{strings.signIn.devToken}</Text>
+          <View style={[s.card, { gap: 12 }]}>
+            <Text style={[s.h2, { marginTop: 0 }]}>{strings.signIn.devToken}</Text>
             <TextInput
               accessibilityLabel={strings.signIn.devToken}
               style={[s.input, { minHeight: 80 }]}
@@ -99,7 +117,7 @@ export default function SignIn() {
                 router.replace('/home');
               }}
             />
-          </>
+          </View>
         )}
         {error ? <Text style={s.error}>{error}</Text> : null}
       </ScrollView>

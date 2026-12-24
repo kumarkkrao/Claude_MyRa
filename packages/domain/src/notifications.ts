@@ -365,3 +365,69 @@ export async function sendTestAlert(sql: Sql, actor: Actor, userId: string, chan
        order by channel`;
   });
 }
+
+/** The kinds of message a person can choose channels for, in the order the app shows them. */
+export const PREFERENCE_EVENTS = [
+  'recall.exact',
+  'recall.likely',
+  'recall.possible',
+  'expiry.reminder',
+  'import.email',
+] as const;
+/** Channels a person can switch (the in-app inbox is always on; SMS arrives in Phase 4). */
+export const PREFERENCE_CHANNELS = ['push', 'email'] as const;
+
+export interface NotificationPreference {
+  event_type: (typeof PREFERENCE_EVENTS)[number];
+  channel: (typeof PREFERENCE_CHANNELS)[number];
+  enabled: boolean;
+  /** true when the person has not chosen and the default applies. */
+  is_default: boolean;
+}
+
+/** Each kind of message × channel: the person's choice, or the default from `notify.default_channels`. */
+export async function getNotificationPreferences(sql: Sql, actor: Actor): Promise<NotificationPreference[]> {
+  if (actor.type !== 'user' || !actor.id) throw new DomainError('unauthenticated', 'Sign in required');
+  const defaults = await getSetting<Record<string, Channel[]>>(sql, 'notify.default_channels', {});
+  const rows = await sql<{ event_type: string; channel: string; enabled: boolean }[]>`
+    select event_type, channel, enabled from public.notification_preference where user_id = ${actor.id}`;
+  return PREFERENCE_EVENTS.flatMap((event_type) =>
+    PREFERENCE_CHANNELS.map((channel) => {
+      const own = rows.find((r) => r.event_type === event_type && r.channel === channel);
+      return {
+        event_type,
+        channel,
+        enabled: own ? own.enabled : (defaults[event_type] ?? ['inapp']).includes(channel),
+        is_default: !own,
+      };
+    }),
+  );
+}
+
+export const SetPreferencesInput = z.object({
+  preferences: z
+    .array(
+      z.object({
+        event_type: z.enum(PREFERENCE_EVENTS),
+        channel: z.enum(PREFERENCE_CHANNELS),
+        enabled: z.boolean(),
+      }),
+    )
+    .min(1)
+    .max(20),
+});
+
+export async function setNotificationPreferences(
+  sql: Sql,
+  actor: Actor,
+  raw: unknown,
+): Promise<NotificationPreference[]> {
+  if (actor.type !== 'user' || !actor.id) throw new DomainError('unauthenticated', 'Sign in required');
+  const input = SetPreferencesInput.parse(raw);
+  for (const p of input.preferences)
+    await sql`
+      insert into public.notification_preference (user_id, event_type, channel, enabled)
+      values (${actor.id}, ${p.event_type}, ${p.channel}, ${p.enabled})
+      on conflict (user_id, event_type, channel) do update set enabled = excluded.enabled, updated_at = now()`;
+  return getNotificationPreferences(sql, actor);
+}

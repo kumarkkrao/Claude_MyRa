@@ -1,29 +1,40 @@
-import { Pressable, Text } from 'react-native';
-import { s } from './theme';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { colors, s } from './theme';
+import { Icon, type IconName } from './ui';
 
 export function Button({
   title,
   onPress,
   kind = 'primary',
   disabled,
+  icon,
+  busy,
 }: {
   title: string;
   onPress(): void;
-  kind?: 'primary' | 'secondary';
+  kind?: 'primary' | 'secondary' | 'danger';
   disabled?: boolean;
+  icon?: IconName;
+  busy?: boolean;
 }) {
+  const primary = kind === 'primary';
+  const tint = primary ? '#fff' : kind === 'danger' ? colors.danger : colors.accent;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ disabled: !!disabled }}
-      disabled={disabled}
+      accessibilityState={{ disabled: !!disabled, busy: !!busy }}
+      disabled={disabled || busy}
       onPress={onPress}
       style={({ pressed }) => [
-        kind === 'primary' ? s.button : s.secondary,
+        primary ? s.button : s.secondary,
+        kind === 'danger' && { borderColor: '#f3c1bb' },
         { opacity: disabled ? 0.5 : pressed ? 0.8 : 1 },
       ]}
     >
-      <Text style={kind === 'primary' ? s.buttonText : s.secondaryText}>{title}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        {busy ? <ActivityIndicator color={tint} /> : icon && <Icon name={icon} size={20} color={tint} />}
+        <Text style={[primary ? s.buttonText : s.secondaryText, { color: tint }]}>{title}</Text>
+      </View>
     </Pressable>
   );
 }

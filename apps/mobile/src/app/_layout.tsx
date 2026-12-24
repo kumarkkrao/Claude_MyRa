@@ -1,29 +1,48 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { colors } from '../components/theme';
+import { strings } from '../i18n';
 import { ConfigProvider } from '../lib/config';
 import { SessionProvider } from '../lib/session';
+import { UnreadProvider } from '../lib/unread';
 
+/** Screens opened from a tab slide in above the tab bar, with a back button. */
 export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <SessionProvider>
         <ConfigProvider>
-          <StatusBar style="auto" />
-          <Stack screenOptions={{ headerBackTitle: 'Back' }}>
-            <Stack.Screen name="index" options={{ headerShown: false }} />
-            <Stack.Screen name="sign-in" options={{ title: 'Sign in', headerShown: false }} />
-            <Stack.Screen name="home" options={{ title: 'MERA', headerBackVisible: false }} />
-            <Stack.Screen name="add/index" options={{ title: 'Choose a category' }} />
-            <Stack.Screen name="add/[categoryId]" options={{ title: 'Add item' }} />
-            <Stack.Screen name="add/recall" options={{ title: 'Add from a recall link' }} />
-            <Stack.Screen name="add/scan" options={{ title: 'Scan a barcode' }} />
-            <Stack.Screen name="add/receipt" options={{ title: 'Add from a receipt' }} />
-            <Stack.Screen name="add/email" options={{ title: 'Add from an order email' }} />
-            <Stack.Screen name="item/[id]" options={{ title: '' }} />
-            <Stack.Screen name="inbox" options={{ title: 'Alerts' }} />
-            <Stack.Screen name="debug" options={{ title: 'Debug' }} />
-          </Stack>
+          <UnreadProvider>
+            <StatusBar style="dark" />
+            <Stack
+              screenOptions={{
+                headerBackTitle: 'Back',
+                headerTintColor: colors.accent,
+                headerTitleStyle: { color: colors.fg, fontWeight: '700' },
+                headerStyle: { backgroundColor: colors.surface },
+                headerShadowVisible: false,
+                contentStyle: { backgroundColor: colors.bg },
+              }}
+            >
+              <Stack.Screen name="index" options={{ headerShown: false }} />
+              <Stack.Screen name="sign-in" options={{ headerShown: false }} />
+              <Stack.Screen name="(tabs)" options={{ headerShown: false, title: strings.appName }} />
+              <Stack.Screen name="add/index" options={{ title: 'Choose a category' }} />
+              <Stack.Screen name="add/[categoryId]" options={{ title: 'Add item' }} />
+              <Stack.Screen name="add/recall" options={{ title: 'Add from a recall' }} />
+              <Stack.Screen name="add/scan" options={{ title: 'Scan a barcode' }} />
+              <Stack.Screen name="add/receipt" options={{ title: 'Add from a receipt' }} />
+              <Stack.Screen name="add/email" options={{ title: 'Add from an order email' }} />
+              <Stack.Screen name="item/[id]" options={{ title: '' }} />
+              <Stack.Screen name="account/profile" options={{ title: strings.profile.title }} />
+              <Stack.Screen name="account/notifications" options={{ title: strings.notifications.title }} />
+              <Stack.Screen name="account/help" options={{ title: strings.help.title }} />
+              <Stack.Screen name="account/privacy" options={{ title: strings.privacy.title }} />
+              <Stack.Screen name="account/about" options={{ title: strings.about.title }} />
+              <Stack.Screen name="debug" options={{ title: strings.debug.title }} />
+            </Stack>
+          </UnreadProvider>
         </ConfigProvider>
       </SessionProvider>
     </SafeAreaProvider>

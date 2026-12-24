@@ -3,8 +3,12 @@ import {
   DomainError,
   ensureUser,
   entitlementSummary,
+  getNotificationPreferences,
   getStaffRoles,
   listHouseholds,
+  PREFERENCE_CHANNELS,
+  PREFERENCE_EVENTS,
+  setNotificationPreferences,
   updateProfile,
 } from '@mera/domain';
 import { requireAuth } from '../middleware/core.js';
@@ -92,6 +96,52 @@ export function meRoutes(deps: AppDeps) {
       if (!hh) throw new DomainError('not_found', 'Household not found');
       return c.json(await entitlementSummary(deps.sql, user, hh, c.req.header('x-app-version')), 200);
     },
+  );
+
+  app.openapi(
+    createRoute({
+      method: 'get',
+      path: '/v1/me/notification-preferences',
+      tags: ['Me'],
+      security: bearer,
+      summary: 'Which channels each kind of message uses for me (my choice, or the default)',
+      responses: { 200: json(AnyObject, 'Preferences'), ...errorResponses },
+    }),
+    async (c) => c.json({ data: await getNotificationPreferences(deps.sql, await userActor(c, deps)) }, 200),
+  );
+
+  app.openapi(
+    createRoute({
+      method: 'put',
+      path: '/v1/me/notification-preferences',
+      tags: ['Me'],
+      security: bearer,
+      summary: 'Turn channels on or off per kind of message (the in-app inbox is always on)',
+      request: {
+        headers: IdempotencyHeader,
+        body: {
+          content: {
+            'application/json': {
+              schema: z.object({
+                preferences: z.array(
+                  z.object({
+                    event_type: z.enum(PREFERENCE_EVENTS),
+                    channel: z.enum(PREFERENCE_CHANNELS),
+                    enabled: z.boolean(),
+                  }),
+                ),
+              }),
+            },
+          },
+        },
+      },
+      responses: { 200: json(AnyObject, 'Preferences'), ...errorResponses },
+    }),
+    async (c) =>
+      c.json(
+        { data: await setNotificationPreferences(deps.sql, await userActor(c, deps), c.req.valid('json')) },
+        200,
+      ),
   );
 
   return app;

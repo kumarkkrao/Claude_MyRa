@@ -55,6 +55,17 @@ Dated history of the build. The current summary of built and to-do is [docs/STAT
   - **Gmail / Outlook connections** are not built: reading Gmail needs Google's restricted-scope verification and a paid security assessment (and Microsoft has its own review). Forwarding gives the same result for free. Kept in To do.
   - **Checked:** tests with five sample emails (schema.org markup, a forwarded email with "Qty" lines, an HTML table, "2 x" lines, a newsletter that is not an order), the forwarding hook (notice sent, unknown and old addresses dropped, other mail still goes to the recall path), privacy and retention. In a phone-sized browser: a pasted email gave three products; one added; the order list showed "1 of 3 products added".
 
+### App redesign: tab bar and Account menu (2026-12-24)
+
+- The app now looks like a phone app: a **tab bar** along the bottom (My items, Add, Alerts with a red unread count, Account), a new colour scheme with white cards on a soft grey background, icons throughout (`@expo/vector-icons`, part of Expo, no native build needed), and layouts that centre on a tablet or browser and show two columns of items there.
+- **My items**: greeting, three numbers (Recalled, To check, Expiring soon) that filter when tapped, search, filter chips, and cards with the category's icon (from the `category.icon` column).
+- **Add** tab: every way to add an item as tiles, then the category list (also restyled with icons).
+- **Alerts** tab: icon and colour by kind, unread marked with a coloured edge.
+- **Account** tab: profile card with initials and plan; Profile (name, country, time zone, language); Household and Plan (read only until Phase 4); **Notification settings**; How MERA works; Privacy and your data; About; Debug (test accounts and dev builds); Sign out with a confirmation.
+- **Notification settings** are real: `GET`/`PUT /v1/me/notification-preferences` keep push and email on or off per kind of alert (`recall.exact`, `recall.likely`, `recall.possible`, `expiry.reminder`, `import.email`), and the sender already honours them. The inbox is always on. Test: `apps/api/test/preferences.test.ts`.
+- Item page: header card with icon, icon buttons, Remove item in red, details as label/value rows, reminders as a list, match cards with a coloured edge.
+- Checked in a browser at phone (390 px) and tablet (1024 px) sizes: all tabs, item page, profile save, a notification switch kept after reload, sign-out confirmation.
+
 ### Phase 3 next
 
 - Optional: email posting and order forwarding end to end once MERA has its own domain and an inbound mail service (the pasted-email paths work now).

@@ -33,8 +33,8 @@ Open **Food → Dairy** in the app. Enter an expiry date of 2026-12-01 and a pur
 
 ## 3. Plans, trial and `can()`
 
-- The app's home screen shows **Plan: free · All features are on during the test period**. The **Debug** screen lists every feature with yes/no and the reason.
-- In **App settings**, edit `trial.all_features` to `{ "enabled": false, "plan_key": "premium" }`. Reopen Debug in the app: SMS, external lookup, sharing and alternatives switch to "not_in_plan", and products show a limit of 25. Set it back to `true`.
+- The app's **Account** tab shows the plan (**Free**) and *All features are on during the test period*. **Account → Debug and test tools** lists every feature with yes/no and the reason.
+- In **App settings**, edit `trial.all_features` to `{ "enabled": false, "plan_key": "premium" }`. Reopen Account → Debug and test tools: SMS, external lookup, sharing and alternatives switch to "not_in_plan", and products show a limit of 25. Set it back to `true`.
 - **Plans and prices** holds prices and trial days per store and period (placeholders at 0 for now).
 
 ## 4. The recall schedule changes without a deploy

@@ -4,6 +4,7 @@ import { language } from '../i18n';
 import { categoryTree } from '../lib/categories';
 import { useConfig } from '../lib/config';
 import { colors, s } from './theme';
+import { CategoryIcon, Icon, useColumns } from './ui';
 
 /**
  * The category tree to choose from. A main category with sub-categories is a heading: the sub-category
@@ -17,31 +18,55 @@ export function CategoryList({
   card?: boolean;
 }) {
   const { bundle } = useConfig();
+  const columns = useColumns();
   return (
-    <View style={{ gap: 12 }}>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
       {categoryTree(bundle).map(({ root, children }) => (
-        <View key={root.id} style={card ? s.card : undefined}>
-          {children.length ? (
-            <Text style={[s.text, { fontWeight: '600' }]}>{t(root.name, language, root.key)}</Text>
-          ) : (
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => onPick(root.id)}
-              style={{ paddingVertical: 4 }}
-            >
-              <Text style={{ color: colors.accent, fontSize: 16, fontWeight: '600' }}>
-                {t(root.name, language, root.key)}
-              </Text>
-            </Pressable>
-          )}
+        <View
+          key={root.id}
+          style={[
+            card ? [s.card, { padding: 0, gap: 0, overflow: 'hidden' as const }] : undefined,
+            { flexBasis: card && columns > 1 ? '48%' : '100%', flexGrow: 1 },
+          ]}
+        >
+          <Pressable
+            accessibilityRole={children.length ? 'header' : 'button'}
+            disabled={!!children.length}
+            onPress={() => onPick(root.id)}
+            style={({ pressed }) => ({
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 12,
+              padding: 12,
+              backgroundColor: pressed ? '#f2f4f7' : 'transparent',
+            })}
+          >
+            <CategoryIcon icon={root.icon} size={18} />
+            <Text style={[s.text, { fontWeight: '700', flex: 1 }]}>{t(root.name, language, root.key)}</Text>
+            {!children.length && <Icon name="chevron-forward" size={18} color={colors.muted} />}
+          </Pressable>
           {children.map((child) => (
             <Pressable
               key={child.id}
               accessibilityRole="button"
               onPress={() => onPick(child.id)}
-              style={{ paddingVertical: 8, paddingLeft: 12 }}
+              style={({ pressed }) => ({
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 12,
+                paddingVertical: 12,
+                paddingLeft: 60,
+                paddingRight: 12,
+                minHeight: 48,
+                borderTopWidth: 1,
+                borderTopColor: colors.line,
+                backgroundColor: pressed ? '#f2f4f7' : 'transparent',
+              })}
             >
-              <Text style={{ color: colors.accent, fontSize: 16 }}>{t(child.name, language, child.key)}</Text>
+              <Text style={{ color: colors.accent, fontSize: 16, flex: 1 }}>
+                {t(child.name, language, child.key)}
+              </Text>
+              <Icon name="chevron-forward" size={18} color={colors.muted} />
             </Pressable>
           ))}
         </View>
