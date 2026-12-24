@@ -78,7 +78,7 @@ Legend: **Done** = built, tested and checked by the owner on the phone or consol
 | Add tab: Scan, Type it or take photos, Receipt photo, Order email, From a recall, then the category list | Done |
 | ☰ menu (slides in from the left): profile card, Profile (name, country, time zone, language), household and plan (read only until Phase 4), notification settings, How MERA works, Privacy, About, Debug (test accounts and dev builds only), Sign out with a confirmation | Done |
 | Notification settings: push and email per kind of alert, saved per person and used when alerts are sent; push status and a test alert for this phone | Done |
-| A "browse all recalls" tab | Not built: decision Q14 shows recalls only for items in My items. Owner to decide |
+| A "browse all recalls" tab | Not built, by owner decision (2026-12-24): recalls show only for items in My items (decision Q14) |
 | Account deletion and data export | To do (before launch; the spec requires both) |
 | Dark mode | To do |
 
