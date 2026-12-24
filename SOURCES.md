@@ -112,7 +112,7 @@ Not fetched from a website, so nothing to verify upstream; each is a `push` sour
 | `partner.<slug>` (one per manufacturer) | `POST /v1/partner/recalls` with the organisation's API key, or email to the recall address in the template | `verified_manufacturer` (counts as official) | Organisation verified by staff; every product's brand approved for it; email only from an approved address and passing DKIM or SPF; first `require_review_first_n` recalls held for review. See docs/MANUFACTURERS.md. |
 | `admin.import` | Console → Import recalls (CSV), by staff | `official` | Dry run first; import refused while any row has a problem. |
 
-The inbound mail service is not chosen yet (it needs MERA's own domain). Until then, staff paste an email under Manufacturers → Submissions, which runs the same checks.
+The inbound mail service is not chosen yet (it needs MERA's own domain). It will also carry order emails forwarded to people's import addresses (`<token>@in.mera.test` for now, setting `import.email.domain`); the hook sends those to the order reader. Until then, staff paste an email under Manufacturers → Submissions, which runs the same checks.
 
 ## Phase 3 product lookups (verified 2026-12-23)
 

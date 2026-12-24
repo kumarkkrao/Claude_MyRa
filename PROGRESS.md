@@ -45,10 +45,19 @@ Dated history of the build. The current summary of built and to-do is [docs/STAT
   - Settings `media` (photos per item 12, size limits, link minutes); plan feature `item.photos` (Free and Premium). Tables `media_file`; `user_item_photo` and `import_job` link to it.
   - **Checked:** tests (pack photos with a barcode and a GS1 DataMatrix, straight and tilted; privacy, expired and altered links, limits, location data removed, a kept receipt on two items deleted only when both let go). In a phone-sized browser: two photos (front, then back) filled product, barcode, lot and both dates; the item page showed the photo; a kept receipt showed on the item added from it. Fixed on the way: an amount with a unit (price) showed as "[object Object]" on the item page; "Remove item" now asks on the web too.
 
+- **Shared with the household** (owner decision 2026-12-24): item photos and kept receipts are visible to the item's household; viewers only look.
+
+- **3.5 Order emails** (2026-12-24; not yet checked by the owner):
+  - My items → **Add from an order email**. Each person has their own import address (`<12 characters>@in.mera.test`, setting `import.email.domain`), with **Copy or share** and **New address** (the old one stops working at once). Forwarding works once MERA has a mail service on its own domain: the service posts each email to the same hook as manufacturer recall emails (`/webhooks/inbound-email`), and mail for an import address goes to the order reader. Until then, **Paste an order email** works.
+  - The reader takes the products from the schema.org order markup many shops include for mail apps (with barcodes when given), else from the text: "Qty: 2" lines, order tables and "2 x Name" lines. It also reads the shop (the original sender of a forwarded email, or "order from …"), the order number and the date. Totals, tax, shipping and payment lines are left out (`import.email.skip_words`).
+  - **Only order messages are read** (`import.email.order_words`); anything else, mail to an unknown address and mail over `max_per_day` is dropped without being stored. A forwarded order gives an in-app notice and push ("Your Brightmart order: 2 products to add"), which opens the order.
+  - Each order opens the same list as a receipt: each product with the catalogue match, shop, date, unit price and quantity filled into the add form; added lines are ticked; items record entry mode `email`. The email's text is cleared after `retention.email_days` (30); the lines stay. Order emails are visible to the household.
+  - **Gmail / Outlook connections** are not built: reading Gmail needs Google's restricted-scope verification and a paid security assessment (and Microsoft has its own review). Forwarding gives the same result for free. Kept in To do.
+  - **Checked:** tests with five sample emails (schema.org markup, a forwarded email with "Qty" lines, an HTML table, "2 x" lines, a newsletter that is not an order), the forwarding hook (notice sent, unknown and old addresses dropped, other mail still goes to the recall path), privacy and retention. In a phone-sized browser: a pasted email gave three products; one added; the order list showed "1 of 3 products added".
+
 ### Phase 3 next
 
-- Optional: email posting end to end once MERA has its own domain and an inbound mail service (the pasted-email path in the console works now).
-- 3.5 Email order import.
+- Optional: email posting and order forwarding end to end once MERA has its own domain and an inbound mail service (the pasted-email paths work now).
 - Demo script `docs/demo/phase-3.md`; a development build for the phone (needed for push on Android).
 
 ## Phase 2 — Alert pipeline and harness (done; owner run-through passed 2026-12-23 except push on the phone)

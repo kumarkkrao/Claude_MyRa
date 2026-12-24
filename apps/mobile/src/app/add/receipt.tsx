@@ -28,6 +28,8 @@ interface ReceiptImport {
   lines: ReceiptLine[];
   confidence?: number | null;
   media_id?: string | null;
+  kind?: 'receipt' | 'email';
+  order_number?: string | null;
 }
 
 /**
@@ -82,7 +84,7 @@ export default function Receipt() {
   const open = (line: ReceiptLine, categoryId: string) => {
     const p = line.product && line.product.category_id === categoryId ? line.product : null;
     const q = new URLSearchParams({
-      from: 'receipt',
+      from: receipt!.kind === 'email' ? 'email' : 'receipt',
       importId: receipt!.id,
       line: String(line.n),
       values: JSON.stringify(line.values),
@@ -92,13 +94,15 @@ export default function Receipt() {
     router.push(`/add/${categoryId}?${q.toString()}`);
   };
 
+  const isEmail = receipt?.kind === 'email';
   const money = (n: number | null) =>
     n === null ? '' : `${n.toFixed(2)}${receipt?.currency === 'USD' ? '' : ` ${receipt?.currency}`}`;
 
   return (
     <ScrollView contentContainerStyle={s.screen}>
-      <Stack.Screen options={{ title: strings.photo.receiptTitle }} />
-      {!receipt && (
+      <Stack.Screen options={{ title: isEmail ? strings.email.title : strings.photo.receiptTitle }} />
+      {!receipt && params.id && <ActivityIndicator />}
+      {!receipt && !params.id && (
         <>
           <Text style={s.muted}>{strings.photo.receiptHelp}</Text>
           <Toggle label={strings.photo.keepReceipt} value={keepPhoto} onChange={setKeep} />
@@ -126,9 +130,17 @@ export default function Receipt() {
               .replace('{date}', receipt.date ?? '—')
               .replace('{count}', String(receipt.lines.length))}
           </Text>
-          <Text style={s.muted}>
-            {receipt.media_id ? strings.photo.receiptKept : strings.photo.receiptNotKept}
-          </Text>
+          {isEmail ? (
+            receipt.order_number && (
+              <Text style={s.muted}>
+                {strings.email.orderNumber.replace('{number}', receipt.order_number)}
+              </Text>
+            )
+          ) : (
+            <Text style={s.muted}>
+              {receipt.media_id ? strings.photo.receiptKept : strings.photo.receiptNotKept}
+            </Text>
+          )}
           {receipt.confidence != null && receipt.confidence < 70 && (
             <Text style={s.note}>{strings.photo.lowConfidence}</Text>
           )}
@@ -166,14 +178,18 @@ export default function Receipt() {
               )}
             </View>
           ))}
-          <Button
-            kind="secondary"
-            title={strings.photo.another}
-            onPress={() => {
-              setReceipt(null);
-              router.setParams({ id: undefined });
-            }}
-          />
+          {isEmail ? (
+            <Button kind="secondary" title={strings.email.back} onPress={() => router.back()} />
+          ) : (
+            <Button
+              kind="secondary"
+              title={strings.photo.another}
+              onPress={() => {
+                setReceipt(null);
+                router.setParams({ id: undefined });
+              }}
+            />
+          )}
         </>
       )}
     </ScrollView>

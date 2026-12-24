@@ -12,7 +12,9 @@ export default function Inbox() {
   const open = async (e: InboxEntry) => {
     if (!e.read_at) await api('POST', '/v1/inbox/read', { ids: [e.id] }).catch(() => undefined);
     const itemId = (e.data.item_id as string | undefined) ?? (e.data.item_ids as string[] | undefined)?.[0];
+    const importId = e.data.import_id as string | undefined;
     if (itemId) router.push(`/item/${itemId}`);
+    else if (importId) router.push({ pathname: '/add/receipt', params: { id: importId } });
     else void reload();
   };
   return (

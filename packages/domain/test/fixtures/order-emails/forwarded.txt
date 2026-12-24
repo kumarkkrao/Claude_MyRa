@@ -1,0 +1,34 @@
+---------- Forwarded message ---------
+From: Shopwell <no-reply@orders.shopwell.com>
+Date: Sat, Dec 19, 2026 at 9:14 AM
+Subject: Your Shopwell order #SW8812734 has been placed
+To: <me@example.test>
+
+
+Hi Sam,
+
+Thank you for your order! We'll let you know when it ships.
+
+Order #SW8812734
+Ordered on December 19, 2026
+
+Arriving Tuesday
+Peanut Butter Creamy 40 oz
+Sold by: Shopwell
+Qty: 1
+$6.49
+
+Kids' Tylenol Grape Liquid 4 fl oz
+Qty: 2
+$17.98
+
+Sunvale Toddler Car Seat Cover
+Color: Grey
+Qty: 1
+$24.99
+
+Subtotal: $49.46
+Shipping: $0.00
+Estimated tax: $3.96
+Order total: $53.42
+Paid with Visa ending in 1234

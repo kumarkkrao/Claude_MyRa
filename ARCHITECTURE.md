@@ -320,7 +320,7 @@ The owner asked for a US-first build that keeps global in mind, with non-US item
 | Q5 | Prices and trial days live in `plan.prices` / `plan.trial_days`, edited in the console (seeded at 0). App setting `trial.all_features = {enabled: true, plan_key: "premium"}` gives every household Premium during testing; `can()` reports `viaTrial`. |
 | Q6 | Default: the community score threshold alone triggers "community reported" alerts (spec behaviour); moderators can intervene. Revisit in Phase 6. |
 | Q7 | Decided 2026-12-24 (Phase 3.4): photos are read on MERA's own server with Tesseract, and barcodes and GS1 codes in them decoded with zxing (both free, open source, work in Expo Go; a photo is dropped after reading unless the person keeps it with the item). Kept photos are visible only to the item's household (owner decision 2026-12-24), stored in a media store (local folder now, Supabase Storage or S3 later, `packages/media`) and served through expiring signed links. The endpoints also take text, so on-device recognition (ML Kit / Apple Vision in a development build) can be added later for speed and offline use. |
-| Q8 | Forwarding-address email import first; Gmail/Outlook after app verification. |
+| Q8 | Decided 2026-12-24 (Phase 3.5): a personal forwarding address (and paste in the app) first, read on MERA's server, order messages only. Gmail/Outlook read-only connections wait for Google's restricted-scope verification (paid security assessment) and Microsoft's review. |
 | Q9 | Open: choose external UPC providers after verification in Phase 3 (SOURCES.md). |
 | Q10 | Open: legal entity, privacy policy and disclaimer review before launch. |
 | Q11 | Yes: exact-match recall SMS is never dropped by rate limits. |

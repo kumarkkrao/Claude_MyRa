@@ -6,7 +6,10 @@ import {
   DomainError,
   getSetting,
   importRecallCsv,
+  importTokenOf,
   InboundEmail,
+  loadEmailImportSettings,
+  receiveOrderEmail,
   issuePartnerKey,
   listPartners,
   listSubmissions,
@@ -210,7 +213,17 @@ export function partnerRoutes(deps: AppDeps) {
       .digest();
     if (!timingSafeEqual(given, createHash('sha256').update(secret).digest()))
       return c.json({ error: { code: 'unauthenticated', message: 'Bad secret' } }, 401);
-    const body = InboundEmail.safeParse(await c.req.json().catch(() => null));
+    const raw = await c.req.json().catch(() => null);
+    // Mail for a person's import address is an order email; anything else is a recall email.
+    const to = InboundTo.safeParse(raw);
+    if (to.success && to.data.to.length) {
+      const { domain } = await loadEmailImportSettings(deps.sql);
+      if (importTokenOf(to.data.to, domain)) {
+        const res = await receiveOrderEmail(deps.sql, to.data, { traceId: c.get('traceId') });
+        return c.json({ status: res.status }, 200);
+      }
+    }
+    const body = InboundEmail.safeParse(raw);
     if (!body.success) return c.json({ error: { code: 'validation_failed', message: 'Invalid email' } }, 422);
     const res = await receiveRecallEmail(deps.sql, body.data, { traceId: c.get('traceId') });
     // Always 200, so the mail service does not retry mail MERA chose to ignore.
@@ -492,3 +505,14 @@ export function partnerAdminRoutes(deps: AppDeps) {
 
   return app;
 }
+
+/** The parts of an inbound email the order-email path reads (`to` may be one address or a list). */
+const InboundTo = z.object({
+  to: z
+    .union([z.string().max(2000), z.array(z.string().max(500)).max(50)])
+    .transform((v) => (Array.isArray(v) ? v : v.split(','))),
+  from: z.string().max(500).optional(),
+  subject: z.string().max(1000).optional(),
+  text: z.string().max(500_000).optional(),
+  html: z.string().max(2_000_000).optional(),
+});

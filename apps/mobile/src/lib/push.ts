@@ -64,8 +64,14 @@ export async function enablePush(ask = true): Promise<PushState> {
 /** Tapping a push opens the item it is about (or the inbox). */
 export function onNotificationTap(go: (path: string) => void): () => void {
   const sub = Notifications.addNotificationResponseReceivedListener((r) => {
-    const data = r.notification.request.content.data as { item_id?: string } | undefined;
-    go(data?.item_id ? `/item/${data.item_id}` : '/inbox');
+    const data = r.notification.request.content.data as { item_id?: string; import_id?: string } | undefined;
+    go(
+      data?.item_id
+        ? `/item/${data.item_id}`
+        : data?.import_id
+          ? `/add/receipt?id=${encodeURIComponent(data.import_id)}`
+          : '/inbox',
+    );
   });
   return () => sub.remove();
 }

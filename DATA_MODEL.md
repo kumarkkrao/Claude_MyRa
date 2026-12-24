@@ -256,6 +256,13 @@ Index `(remind_on, status)`; partial `WHERE status='pending'`.
 
 A receipt (Phase 3.4) is stored as `kind = 'receipt'`, `status = 'ready'`, with `extracted = { text, store, date, total, currency, lines: [{ n, text, name, quantity, price, barcode, product, values, item_id }] }`. `item_id` is set when the person adds that line (`POST /v1/items` with `import_line`). The hourly `imports.purge` task removes `text` once `purge_after` (now + `retention.receipt_days`) has passed and marks the import `completed`; the lines stay. `media_id` is set when the person chose to keep the receipt photo: each item added from it gets the photo (`user_item_photo`, kind `receipt`); a kept photo no item uses is deleted by the purge. Receipt imports are visible to the household. Label photos are never stored unless the person keeps them with the item.
 
+### email_import_address
+| user_id pk → app_user | token unique (12 characters a-z, 2-9) | created_at | rotated_at |
+
+A person's import address is `<token>@<import.email.domain>`. Rotating replaces the token; mail to the old one is dropped. No client access.
+
+Order emails (Phase 3.5) are stored as `import_job.kind = 'email_forward'` (forwarded or pasted), `status = 'ready'`, with `extracted = { text, subject, how (forwarded | pasted), method (schema.org | text), store, order_number, date, currency, lines }`, the lines in the same form as a receipt's. Cleared of `text` after `retention.email_days`.
+
 ### email_connection
 | id | user_id | provider (`gmail`,`outlook`) | scopes | token_ref (secret vault reference, never the token) | last_sync_at | status |
 

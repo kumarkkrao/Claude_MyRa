@@ -19,6 +19,7 @@ export default function RootLayout() {
             <Stack.Screen name="add/recall" options={{ title: 'Add from a recall link' }} />
             <Stack.Screen name="add/scan" options={{ title: 'Scan a barcode' }} />
             <Stack.Screen name="add/receipt" options={{ title: 'Add from a receipt' }} />
+            <Stack.Screen name="add/email" options={{ title: 'Add from an order email' }} />
             <Stack.Screen name="item/[id]" options={{ title: '' }} />
             <Stack.Screen name="inbox" options={{ title: 'Alerts' }} />
             <Stack.Screen name="debug" options={{ title: 'Debug' }} />

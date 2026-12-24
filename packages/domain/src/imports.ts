@@ -56,7 +56,7 @@ interface ReceiptSettings {
   fields: { date?: string; store?: string; price?: string; quantity?: string };
 }
 
-async function userContext(sql: Sql | TxSql, actor: Actor, feature: string) {
+export async function userContext(sql: Sql | TxSql, actor: Actor, feature: string) {
   if (actor.type !== 'user' || !actor.id) throw new DomainError('unauthenticated', 'Sign in required');
   const [h] = await memberHouseholds(sql, actor.id);
   if (!h) throw new DomainError('forbidden', 'No household');
@@ -196,7 +196,8 @@ export interface ReceiptImportLine {
 
 export interface ReceiptImport {
   id: string;
-  kind: 'receipt';
+  /** receipt: a receipt photo; email: an order email (forwarded or pasted). */
+  kind: 'receipt' | 'email';
   store: string | null;
   date: string | null;
   total: number | null;
@@ -205,6 +206,71 @@ export interface ReceiptImport {
   created_at: string;
   /** The kept receipt photo (each item added from it gets it too), or null. */
   media_id: string | null;
+  /** Order emails: the shop's order number and the email's subject. */
+  order_number?: string | null;
+  subject?: string | null;
+}
+
+/** Settings shared by receipt and order-email imports. */
+export interface ImportLineSettings {
+  match_min: number;
+  fields: { date?: string; store?: string; price?: string; quantity?: string };
+}
+
+/**
+ * Lines read from a receipt or an order email, each with the catalogue product it most likely is
+ * (by barcode, else by a similar name) and the add form's values (date, shop, unit price, quantity).
+ */
+export async function importLines(
+  sql: Sql,
+  cfg: ImportLineSettings,
+  read: {
+    date: string | null;
+    store: string | null;
+    currency: string;
+    lines: {
+      n: number;
+      text: string;
+      name: string;
+      quantity: number;
+      price: number | null;
+      barcode: string | null;
+      brand?: string | null;
+    }[];
+  },
+): Promise<ReceiptImportLine[]> {
+  const lines: ReceiptImportLine[] = [];
+  for (const l of read.lines) {
+    let id = l.barcode ? await findProductByIdentifier(sql, 'GTIN', l.barcode) : null;
+    if (!id) {
+      const q =
+        l.brand && !l.name.toLowerCase().startsWith(l.brand.toLowerCase()) ? `${l.brand} ${l.name}` : l.name;
+      const [hit] = await searchCatalog(sql, q, { limit: 1, minSimilarity: cfg.match_min });
+      id = hit?.id ?? null;
+    }
+    const p = id ? (await getProducts(sql, [id])).get(id) : undefined;
+    const values: Record<string, unknown> = {};
+    if (cfg.fields.date && read.date) values[cfg.fields.date] = read.date;
+    if (cfg.fields.store && read.store) values[cfg.fields.store] = read.store;
+    if (cfg.fields.price && l.price !== null)
+      values[cfg.fields.price] = {
+        value: Math.round((l.price / l.quantity) * 100) / 100,
+        unit: read.currency,
+      };
+    if (cfg.fields.quantity && l.quantity > 1) values[cfg.fields.quantity] = l.quantity;
+    lines.push({
+      n: l.n,
+      text: l.text,
+      name: l.name,
+      quantity: l.quantity,
+      price: l.price,
+      barcode: l.barcode,
+      product: p ? { id: p.id, brand: p.brand, name: p.name, category_id: p.category_id } : null,
+      values,
+      item_id: null,
+    });
+  }
+  return lines;
 }
 
 /**
@@ -236,30 +302,12 @@ export async function importReceipt(
     throw new DomainError('validation_failed', 'No product lines were found on this receipt', {
       errors: [{ field: 'image', code: 'no_lines', message: 'No product lines found' }],
     });
-  const lines: ReceiptImportLine[] = [];
-  for (const l of read.lines) {
-    let id = l.barcode ? await findProductByIdentifier(sql, 'GTIN', l.barcode) : null;
-    if (!id) {
-      const [hit] = await searchCatalog(sql, l.name, { limit: 1, minSimilarity: cfg.match_min });
-      id = hit?.id ?? null;
-    }
-    const p = id ? (await getProducts(sql, [id])).get(id) : undefined;
-    const values: Record<string, unknown> = {};
-    if (cfg.fields.date && read.date) values[cfg.fields.date] = read.date;
-    if (cfg.fields.store && read.store) values[cfg.fields.store] = read.store;
-    if (cfg.fields.price && l.price !== null)
-      values[cfg.fields.price] = {
-        value: Math.round((l.price / l.quantity) * 100) / 100,
-        unit: ctx.currency,
-      };
-    if (cfg.fields.quantity && l.quantity > 1) values[cfg.fields.quantity] = l.quantity;
-    lines.push({
-      ...l,
-      product: p ? { id: p.id, brand: p.brand, name: p.name, category_id: p.category_id } : null,
-      values,
-      item_id: null,
-    });
-  }
+  const lines = await importLines(sql, cfg, {
+    date: read.date,
+    store: read.store,
+    currency: ctx.currency,
+    lines: read.lines,
+  });
   const days = await getSetting<number>(sql, 'retention.receipt_days', 30);
   const extracted = {
     text: input.text,
@@ -296,7 +344,7 @@ export async function importReceipt(
   };
 }
 
-/** A receipt import of one of the user's households (without the raw text). */
+/** A receipt or order-email import of one of the user's households (without the raw text). */
 export async function getImport(sql: Sql, actor: Actor, id: string): Promise<ReceiptImport> {
   if (actor.type !== 'user' || !actor.id) throw new DomainError('unauthenticated', 'Sign in required');
   const households = (await memberHouseholds(sql, actor.id)).map((h) => h.id);
@@ -313,12 +361,13 @@ export async function getImport(sql: Sql, actor: Actor, id: string): Promise<Rec
     select j.id, j.kind, j.extracted, j.created_at,
            (select m.id from public.media_file m where m.id = j.media_id and m.deleted_at is null) as media_id
       from public.import_job j where j.id = ${id} and j.household_id in ${sql(households)}`;
-  if (!job || job.kind !== 'receipt' || !job.extracted)
+  if (!job || !IMPORT_KINDS[job.kind] || !job.extracted)
     throw new DomainError('not_found', 'Import not found');
-  const { store, date, total, currency, lines } = job.extracted;
+  const { store, date, total, currency, lines, order_number, subject } = job.extracted;
   return {
     id: job.id,
-    kind: 'receipt',
+    kind: IMPORT_KINDS[job.kind]!,
+    ...(job.kind === 'email_forward' && { order_number: order_number ?? null, subject: subject ?? null }),
     store,
     date,
     total,
@@ -329,7 +378,10 @@ export async function getImport(sql: Sql, actor: Actor, id: string): Promise<Rec
   };
 }
 
-/** Record that a receipt line became an item (called inside the item's transaction). */
+/** Import kinds people add lines from, as stored → as shown. */
+const IMPORT_KINDS: Record<string, 'receipt' | 'email'> = { receipt: 'receipt', email_forward: 'email' };
+
+/** Record that a receipt or order-email line became an item (called inside the item's transaction). */
 export async function markImportLine(
   tx: TxSql,
   householdId: string,
@@ -341,7 +393,7 @@ export async function markImportLine(
     update public.import_job
        set extracted = jsonb_set(extracted, ${['lines', String(ref.line), 'item_id']}::text[], to_jsonb(${itemId}::text)),
            updated_at = now()
-     where id = ${ref.job_id} and household_id = ${householdId} and kind = 'receipt'
+     where id = ${ref.job_id} and household_id = ${householdId} and kind in ('receipt', 'email_forward')
        and jsonb_typeof(extracted -> 'lines' -> ${ref.line}::int) = 'object'
      returning id, (select m.id from public.media_file m where m.id = media_id and m.deleted_at is null) as media_id`;
   if (!job) throw new DomainError('validation_failed', 'That receipt line was not found');

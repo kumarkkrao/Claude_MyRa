@@ -2,7 +2,11 @@ import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
 import {
   DomainError,
   getImport,
+  getImportAddress,
+  importOrderEmail,
   importReceipt,
+  listImports,
+  rotateImportAddress,
   loadOcrSettings,
   readLabel,
   userCan,
@@ -162,9 +166,87 @@ export function importRoutes(deps: AppDeps) {
     createRoute({
       security: bearer,
       method: 'get',
+      path: '/v1/imports',
+      tags: ['Imports'],
+      summary: "The household's recent receipts and order emails, newest first",
+      request: {
+        query: z.object({
+          kind: z.enum(['receipt', 'email']).optional(),
+          limit: z.coerce.number().int().min(1).max(100).optional(),
+        }),
+      },
+      responses: { 200: json(AnyObject, 'Imports'), ...errorResponses },
+    }),
+    async (c) => {
+      const actor = await userActor(c, deps);
+      return c.json({ data: await listImports(deps.sql, actor, c.req.valid('query')) }, 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      security: bearer,
+      method: 'get',
+      path: '/v1/imports/email-address',
+      tags: ['Imports'],
+      summary: 'My personal address for forwarding order emails (made on first use)',
+      responses: { 200: json(AnyObject, 'The address'), ...errorResponses },
+    }),
+    async (c) => c.json(await getImportAddress(deps.sql, await userActor(c, deps)), 200),
+  );
+
+  app.openapi(
+    createRoute({
+      security: bearer,
+      method: 'post',
+      path: '/v1/imports/email-address/rotate',
+      tags: ['Imports'],
+      summary: 'A new forwarding address; the old one stops working at once',
+      request: { headers: IdempotencyHeader },
+      responses: { 200: json(AnyObject, 'The new address'), ...errorResponses },
+    }),
+    async (c) => c.json(await rotateImportAddress(deps.sql, await userActor(c, deps)), 200),
+  );
+
+  app.openapi(
+    createRoute({
+      security: bearer,
+      method: 'post',
+      path: '/v1/imports/email',
+      tags: ['Imports'],
+      summary: 'Read a pasted order email into products to add',
+      description:
+        'Send the email as `text` (or `html`), with `subject` and `from` if known. Only order confirmations are read (`not_an_order` otherwise). The lines are kept like a receipt import; the email text is cleared after `retention.email_days`.',
+      request: {
+        headers: IdempotencyHeader,
+        body: {
+          content: {
+            'application/json': {
+              schema: z.object({
+                text: z.string().optional(),
+                html: z.string().optional(),
+                subject: z.string().optional(),
+                from: z.string().optional(),
+              }),
+            },
+          },
+        },
+      },
+      responses: { 201: json(AnyObject, 'The order import'), ...errorResponses },
+    }),
+    async (c) => {
+      const actor = await userActor(c, deps);
+      return c.json(await importOrderEmail(deps.sql, actor, c.req.valid('json')), 201);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      security: bearer,
+      method: 'get',
       path: '/v1/imports/{id}',
       tags: ['Imports'],
-      summary: 'A receipt import with its lines and which are already added',
+      summary: 'A receipt or order-email import with its lines and which are already added',
       request: { params: z.object({ id: z.uuid() }) },
       responses: { 200: json(AnyObject, 'The receipt import'), ...errorResponses },
     }),

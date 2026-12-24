@@ -401,11 +401,13 @@ export default function AddItem() {
             ? 'recall_page'
             : params.from === 'receipt'
               ? 'receipt'
-              : params.from === 'scan'
-                ? 'barcode'
-                : picked
-                  ? 'search'
-                  : 'manual',
+              : params.from === 'email'
+                ? 'email'
+                : params.from === 'scan'
+                  ? 'barcode'
+                  : picked
+                    ? 'search'
+                    : 'manual',
         product: derived
           ? {}
           : picked
@@ -428,7 +430,7 @@ export default function AddItem() {
       if (keepShots && shots.length && (await uploadItemPhotos(res.item.id, shots)))
         Alert.alert(strings.pack.keepFailed);
       // From a receipt: back to its list, where this line is now ticked.
-      if (params.from === 'receipt') router.back();
+      if (params.from === 'receipt' || params.from === 'email') router.back();
       else router.replace(`/item/${res.item.id}`);
       if (alerting) Alert.alert(strings.item.saved, strings.item.matchesNow);
     } catch (e) {

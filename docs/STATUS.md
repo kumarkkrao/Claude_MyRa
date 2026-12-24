@@ -6,7 +6,7 @@ The one page that says where MERA stands. It is updated with every change that i
 
 The dated history, with the reasons for each decision, is in [PROGRESS.md](../PROGRESS.md). The daily test is in [CHEATSHEET.md](CHEATSHEET.md).
 
-Last updated: 2026-12-24 (item photos and kept receipts shared with the household).
+Last updated: 2026-12-24 (3.5 order emails built).
 
 Legend: **Done** = built, tested and checked by the owner on the phone or console. **Built** = built and tested here, not yet checked by the owner. **Partly** = some of it works; the rest is listed in To do.
 
@@ -54,6 +54,7 @@ Legend: **Done** = built, tested and checked by the owner on the phone or consol
 | Fill in from photos: one photo per side of the pack until everything is filled (barcodes and GS1 codes decoded from the photo; product from MERA, outside databases or the biggest print) | Built |
 | Kept receipts: stored once, linked to each item added from the receipt | Built |
 | Private product photos on items, in a carousel; only the item's household sees them; location data removed | Built |
+| Order emails: paste one in the app, or forward to your own import address (forwarding needs a mail service); products listed to add one by one | Built (forwarding: Partly, no mail service yet) |
 
 ### Started early (from later phases)
 | Area | Phase | State |
@@ -68,10 +69,10 @@ Legend: **Done** = built, tested and checked by the owner on the phone or consol
 ## To do
 
 ### Phase 3 (now)
-1. **Owner check of 3.4** (label and receipt photos) and of pack photos, kept receipts and item photos on the phone (Cheat sheet steps 13a, 13b, 13c).
-2. **3.5 Email order import:** read-only, order messages only.
-3. **Phase 3 demo script** `docs/demo/phase-3.md`.
-4. **Development build for the phone.** Needed for push on Android: Expo Go cannot receive push there.
+1. **Owner check of 3.4 and 3.5** on the phone: pack photos, kept receipts, item photos, order emails (Cheat sheet steps 13a–13d).
+2. **Phase 3 demo script** `docs/demo/phase-3.md`.
+3. **Development build for the phone.** Needed for push on Android: Expo Go cannot receive push there.
+4. **Inbound mail service** on MERA's own domain, so forwarded order emails and manufacturer recall emails arrive by themselves (owner to choose; see COST-PLAN).
 
 ### Phase 4: Households, plans and SMS
 1. Households with roles, invitations, each member's own channel choices.
@@ -109,7 +110,9 @@ Legend: **Done** = built, tested and checked by the owner on the phone or consol
 | Read FDA dates without a year ("Best by 3/25") | Those recalls match by barcode or name only |
 | NHTSA: car seats, tires and equipment | Only vehicles users own are searched now |
 | USDA FSIS source | Built, off: USDA refuses automated requests (owner decision: no outreach for now) |
-| Inbound email service on MERA's own domain | For manufacturers' recall emails to arrive by themselves |
+| Inbound email service on MERA's own domain | For manufacturers' recall emails and forwarded order emails to arrive by themselves |
+| Gmail and Outlook read-only connections for order emails | Need Google's restricted-scope verification with a paid security assessment, and Microsoft's review; forwarding does the same for free |
+| Order emails: better names from shop abbreviations and links to product pages | The optional AI reading adapter would help here too |
 | Shared rate-limit store | Limits are per server today; fine until there is more than one |
 | Console: forms per table instead of JSON | Easier editing |
 | Read photos on the phone (ML Kit / Apple Vision) in a development build | Faster and works offline; the server reading stays as the fallback |
