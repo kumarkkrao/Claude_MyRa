@@ -58,7 +58,7 @@ Dated history of the build. The current summary of built and to-do is [docs/STAT
 ### Phase 3 next
 
 - Optional: email posting and order forwarding end to end once MERA has its own domain and an inbound mail service (the pasted-email paths work now).
-- Demo script `docs/demo/phase-3.md`; a development build for the phone (needed for push on Android).
+- Owner run-through of the Phase 3 demo script ([docs/demo/phase-3.md](docs/demo/phase-3.md), written 2026-12-24); a development build for the phone (needed for push on Android).
 
 ## Phase 2 — Alert pipeline and harness (done; owner run-through passed 2026-12-23 except push on the phone)
 

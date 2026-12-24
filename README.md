@@ -27,7 +27,7 @@ Start here:
 - [docs/TESTING-WINDOWS.md](docs/TESTING-WINDOWS.md): step-by-step testing on a Windows PC and your phones
 - [docs/COST-PLAN.md](docs/COST-PLAN.md): free and local first, then paid services one at a time
 - [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md): accounts to create and how staging and production are deployed
-- [docs/demo/phase-1.md](docs/demo/phase-1.md), [phase-2.md](docs/demo/phase-2.md): what each phase does and how to see it
+- [docs/demo/phase-1.md](docs/demo/phase-1.md), [phase-2.md](docs/demo/phase-2.md), [phase-3.md](docs/demo/phase-3.md): what each phase does and how to see it
 - [ARCHITECTURE.md](ARCHITECTURE.md), [DATA_MODEL.md](DATA_MODEL.md): the design
 - [PROGRESS.md](PROGRESS.md): dated history of the build and the reasons for each decision
 - [SOURCES.md](SOURCES.md): external data sources and their verification status
