@@ -1,13 +1,13 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback } from 'react';
 import { FlatList, Pressable, RefreshControl, Text, View } from 'react-native';
-import { Button } from '../../components/Button';
-import { colors, s } from '../../components/theme';
-import { EmptyState, Icon, type IconName } from '../../components/ui';
-import { strings } from '../../i18n';
-import { api } from '../../lib/api';
-import { useLoad, type InboxEntry } from '../../lib/items';
-import { useUnread } from '../../lib/unread';
+import { Button } from '../components/Button';
+import { colors, s } from '../components/theme';
+import { EmptyState, Icon, type IconName } from '../components/ui';
+import { strings } from '../i18n';
+import { api } from '../lib/api';
+import { useLoad, type InboxEntry } from '../lib/items';
+import { useUnread } from '../lib/unread';
 
 /** What each kind of alert looks like in the list. */
 function look(type: string): { icon: IconName; color: string; bg: string } {

@@ -1,9 +1,10 @@
+import { router } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AlertsButton, BrandTitle, MenuButton } from '../../components/Header';
 import { colors } from '../../components/theme';
 import { Icon, type IconName } from '../../components/ui';
 import { strings } from '../../i18n';
-import { useUnread } from '../../lib/unread';
 
 const icon =
   (on: IconName, off: IconName) =>
@@ -11,9 +12,11 @@ const icon =
     <Icon name={focused ? on : off} color={typeof color === 'string' ? color : colors.muted} size={24} />
   );
 
-/** The four tabs along the bottom: My items, Add, Alerts and Account. */
+/**
+ * The header shows ☰ (account menu), MERA and 🔔 (alerts) on every tab.
+ * The footer: My items, Expiring, Scan (opens the camera at once) and Add.
+ */
 export default function TabsLayout() {
-  const { unread } = useUnread();
   const insets = useSafeAreaInsets();
   return (
     <Tabs
@@ -31,7 +34,10 @@ export default function TabsLayout() {
         },
         headerStyle: { backgroundColor: colors.surface },
         headerShadowVisible: false,
-        headerTitleStyle: { color: colors.fg, fontWeight: '700', fontSize: 18 },
+        headerTitleAlign: 'center',
+        headerTitle: () => <BrandTitle />,
+        headerLeft: () => <MenuButton />,
+        headerRight: () => <AlertsButton />,
         sceneStyle: { backgroundColor: colors.bg },
       }}
     >
@@ -40,21 +46,23 @@ export default function TabsLayout() {
         options={{ title: strings.tabs.items, tabBarIcon: icon('home', 'home-outline') }}
       />
       <Tabs.Screen
-        name="new"
-        options={{ title: strings.tabs.add, tabBarIcon: icon('add-circle', 'add-circle-outline') }}
+        name="expiring"
+        options={{ title: strings.tabs.expiring, tabBarIcon: icon('calendar', 'calendar-outline') }}
       />
       <Tabs.Screen
-        name="inbox"
-        options={{
-          title: strings.tabs.alerts,
-          tabBarIcon: icon('notifications', 'notifications-outline'),
-          tabBarBadge: unread ? (unread > 99 ? '99+' : unread) : undefined,
-          tabBarBadgeStyle: { backgroundColor: colors.danger, fontSize: 11 },
+        name="scan"
+        options={{ title: strings.tabs.scan, tabBarIcon: icon('barcode', 'barcode-outline') }}
+        listeners={{
+          // Scan opens the camera screen straight away instead of a tab of its own.
+          tabPress: (e) => {
+            e.preventDefault();
+            router.push('/add/scan');
+          },
         }}
       />
       <Tabs.Screen
-        name="account"
-        options={{ title: strings.tabs.account, tabBarIcon: icon('person-circle', 'person-circle-outline') }}
+        name="new"
+        options={{ title: strings.tabs.add, tabBarIcon: icon('add-circle', 'add-circle-outline') }}
       />
     </Tabs>
   );

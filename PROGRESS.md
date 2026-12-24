@@ -66,6 +66,12 @@ Dated history of the build. The current summary of built and to-do is [docs/STAT
 - Item page: header card with icon, icon buttons, Remove item in red, details as label/value rows, reminders as a list, match cards with a coloured edge.
 - Checked in a browser at phone (390 px) and tablet (1024 px) sizes: all tabs, item page, profile save, a notification switch kept after reload, sign-out confirmation.
 
+### Owner feedback on the new look (2026-12-24)
+
+- **MERA** now shows in the header of every tab. The account menu moved to **☰ at the top left** (it slides in), and Alerts to **🔔 at the top right**, with the unread count.
+- My items: the three number boxes and the row of filter chips were replaced by **one filter button** next to the search box. It opens a panel with every filter and its count, plus "Show used and thrown away". The active filter shows as a chip with ×. A one-line banner appears only when something is recalled or needs checking.
+- The freed footer places went to **Expiring** (what runs out when) and **Scan** (opens the camera at once). The footer is now My items, Expiring, Scan, Add. A "browse all recalls" tab was not added, because decision Q14 shows recalls only for items already in My items.
+
 ### Phase 3 next
 
 - Optional: email posting and order forwarding end to end once MERA has its own domain and an inbound mail service (the pasted-email paths work now).

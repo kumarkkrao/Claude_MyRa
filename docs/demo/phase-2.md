@@ -21,7 +21,7 @@ Test accounts: any email ending in `@example.test` is a test account. Simulated 
 ## 2. Simulate a recall and get the alert (the 2-minute exit test)
 
 1. Console → **Test tools → Simulate a recall**. Brand `Acme Foods`, name `Creamy Peanut Butter`, barcode `036000291476`, lots `4123A, 4124A`. Tap **Publish simulated recall**.
-2. Within a few seconds the **Alerts** tab shows **1**. Pull down on My items to refresh: the item shows **Probably recalled**.
+2. Within a few seconds the bell 🔔 at the top right shows **1**. Pull down on My items to refresh: the item shows **Probably recalled**.
 3. Open the item: the recall, **Match 94/100**, *Why: identifier matches; add the lot number to confirm*, the hazard, what to do and a link to the notice.
 4. Console → **Deliveries**: the in-app alert is *sent*; the email is in the outbox (click it to read it); push is *suppressed (no registered device)* until step 8.
 5. Console → **Latency**: *Run requested → push/in-app* shows the time taken (target: under 2 minutes; locally it is a few seconds).
@@ -60,7 +60,7 @@ Publish the same simulated recall again: keep the generated JSON and its `source
 
 1. Create a free account at expo.dev and run `npx eas init` in `apps/mobile` once (it prints a project id), or create a project on the website and copy its id.
 2. Add `$env:MERA_EAS_PROJECT_ID = '<id>'` to `local-settings.ps1`, then restart with the start script.
-3. App → **Account → Notification settings → Turn on push**, and allow notifications. It then shows *This device gets push notifications*.
+3. App → **☰ → Notification settings → Turn on push**, and allow notifications. It then shows *This device gets push notifications*.
 4. **Send me a test alert**: push, in-app and email arrive. Tapping a recall push opens the item.
    - iPhone: works in Expo Go.
    - Android: Expo Go cannot receive push since SDK 53. The app says so, and in-app and email still work. Push on Android needs a free development build (Phase 2 device build, see DEPLOYMENT.md).
@@ -70,7 +70,7 @@ Publish the same simulated recall again: keep the generated JSON and its `source
 
 1. Add **Food → Dairy**, `Milk`, with an expiry date 10 days from today. Dairy reminds 3 days and 1 day before.
 2. Console → **Test tools → Clock override**: your test household shows *Its today*. Enter `7` and tap **Move**.
-3. Within seconds the **Alerts** tab shows *Expiring in 3 days: Milk*. Several items expiring on the same day arrive as one grouped message. **Reset** puts the clock back.
+3. Within seconds the bell 🔔 at the top right shows *Expiring in 3 days: Milk*. Several items expiring on the same day arrive as one grouped message. **Reset** puts the clock back.
 4. Clocks move only for test households; real households always use the real date in their own time zone.
 
 ## 10. Channel test

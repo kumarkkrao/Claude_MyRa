@@ -71,11 +71,14 @@ Legend: **Done** = built, tested and checked by the owner on the phone or consol
 ### App look (built 2026-12-24)
 | Area | State |
 |---|---|
-| Tab bar along the bottom: My items, Add, Alerts (red unread count), Account | Done |
-| My items: greeting, Recalled / To check / Expiring soon numbers that filter, search, filter chips, cards with category icons; two columns on a tablet or wide browser | Done |
+| Header on every tab: ☰ menu (top left), MERA, 🔔 alerts with the unread count (top right) | Done |
+| Footer: My items, Expiring, Scan (opens the camera at once), Add | Done |
+| My items: greeting, a red or yellow banner when something is recalled or to check, search, one filter button (a panel with every filter and its count, and used items on or off), the active filter as a chip with ×; cards with category icons; two columns on a tablet or wide browser | Done |
+| Expiring: dated items grouped Expired / This week / This month / Later, with "in N days" | Done |
 | Add tab: Scan, Type it or take photos, Receipt photo, Order email, From a recall, then the category list | Done |
-| Account: profile (name, country, time zone, language), household and plan (read only until Phase 4), notification settings, How MERA works, Privacy, About, Debug (test accounts and dev builds only), Sign out with a confirmation | Done |
+| ☰ menu (slides in from the left): profile card, Profile (name, country, time zone, language), household and plan (read only until Phase 4), notification settings, How MERA works, Privacy, About, Debug (test accounts and dev builds only), Sign out with a confirmation | Done |
 | Notification settings: push and email per kind of alert, saved per person and used when alerts are sent; push status and a test alert for this phone | Done |
+| A "browse all recalls" tab | Not built: decision Q14 shows recalls only for items in My items. Owner to decide |
 | Account deletion and data export | To do (before launch; the spec requires both) |
 | Dark mode | To do |
 

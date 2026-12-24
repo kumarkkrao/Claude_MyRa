@@ -18,7 +18,7 @@ Setup on Windows: `.\scripts\windows\start.ps1` (server, worker, admin and phone
 
 ## 2. Scan a barcode, and a GS1 DataMatrix
 
-1. Phone → **Add** tab → **Scan a barcode**. Scan a real product's barcode (or type it). A product MERA knows opens the form filled in; an unknown one is looked up in Open Food Facts and the form is filled from it, marked with where it came from. Check and **Save**.
+1. Phone → **Scan** (footer). Scan a real product's barcode (or type it). A product MERA knows opens the form filled in; an unknown one is looked up in Open Food Facts and the form is filled from it, marked with where it came from. Check and **Save**.
 2. Scan the same barcode as a second test account (or ask someone else): it is found in MERA's catalogue at once, without an outside lookup (console → **Catalogue → Products** shows its source).
 3. A medicine box with a square DataMatrix: one scan fills the barcode, lot, expiry and serial number.
 
