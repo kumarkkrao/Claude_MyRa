@@ -1,21 +1,26 @@
-import type { Site } from '@/lib/api';
+import { SIGN_IN_PATH, type Site } from '@/lib/api';
 import { APP_COMING } from '@/lib/content';
 
-/** Store buttons once the app is in the stores (store links are app settings). */
+/** "Sign up free" (the app in this browser) and the store buttons once the app is in the stores. */
 export function GetApp({ site }: { site: Site }) {
-  if (!site.app_store_url && !site.play_store_url) return <p className="muted">{APP_COMING}</p>;
   return (
-    <div className="row">
-      {site.app_store_url && (
-        <a className="button" href={site.app_store_url}>
-          Download on the App Store
+    <>
+      <div className="row">
+        <a className="button" href={SIGN_IN_PATH}>
+          Sign up free
         </a>
-      )}
-      {site.play_store_url && (
-        <a className="button" href={site.play_store_url}>
-          Get it on Google Play
-        </a>
-      )}
-    </div>
+        {site.app_store_url && (
+          <a className="button" href={site.app_store_url}>
+            Download on the App Store
+          </a>
+        )}
+        {site.play_store_url && (
+          <a className="button" href={site.play_store_url}>
+            Get it on Google Play
+          </a>
+        )}
+      </div>
+      {!site.app_store_url && !site.play_store_url && <p className="muted small">{APP_COMING}</p>}
+    </>
   );
 }

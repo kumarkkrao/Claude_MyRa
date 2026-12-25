@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
+import { AccountButton } from '@/components/AccountButton';
+import { AppBanner } from '@/components/AppBanner';
 import { JsonLd } from '@/components/JsonLd';
 import { getSite } from '@/lib/api';
 import { DESCRIPTION, SITE_NAME, TAGLINE } from '@/lib/content';
@@ -16,6 +18,8 @@ export async function generateMetadata(): Promise<Metadata> {
     robots: site.indexing ? { index: true, follow: true } : { index: false, follow: false },
     openGraph: { siteName: SITE_NAME, type: 'website', locale: 'en_US' },
     twitter: { card: 'summary' },
+    // Safari's own "Open in the app" banner, once the app is in the App Store.
+    ...(site.ios_app_id ? { itunes: { appId: site.ios_app_id } } : {}),
   };
 }
 
@@ -46,17 +50,29 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             },
           ]}
         />
+        <AppBanner
+          appStore={site.app_store_url}
+          playStore={site.play_store_url}
+          appleBanner={!!site.ios_app_id}
+        />
         <header className="site">
           <div className="wrap">
             <a className="brand" href="/">
               {SITE_NAME}
             </a>
-            <span className="muted small tagline">{TAGLINE}</span>
+            <nav className="row" style={{ gap: 14 }}>
+              <a href="/categories">Browse</a>
+              <AccountButton />
+            </nav>
           </div>
         </header>
         <main className="wrap">{children}</main>
         <footer className="site">
           <div className="wrap" style={{ padding: '20px' }}>
+            <p className="muted small">
+              <a href="/about">About {SITE_NAME}</a> · <a href="/categories">Browse reviews</a> ·{' '}
+              <a href="/app">Open the app</a>
+            </p>
             <p className="muted small">
               © {new Date().getFullYear()} {SITE_NAME}. Reviews are written by MERA users who own the product
               and are their own opinions.

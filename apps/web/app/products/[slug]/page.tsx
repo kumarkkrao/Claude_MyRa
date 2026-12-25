@@ -2,8 +2,18 @@ import type { Metadata } from 'next';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { GetApp } from '@/components/GetApp';
 import { JsonLd } from '@/components/JsonLd';
+import { OwnerBox } from '@/components/OwnerBox';
 import { Stars } from '@/components/Stars';
-import { getProduct, getSite, idFromSlug, productTitle, type PublicProduct } from '@/lib/api';
+import { VisitorOnly } from '@/components/VisitorOnly';
+import {
+  categoryPath,
+  getProduct,
+  getSite,
+  idFromSlug,
+  productTitle,
+  PUBLIC_API_URL,
+  type PublicProduct,
+} from '@/lib/api';
 import { CTA_TEXT, CTA_TITLE, DATA_CREDITS, SITE_NAME } from '@/lib/content';
 
 type Props = {
@@ -68,6 +78,12 @@ export default async function ProductPage(props: Props) {
   const credit = p.data_source ? DATA_CREDITS[p.data_source] : undefined;
   const n = p.summary.count;
   const top = p.reviews.filter((r) => r.body || r.title).slice(0, 1)[0];
+  // Category keys follow the tree ("food.packaged" is under "food"), one key per name.
+  const parts = p.category.key.split('.');
+  const crumbs = p.category.names.map((n, i) => ({
+    name: n,
+    path: parts.length === p.category.names.length ? categoryPath(parts.slice(0, i + 1).join('.')) : null,
+  }));
 
   return (
     <>
@@ -104,14 +120,25 @@ export default async function ProductPage(props: Props) {
             '@type': 'BreadcrumbList',
             itemListElement: [
               { '@type': 'ListItem', position: 1, name: SITE_NAME, item: site.base_url },
-              ...p.category.names.map((c, i) => ({ '@type': 'ListItem', position: i + 2, name: c })),
+              ...crumbs.map((c, i) => ({
+                '@type': 'ListItem',
+                position: i + 2,
+                name: c.name,
+                ...(c.path ? { item: site.base_url + c.path } : {}),
+              })),
               { '@type': 'ListItem', position: p.category.names.length + 2, name: title, item: url },
             ],
           },
         ]}
       />
       <nav className="crumbs" aria-label="Breadcrumb">
-        <a href="/">{SITE_NAME}</a> › {p.category.names.join(' › ')}
+        <a href="/">{SITE_NAME}</a>
+        {crumbs.map((c) => (
+          <span key={c.name}>
+            {' › '}
+            {c.path ? <a href={c.path}>{c.name}</a> : c.name}
+          </span>
+        ))}
       </nav>
       <h1>{title}</h1>
       {p.gtins.length > 0 && <p className="muted small">Barcode {p.gtins.join(', ')}</p>}
@@ -153,11 +180,21 @@ export default async function ProductPage(props: Props) {
         )}
       </p>
 
-      <section className="card cta">
-        <h3>{CTA_TITLE}</h3>
-        <p style={{ marginTop: 0 }}>{CTA_TEXT}</p>
-        <GetApp site={site} />
-      </section>
+      <OwnerBox
+        apiUrl={PUBLIC_API_URL}
+        productId={p.id}
+        categoryId={p.category.id}
+        brand={p.brand}
+        name={p.name}
+      />
+
+      <VisitorOnly>
+        <section className="card cta">
+          <h3>{CTA_TITLE}</h3>
+          <p style={{ marginTop: 0 }}>{CTA_TEXT}</p>
+          <GetApp site={site} />
+        </section>
+      </VisitorOnly>
 
       <h2>Reviews</h2>
       {p.reviews.map((r) => (

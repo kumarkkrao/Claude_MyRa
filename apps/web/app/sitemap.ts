@@ -1,12 +1,17 @@
 import type { MetadataRoute } from 'next';
-import { getSite, listProducts } from '@/lib/api';
+import { getCategories, getSite, listProducts } from '@/lib/api';
 
 export const dynamic = 'force-dynamic';
 
-/** The home page and every product with a public page (up to 50,000, the sitemap limit). */
+/** The home page, the categories and every product with a public page (up to 50,000, the sitemap limit). */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const site = await getSite();
-  const out: MetadataRoute.Sitemap = [{ url: site.base_url, changeFrequency: 'weekly', priority: 1 }];
+  const out: MetadataRoute.Sitemap = [
+    { url: site.base_url, changeFrequency: 'weekly', priority: 1 },
+    { url: `${site.base_url}/categories`, changeFrequency: 'daily', priority: 0.8 },
+  ];
+  for (const c of await getCategories())
+    out.push({ url: site.base_url + c.path, changeFrequency: 'daily', priority: 0.6 });
   for (let page = 1; page <= 10; page++) {
     const res = await listProducts(page);
     if (!res) break;

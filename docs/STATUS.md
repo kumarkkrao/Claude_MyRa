@@ -6,7 +6,7 @@ The one page that says where MERA stands. It is updated with every change that i
 
 The dated history, with the reasons for each decision, is in [PROGRESS.md](../PROGRESS.md). The daily test is in [CHEATSHEET.md](CHEATSHEET.md).
 
-Last updated: 2026-12-25 (public review pages, ready for search engines and AI answers at launch).
+Last updated: 2026-12-26 (one address for the website and the app: the full app in the browser at /app).
 
 Legend: **Done** = built, tested and checked by the owner on the phone or console. **Built** = built and tested here, not yet checked by the owner. **Partly** = some of it works; the rest is listed in To do.
 
@@ -73,6 +73,10 @@ Legend: **Done** = built, tested and checked by the owner on the phone or consol
 | Feedback: ☰ → **Send feedback** (stars, topic, message); conversations with replies; change the rating later | – | Built |
 | Console → Community → **Feedback**: reply (the person is alerted), reply and resolve, average first rating vs rating now | – | Built |
 | Public website `apps/web` (port 3001): home page with how it works and questions and answers; a page per reviewed product at `/products/<brand-name>-<id>` with rating, reviews, photos. **No recall status** (owner decision). Search-engine and AI-ready: built on the server, canonical address, structured data (Product, AggregateRating, Review, BreadcrumbList, FAQPage, Organization), sitemap, robots, `llms.txt` | 7 | Built |
+| **One address for website and app**: public pages at `/`, the full app in the browser at `/app` (same screens as the phone, built from the same code). Signed-in people opening `/` go straight to My items; signing out returns to the public pages. Sign up / Sign in buttons on every public page | 7 | Built |
+| Browse and search reviewed products: `/categories` and `/categories/<category>/<sub>` (best rated first), search by words or barcode (`/search`, never indexed); home shows categories and top rated | 7 | Built |
+| Product pages for a signed-in owner (in their own browser only): **In your items** with their item's recall and expiry status and a link into the app, or **Add to My items**; visitors and search engines never get it | 7 | Built |
+| Phones: "Get the app" bar (dismissible) once store links are set; Safari's own banner with `public_site.ios_app_id`; app links open product addresses in the installed app (switched on at launch) | 7 | Built (waits for the store apps) |
 | Launch switch `public_site.indexing` (off now: every page says noindex and robots.txt blocks crawlers); takes effect within a minute | 7 | Built |
 | Reviewer names on the web "Kumar T."; the review editor tells people reviews are public and how they are shown; privacy page says so | – | Built |
 | App: **Share reviews** (the public link, once the site has the page); in-app screen for product links (`/products/...`) with "I have this: add it to My items", ready for app links at launch | – | Built |

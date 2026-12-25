@@ -6,3 +6,4 @@ supabase/
 apps/mobile/dist-*
 docs/openapi.json
 apps/mobile/tsconfig.json
+apps/web/public/app/

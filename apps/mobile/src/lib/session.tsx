@@ -11,12 +11,14 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, Platform, View } from 'react-native';
 import 'react-native-url-polyfill/auto';
 import { setTokenProvider, setUnauthenticatedHandler } from './api';
 import { ALLOW_DEV_TOKEN, SUPABASE_ANON_KEY, SUPABASE_URL } from './env';
 
 const DEV_TOKEN_KEY = 'mera.devToken';
+/** Read by the website (apps/web/proxy.ts); keep the two names the same. */
+const SIGNED_IN_COOKIE = 'mera_signed_in';
 
 export const supabase: SupabaseClient | null =
   SUPABASE_URL && SUPABASE_ANON_KEY
@@ -90,9 +92,20 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     [],
   );
 
+  // In a browser, tell the website (same address) whether someone is signed in, so it can open
+  // the app at once and show owners their own items on product pages. Only a yes/no marker: the
+  // sign-in itself never leaves this app's storage.
+  const signedIn = !!session || !!devToken;
+  useEffect(() => {
+    if (!ready || Platform.OS !== 'web' || typeof document === 'undefined') return;
+    document.cookie = signedIn
+      ? `${SIGNED_IN_COOKIE}=1; Path=/; Max-Age=31536000; SameSite=Lax`
+      : `${SIGNED_IN_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax`;
+  }, [ready, signedIn]);
+
   const value = useMemo(
-    () => ({ ready, session, signedIn: !!session || !!devToken, signInWithDevToken, signOut }),
-    [ready, session, devToken, signInWithDevToken, signOut],
+    () => ({ ready, session, signedIn, signInWithDevToken, signOut }),
+    [ready, session, signedIn, signInWithDevToken, signOut],
   );
   // Nothing renders until the saved sign-in is loaded, so no screen asks the API too early.
   return (

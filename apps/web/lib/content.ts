@@ -52,7 +52,7 @@ export const FAQ: { q: string; a: string }[] = [
 export const CTA_TITLE = 'Own this product?';
 export const CTA_TEXT =
   'Add it to MERA to get an alert if it is ever recalled, and a reminder before it expires. Sign in to see its recall checks.';
-export const APP_COMING = 'The MERA app for iPhone and Android is coming soon.';
+export const APP_COMING = 'Works in your browser now; the iPhone and Android apps are coming soon.';
 
 /** Credit lines for product data from outside databases (their licences ask for one). */
 export const DATA_CREDITS: Record<string, { text: string; url: string }> = {

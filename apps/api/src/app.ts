@@ -1,5 +1,5 @@
 import { OpenAPIHono } from '@hono/zod-openapi';
-import { DomainError } from '@mera/domain';
+import { DomainError, showTestReviewsOnPublicSite } from '@mera/domain';
 import { defaultMediaDir, localMediaStore, mediaSigner, nsfwScreener } from '@mera/media';
 import { cors } from 'hono/cors';
 import { secureHeaders } from 'hono/secure-headers';
@@ -22,6 +22,10 @@ import type { AppDeps, AppEnv } from './types.js';
 export const API_VERSION = '0.1.0';
 
 export function createApp(given: AppDeps, verifier: TokenVerifier = createVerifier(given.env)) {
+  // A tester's PC has only test accounts; this lets them see the public pages. Ignored elsewhere.
+  showTestReviewsOnPublicSite(
+    given.env.APP_ENV === 'development' && given.env.MERA_PUBLIC_SHOW_TEST === 'true',
+  );
   const deps: AppDeps = {
     ...given,
     media: given.media ?? localMediaStore(defaultMediaDir({ MEDIA_DIR: given.env.MEDIA_DIR })),

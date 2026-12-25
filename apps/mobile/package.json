@@ -40,7 +40,7 @@
     "web": "expo start --web",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "export:android": "expo export --platform android --output-dir dist-android",
-    "export:web": "expo export --platform web --output-dir dist-web"
+    "export:web": "node scripts/export-web.mjs"
   },
   "private": true
 }

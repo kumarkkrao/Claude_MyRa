@@ -19,7 +19,9 @@
     "dev:worker": "pnpm --filter @mera/worker dev",
     "dev:admin": "pnpm --filter @mera/admin dev",
     "dev:web": "pnpm --filter @mera/web dev",
-    "dev:mobile": "pnpm --filter @mera/mobile start"
+    "dev:mobile": "pnpm --filter @mera/mobile start",
+    "build:webapp": "pnpm --filter @mera/mobile export:web",
+    "build:webapp:production": "pnpm --filter @mera/mobile export:web --production"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.0",

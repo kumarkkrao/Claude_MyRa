@@ -4,6 +4,7 @@ export const en = {
   tagline: 'Recall and expiry alerts for everything you own',
   signIn: {
     title: 'Sign in',
+    website: '← Browse product reviews on the MERA website',
     email: 'Email',
     sendCode: 'Email me a code',
     code: '6-digit code',

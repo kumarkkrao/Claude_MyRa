@@ -11,6 +11,7 @@ export interface Site {
   revalidate_seconds: number;
   app_store_url: string | null;
   play_store_url: string | null;
+  ios_app_id: string | null;
 }
 
 export interface PublicReview {
@@ -49,6 +50,7 @@ const FALLBACK_SITE: Site = {
   revalidate_seconds: 600,
   app_store_url: null,
   play_store_url: null,
+  ios_app_id: null,
 };
 
 async function get<T>(path: string, revalidate: number): Promise<{ status: number; data: T | null }> {
@@ -102,3 +104,49 @@ export function idFromSlug(slug: string): string | null {
 
 export const productTitle = (p: { brand: string | null; name: string }) =>
   p.brand && !p.name.toLowerCase().startsWith(p.brand.toLowerCase()) ? `${p.brand} ${p.name}` : p.name;
+
+/** The API address browsers use (for owners' own items); the server may use an internal one. */
+export const PUBLIC_API_URL = (process.env.MERA_PUBLIC_API_URL ?? API).replace(/\/+$/, '');
+
+export interface PublicCategory {
+  key: string;
+  name: string;
+  parent_key: string | null;
+  path: string;
+  count: number;
+}
+
+export interface ProductCard {
+  path: string;
+  brand: string | null;
+  name: string;
+  category: string;
+  average: number;
+  count: number;
+  photo_id: string | null;
+}
+
+export interface Browse {
+  data: ProductCard[];
+  page: number;
+  pages: number;
+  total: number;
+}
+
+export async function getCategories(): Promise<PublicCategory[]> {
+  return (await get<{ data: PublicCategory[] }>('/v1/public/categories', 300)).data?.data ?? [];
+}
+
+export async function browse(opts: { category?: string; q?: string; page?: number }) {
+  const qs = new URLSearchParams();
+  if (opts.category) qs.set('category', opts.category);
+  if (opts.q) qs.set('q', opts.q);
+  if (opts.page && opts.page > 1) qs.set('page', String(opts.page));
+  return get<Browse>(`/v1/public/browse?${qs}`, 120);
+}
+
+export const categoryPath = (key: string) => `/categories/${key.split('.').join('/')}`;
+
+/** Where "Sign up" and "Sign in" go: the app, on the same address. */
+export const APP_PATH = '/app';
+export const SIGN_IN_PATH = '/app/sign-in';

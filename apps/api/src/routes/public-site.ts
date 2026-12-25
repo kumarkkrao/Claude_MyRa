@@ -1,6 +1,8 @@
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
 import {
+  browsePublicProducts,
   getPublicProduct,
+  listPublicCategories,
   listPublicProducts,
   loadPublicSiteSettings,
   publicReviewPhotoMedia,
@@ -36,6 +38,7 @@ export function publicSiteRoutes(deps: AppDeps) {
           revalidate_seconds: s.revalidate_seconds,
           app_store_url: s.app_store_url,
           play_store_url: s.play_store_url,
+          ios_app_id: s.ios_app_id ?? null,
         },
         200,
         cache(60),
@@ -76,6 +79,41 @@ export function publicSiteRoutes(deps: AppDeps) {
     }),
     async (c) =>
       c.json(await listPublicProducts(deps.sql, { page: c.req.valid('query').page }), 200, cache(300)),
+  );
+
+  app.openapi(
+    createRoute({
+      method: 'get',
+      path: '/v1/public/categories',
+      tags: ['Public website'],
+      summary: 'Categories that have reviewed products, with how many (for browsing)',
+      responses: { 200: json(AnyObject, 'Categories') },
+    }),
+    async (c) => c.json({ data: await listPublicCategories(deps.sql) }, 200, cache(300)),
+  );
+
+  app.openapi(
+    createRoute({
+      method: 'get',
+      path: '/v1/public/browse',
+      tags: ['Public website'],
+      summary:
+        'Reviewed products, best rated first: in a category (`category` key, includes the categories below it), matching a search (`q`: words of the brand or name, or a barcode), or all. 404 for an unknown category.',
+      request: {
+        query: z.object({
+          category: z.string().max(100).optional(),
+          q: z.string().max(100).optional(),
+          page: z.coerce.number().int().min(1).default(1),
+        }),
+      },
+      responses: { 200: json(AnyObject, 'Products'), ...errorResponses },
+    }),
+    async (c) => {
+      const q = c.req.valid('query');
+      const res = await browsePublicProducts(deps.sql, { category: q.category, q: q.q, page: q.page });
+      if (!res) return c.json({ error: { code: 'not_found', message: 'No such category' } }, 404 as 200);
+      return c.json(res, 200, cache(120));
+    },
   );
 
   // An image, not in the OpenAPI document: a review photo that is shown publicly. Stable address,

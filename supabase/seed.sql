@@ -347,11 +347,11 @@ We replied to your feedback:
 Open MERA and tap ☰ → Feedback to read it all and answer.', '{feedback_id,preview}')
 on conflict do nothing;
 
--- Public website (migration 20261225000020) ---------------------------------------
+-- Public website (migrations 20261225000020, 20261226000021) ---------------------------------------
 insert into public.app_setting (key, value, description, is_public) values
   ('public_site',
-   '{"enabled": true, "indexing": false, "base_url": "https://mera.test", "min_reviews": 1, "review_page_size": 50, "revalidate_seconds": 600, "app_store_url": null, "play_store_url": null}',
-   'The public website. enabled: product pages with reviews exist; indexing: search engines may index them (keep false until launch, then true); base_url: the site''s address, used in links, sitemaps and the app''s Share button; min_reviews: published reviews a product needs before it has a public page; review_page_size: reviews per page; revalidate_seconds: how long the site keeps a page before asking again; app_store_url / play_store_url: store links for the "Get the app" buttons.',
+   '{"enabled": true, "indexing": false, "base_url": "https://mera.test", "min_reviews": 1, "review_page_size": 50, "revalidate_seconds": 600, "app_store_url": null, "play_store_url": null, "ios_app_id": null}',
+   'The public website. enabled: product pages with reviews exist; indexing: search engines may index them (keep false until launch, then true); base_url: the site''s address, used in links, sitemaps and the app''s Share button; min_reviews: published reviews a product needs before it has a public page; review_page_size: reviews per page; revalidate_seconds: how long the site keeps a page before asking again; app_store_url / play_store_url: store links for the "Get the app" buttons. ios_app_id: the App Store id (digits) for Safari''s "Open in the app" banner.',
    true)
 on conflict (key) do nothing;
 

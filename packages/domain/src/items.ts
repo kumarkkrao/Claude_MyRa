@@ -567,7 +567,7 @@ export interface ItemSummary extends ItemRow {
 export async function listItems(
   sql: Sql,
   userId: string,
-  opts: { householdId?: string; status?: string; itemId?: string } = {},
+  opts: { householdId?: string; status?: string; itemId?: string; productId?: string } = {},
 ): Promise<ItemSummary[]> {
   const households = (await memberHouseholds(sql, userId)).filter(
     (h) => !opts.householdId || h.id === opts.householdId,
@@ -593,6 +593,7 @@ export async function listItems(
              where household_id in ${sql(households.map((h) => h.id))} and deleted_at is null
                and (${opts.status ?? null}::text is null or status = ${opts.status ?? null})
                and (${opts.itemId ?? null}::uuid is null or id = ${opts.itemId ?? null})
+               and (${opts.productId ?? null}::uuid is null or catalog_product_id = ${opts.productId ?? null})
              order by created_at desc limit 500) i
       join public.category c on c.id = i.category_id
      order by i.created_at desc`;

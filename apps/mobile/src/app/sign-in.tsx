@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, Text, TextInput, View } from 'react-native';
+import { Platform, ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '../components/Button';
 import { colors, s } from '../components/theme';
@@ -120,6 +120,18 @@ export default function SignIn() {
           </View>
         )}
         {error ? <Text style={s.error}>{error}</Text> : null}
+        {Platform.OS === 'web' && (
+          // In a browser the app sits under the website's address: a way back to the public pages.
+          <Text
+            accessibilityRole="link"
+            style={{ color: colors.accent, textAlign: 'center', marginTop: 8 }}
+            onPress={() => {
+              window.location.href = '/';
+            }}
+          >
+            {strings.signIn.website}
+          </Text>
+        )}
       </ScrollView>
     </SafeAreaView>
   );

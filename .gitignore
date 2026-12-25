@@ -17,3 +17,4 @@ local-settings.ps1
 local-tokens.json
 next-env.d.ts
 .media/
+apps/web/public/app/

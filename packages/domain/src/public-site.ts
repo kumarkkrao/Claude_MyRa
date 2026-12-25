@@ -20,6 +20,8 @@ export interface PublicSiteSettings {
   revalidate_seconds: number;
   app_store_url: string | null;
   play_store_url: string | null;
+  /** The App Store id (digits), for Safari's "Open in the app" banner. */
+  ios_app_id?: string | null;
 }
 
 export const loadPublicSiteSettings = (sql: Sql | TxSql) =>
@@ -32,6 +34,7 @@ export const loadPublicSiteSettings = (sql: Sql | TxSql) =>
     revalidate_seconds: 600,
     app_store_url: null,
     play_store_url: null,
+    ios_app_id: null,
   });
 
 /** "Pepsi Cola 12 oz" → "pepsi-cola-12-oz" (letters and digits only, accents removed). */
@@ -90,8 +93,17 @@ export interface PublicProduct {
   indexable: boolean;
 }
 
-/** Only published reviews from real accounts, of active real products, count. */
-const PUBLIC_REVIEWS = `r.status = 'published' and not r.is_test`;
+/**
+ * Only published reviews from real accounts, of active real products, count. On a developer's or
+ * tester's own PC (only real test accounts there) test reviews can be shown too; see
+ * showTestReviewsOnPublicSite. Never on staging or production.
+ */
+let showTest = false;
+export function showTestReviewsOnPublicSite(on: boolean) {
+  showTest = on;
+}
+const reviewsShown = (r = 'r') => `${r}.status = 'published'` + (showTest ? '' : ` and not ${r}.is_test`);
+const productShown = (p = 'p') => `${p}.status = 'active'` + (showTest ? '' : ` and not ${p}.is_test`);
 
 /**
  * A product's public page data; null when it has no public page. A merged product answers with
@@ -130,7 +142,7 @@ export async function getPublicProduct(
            p.category_id, (select key from up where depth = 0) as category_key,
            (select array_agg(coalesce(name ->> 'en', key) order by depth desc) from up) as category_names
       from public.catalog_product p where p.id = ${productId}`;
-  if (!p || p.is_test) return null;
+  if (!p || (p.is_test && !showTest)) return null;
   if (p.status === 'merged' && p.merged_into_id) {
     const moved = await getPublicProduct(sql, p.merged_into_id);
     return moved && 'path' in moved ? { moved_to: moved.path } : moved;
@@ -143,7 +155,7 @@ export async function getPublicProduct(
     select round(avg(rating)::numeric, 1)::text as average, count(*)::int as count,
            jsonb_object_agg(rating, n) filter (where rating is not null) as dist
       from (select r.rating, count(*) over (partition by r.rating) as n
-              from public.product_review r where r.product_id = ${productId} and ${sql.unsafe(PUBLIC_REVIEWS)}) r`;
+              from public.product_review r where r.product_id = ${productId} and ${sql.unsafe(reviewsShown())}) r`;
   const count = summary?.count ?? 0;
   if (count === 0 || count < site.min_reviews) return null;
 
@@ -164,7 +176,7 @@ export async function getPublicProduct(
   >`
     select r.id, r.rating, r.title, r.body, u.display_name, r.created_at, r.updated_at
       from public.product_review r join public.app_user u on u.id = r.user_id
-     where r.product_id = ${productId} and ${sql.unsafe(PUBLIC_REVIEWS)}
+     where r.product_id = ${productId} and ${sql.unsafe(reviewsShown())}
      order by r.updated_at desc, r.id limit ${size} offset ${(page - 1) * size}`;
   const photos = rows.length
     ? await sql<{ id: string; review_id: string }[]>`
@@ -211,8 +223,8 @@ export async function publicProductUrl(sql: Sql | TxSql, productId: string): Pro
   if (!site.enabled) return null;
   const [p] = await sql<{ brand: string | null; name: string; n: number }[]>`
     select p.brand, p.name,
-           (select count(*)::int from public.product_review r where r.product_id = p.id and ${sql.unsafe(PUBLIC_REVIEWS)}) as n
-      from public.catalog_product p where p.id = ${productId} and p.status = 'active' and not p.is_test`;
+           (select count(*)::int from public.product_review r where r.product_id = p.id and ${sql.unsafe(reviewsShown())}) as n
+      from public.catalog_product p where p.id = ${productId} and ${sql.unsafe(productShown())}`;
   if (!p || p.n === 0 || p.n < site.min_reviews) return null;
   return site.base_url.replace(/\/+$/, '') + productPath(productId, p.brand, p.name);
 }
@@ -227,8 +239,8 @@ export async function listPublicProducts(sql: Sql, opts: { page?: number; size?:
   >`
     select p.id, p.brand, p.name, max(r.updated_at) as updated_at, count(*) over ()::int as total
       from public.catalog_product p
-      join public.product_review r on r.product_id = p.id and ${sql.unsafe(PUBLIC_REVIEWS)}
-     where p.status = 'active' and not p.is_test
+      join public.product_review r on r.product_id = p.id and ${sql.unsafe(reviewsShown())}
+     where ${sql.unsafe(productShown())}
      group by p.id
     having count(r.id) >= ${site.min_reviews}
      order by max(r.updated_at) desc, p.id
@@ -248,9 +260,132 @@ export async function listPublicProducts(sql: Sql, opts: { page?: number; size?:
 export async function publicReviewPhotoMedia(sql: Sql, photoId: string): Promise<string | null> {
   const [m] = await sql<{ media_id: string }[]>`
     select ph.media_id from public.product_review_photo ph
-      join public.product_review r on r.id = ph.review_id and ${sql.unsafe(PUBLIC_REVIEWS)}
-      join public.catalog_product p on p.id = r.product_id and p.status = 'active' and not p.is_test
+      join public.product_review r on r.id = ph.review_id and ${sql.unsafe(reviewsShown())}
+      join public.catalog_product p on p.id = r.product_id and ${sql.unsafe(productShown())}
       join public.media_file f on f.id = ph.media_id and f.deleted_at is null
      where ph.id = ${photoId} and ph.status = 'visible'`;
   return m?.media_id ?? null;
+}
+
+/** `food.packaged` → `/categories/food/packaged`. */
+export const categoryPath = (key: string) => `/categories/${key.split('.').join('/')}`;
+
+export interface PublicCategory {
+  key: string;
+  name: string;
+  parent_key: string | null;
+  path: string;
+  /** Products with a public page in this category or below it. */
+  count: number;
+}
+
+/** Categories that have at least one product with a public page (for browsing and the sitemap). */
+export async function listPublicCategories(sql: Sql): Promise<PublicCategory[]> {
+  const site = await loadPublicSiteSettings(sql);
+  if (!site.enabled) return [];
+  const rows = await sql<{ key: string; name: string; parent_key: string | null; count: number }[]>`
+    with recursive pub as (
+      select p.id, p.category_id from public.catalog_product p
+        join public.product_review r on r.product_id = p.id and ${sql.unsafe(reviewsShown())}
+       where ${sql.unsafe(productShown())}
+       group by p.id having count(*) >= ${site.min_reviews}
+    ), anc as (
+      select id as product_id, category_id as cat_id from pub
+      union all
+      select a.product_id, c.parent_id from anc a join public.category c on c.id = a.cat_id where c.parent_id is not null
+    )
+    select c.key, coalesce(c.name ->> 'en', c.key) as name, pc.key as parent_key, count(distinct a.product_id)::int as count
+      from anc a join public.category c on c.id = a.cat_id
+      left join public.category pc on pc.id = c.parent_id
+     group by c.id, c.key, c.name, pc.key
+     order by c.key`;
+  return rows.map((r) => ({ ...r, path: categoryPath(r.key) }));
+}
+
+export interface PublicProductCard {
+  path: string;
+  brand: string | null;
+  name: string;
+  category: string;
+  average: number;
+  count: number;
+  photo_id: string | null;
+}
+
+/**
+ * Reviewed products, best rated and most reviewed first: in one category (and below it), matching a
+ * search (words in the brand or name, or an exact barcode), or all. Only products with a public page.
+ */
+export async function browsePublicProducts(
+  sql: Sql,
+  opts: { category?: string; q?: string; page?: number; size?: number } = {},
+): Promise<{ data: PublicProductCard[]; page: number; pages: number; total: number } | null> {
+  const site = await loadPublicSiteSettings(sql);
+  if (!site.enabled) return { data: [], page: 1, pages: 0, total: 0 };
+  let categoryIds: string[] | null = null;
+  if (opts.category) {
+    const ids = await sql<{ id: string }[]>`
+      with recursive sub as (
+        select id from public.category where key = ${opts.category}
+        union all
+        select c.id from public.category c join sub on c.parent_id = sub.id
+      ) select id from sub`;
+    if (!ids.length) return null;
+    categoryIds = ids.map((r) => r.id);
+  }
+  const q = (opts.q ?? '').trim().slice(0, 100);
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean).slice(0, 8);
+  const digits = q.replace(/\D/g, '');
+  const size = Math.min(Math.max(opts.size ?? 24, 1), 100);
+  const page = Math.max(1, Math.floor(opts.page ?? 1));
+  const rows = await sql<
+    {
+      id: string;
+      brand: string | null;
+      name: string;
+      category: string;
+      average: string;
+      count: number;
+      photo_id: string | null;
+      total: number;
+    }[]
+  >`
+    select p.id, p.brand, p.name, coalesce(c.name ->> 'en', c.key) as category,
+           round(avg(r.rating)::numeric, 1)::text as average, count(*)::int as count,
+           (select ph.id from public.product_review_photo ph
+              join public.product_review r2 on r2.id = ph.review_id and ${sql.unsafe(reviewsShown('r2'))}
+              join public.media_file f on f.id = ph.media_id and f.deleted_at is null
+             where r2.product_id = p.id and ph.status = 'visible'
+             order by r2.rating desc, ph.created_at limit 1) as photo_id,
+           count(*) over ()::int as total
+      from public.catalog_product p
+      join public.category c on c.id = p.category_id
+      join public.product_review r on r.product_id = p.id and ${sql.unsafe(reviewsShown())}
+     where ${sql.unsafe(productShown())}
+       and (${categoryIds === null} or p.category_id = any(${categoryIds ?? []}::uuid[]))
+       and (${words.length === 0}
+            or (select bool_and(lower(coalesce(p.brand, '') || ' ' || p.name) like '%' || w || '%')
+                  from unnest(${words}::text[]) w)
+            or (${digits.length >= 8} and exists (
+                  select 1 from public.product_identifier i
+                   where i.product_id = p.id and i.is_current and ltrim(i.value, '0') = ltrim(${digits}, '0'))))
+     group by p.id, c.key, c.name
+    having count(*) >= ${site.min_reviews}
+     order by avg(r.rating) desc, count(*) desc, p.name
+     limit ${size} offset ${(page - 1) * size}`;
+  const total = rows[0]?.total ?? 0;
+  return {
+    data: rows.map((r) => ({
+      path: productPath(r.id, r.brand, r.name),
+      brand: r.brand,
+      name: r.name,
+      category: r.category,
+      average: Number(r.average),
+      count: r.count,
+      photo_id: r.photo_id,
+    })),
+    page,
+    pages: Math.ceil(total / size),
+    total,
+  };
 }

@@ -44,14 +44,26 @@ export function itemRoutes(deps: AppDeps) {
       path: '/v1/items',
       tags: ['Items'],
       summary: 'My items (with the strongest open recall match and next reminder)',
-      request: { query: z.object({ status: z.string().optional(), household_id: z.uuid().optional() }) },
+      request: {
+        query: z.object({
+          status: z.string().optional(),
+          household_id: z.uuid().optional(),
+          product_id: z.uuid().optional(),
+        }),
+      },
       responses: { 200: json(AnyObject, 'Items'), ...errorResponses },
     }),
     async (c) => {
       const actor = await userActor(c, deps);
       const q = c.req.valid('query');
       return c.json(
-        { data: await listItems(deps.sql, actor.id!, { status: q.status, householdId: q.household_id }) },
+        {
+          data: await listItems(deps.sql, actor.id!, {
+            status: q.status,
+            householdId: q.household_id,
+            productId: q.product_id,
+          }),
+        },
         200,
       );
     },

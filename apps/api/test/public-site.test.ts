@@ -155,13 +155,78 @@ describe('public product pages', () => {
       expect(page.text).not.toContain(leak);
   });
 
+  it('browses and searches reviewed products, by category, words or barcode', async () => {
+    const path = `/products/pepsi-cola-12-pack-${productId}`;
+    const all = await call('GET', '/v1/public/browse');
+    expect(all.body).toMatchObject({ total: 1, page: 1, pages: 1 });
+    expect(all.body.data[0]).toMatchObject({ path, brand: 'Pepsi', category: 'Packaged food', count: 2 });
+    expect((await call('GET', '/v1/public/browse?category=food')).body.total).toBe(1);
+    expect((await call('GET', '/v1/public/browse?category=baby')).body.total).toBe(0);
+    expect((await call('GET', '/v1/public/browse?category=nope')).status).toBe(404);
+    expect((await call('GET', '/v1/public/browse?q=cola%20PEPSI')).body.total).toBe(1);
+    expect((await call('GET', '/v1/public/browse?q=cola%20sprite')).body.total).toBe(0);
+    expect((await call('GET', `/v1/public/browse?q=${UPC}`)).body.total).toBe(1);
+    expect((await call('GET', '/v1/public/browse?q=0012000161155')).body.total).toBe(1);
+
+    const cats = await call('GET', '/v1/public/categories');
+    expect(cats.body.data).toEqual([
+      { key: 'food', name: 'Food', parent_key: null, path: '/categories/food', count: 1 },
+      {
+        key: 'food.packaged',
+        name: 'Packaged food',
+        parent_key: 'food',
+        path: '/categories/food/packaged',
+        count: 1,
+      },
+    ]);
+    expect(cats.text).not.toContain('recall');
+
+    // A signed-in owner's own items of a product (the website's "In your items" box).
+    const mine = await call('GET', `/v1/items?product_id=${productId}`, ana);
+    expect(mine.body.data).toHaveLength(1);
+    expect(mine.body.data[0].catalog_product_id).toBe(productId);
+    expect((await call('GET', `/v1/items?product_id=${randomUUID()}`, ana)).body.data).toEqual([]);
+    expect((await call('GET', `/v1/items?product_id=${productId}`)).status).toBe(401);
+  });
+
+  it("shows test accounts' reviews only on a local PC that asks for it", async () => {
+    const { showTestReviewsOnPublicSite } = await import('@mera/domain');
+    const before = (await call('GET', `/v1/public/products/${productId}`)).body.summary.count;
+    showTestReviewsOnPublicSite(true);
+    try {
+      expect((await call('GET', `/v1/public/products/${productId}`)).body.summary.count).toBe(before + 1);
+    } finally {
+      showTestReviewsOnPublicSite(false);
+    }
+    expect((await call('GET', `/v1/public/products/${productId}`)).body.summary.count).toBe(before);
+    // The API turns it on only in development: any other APP_ENV ignores the setting.
+    const other = createApp({
+      sql: db.sql,
+      env: loadEnv({
+        APP_ENV: 'test',
+        DATABASE_URL: db.url,
+        SUPABASE_JWT_SECRET: SECRET,
+        MERA_PUBLIC_SHOW_TEST: 'true',
+      }),
+      media: localMediaStore(dir),
+      screener,
+    });
+    const res = await other.request(`/v1/public/products/${productId}`);
+    expect((await res.json()).summary.count).toBe(before);
+  });
+
   it('lists public pages for the sitemap, and follows merged products', async () => {
     const list = await call('GET', '/v1/public/products');
     expect(list.body.data).toEqual([
       { path: `/products/pepsi-cola-12-pack-${productId}`, updated_at: expect.any(String) },
     ]);
     const site = await call('GET', '/v1/public/site');
-    expect(site.body).toMatchObject({ enabled: true, indexing: false, base_url: 'https://mera.test' });
+    expect(site.body).toMatchObject({
+      enabled: true,
+      indexing: false,
+      base_url: 'https://mera.test',
+      ios_app_id: null,
+    });
 
     const [other] = await db.sql<{ id: string }[]>`
       insert into public.catalog_product (category_id, brand, name, status, merged_into_id)

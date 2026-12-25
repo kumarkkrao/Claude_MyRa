@@ -2,6 +2,8 @@ import { z } from 'zod';
 
 const EnvSchema = z.object({
   APP_ENV: z.enum(['development', 'test', 'staging', 'production']).default('development'),
+  /** On a local PC only (APP_ENV development): show test accounts' reviews on the public website. */
+  MERA_PUBLIC_SHOW_TEST: z.string().optional(),
   PORT: z.coerce.number().int().default(8787),
   DATABASE_URL: z.string().min(1),
   /** HS256 secret (Supabase legacy JWT secret or local dev). */
@@ -9,7 +11,7 @@ const EnvSchema = z.object({
   /** Supabase project URL; its JWKS is used for asymmetric signing keys. */
   SUPABASE_URL: z.string().url().optional(),
   JWT_AUDIENCE: z.string().default('authenticated'),
-  CORS_ORIGINS: z.string().default('http://localhost:3000,http://localhost:8081'),
+  CORS_ORIGINS: z.string().default('http://localhost:3000,http://localhost:3001,http://localhost:8081'),
   PUBLIC_API_URL: z.string().default('http://localhost:8787'),
   /**
    * Shared secret the inbound mail service sends (header x-mera-inbound-secret) with each recall

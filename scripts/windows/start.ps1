@@ -5,6 +5,7 @@
     .\scripts\windows\start.ps1            update the code, then open the server, worker, admin console, website and phone app
     .\scripts\windows\start.ps1 -NoWorker  do not open the background worker (recall checks, push, email, reminders)
     .\scripts\windows\start.ps1 -NoUpdate  skip downloading the latest code
+    .\scripts\windows\start.ps1 -NoWebApp  keep the last browser version of the app (skips a 1-2 minute build)
 
   The first run asks for your PostgreSQL password and saves it in local-settings.ps1, a file that
   stays on this PC (git ignores it). Delete that file to be asked again. Optional lines you can add
@@ -13,7 +14,7 @@
     $env:SMTP_URL = 'smtp://...'        a real email server (otherwise emails go to the console's outbox)
     $env:OPENFDA_API_KEY = '...'        free openFDA key (raises the daily limit)
 #>
-param([switch]$Worker, [switch]$NoWorker, [switch]$NoUpdate)
+param([switch]$Worker, [switch]$NoWorker, [switch]$NoUpdate, [switch]$NoWebApp)
 
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 Set-Location $root
@@ -123,6 +124,8 @@ function Open-Window($title, $command) {
   Start-Process $shell -ArgumentList '-NoExit', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', $encoded
 }
 
+# This PC has only test accounts: let their reviews show on the local website (ignored on live servers).
+$env:MERA_PUBLIC_SHOW_TEST = 'true'
 Say 'Starting the server (window "MERA server")'
 Open-Window 'MERA server' 'pnpm dev:api'
 $up = $false
@@ -133,11 +136,20 @@ for ($i = 0; $i -lt 60 -and -not $up; $i++) {
 if (-not $up) { Stop-With 'The server did not start within 2 minutes. Look at the "MERA server" window and paste its last lines to Claude.' }
 Write-Host 'server is running'
 
+# The browser version of the app, served by the website at http://localhost:3001/app (same address as
+# the public pages, as it will be on the real domain).
+$webApp = Join-Path $root 'apps\web\public\app\index.html'
+if (-not $NoWebApp -or -not (Test-Path $webApp)) {
+  Say 'Building the browser version of the app (1-2 minutes)'
+  pnpm -s build:webapp
+  if ($LASTEXITCODE -ne 0) { Stop-With 'Building the browser app failed. Paste the lines above to Claude.' }
+}
+
 Say 'Starting the worker, the admin console, the public website and the phone app'
 # The worker checks recall sources, sends push and email, and sends expiry reminders.
 if (-not $NoWorker) { Open-Window 'MERA worker' 'pnpm dev:worker' }
 Open-Window 'MERA admin' 'pnpm dev:admin'
-# The public website (product review pages). It reads the server at MERA_API_URL, default http://localhost:8787.
+# The website: public pages (home, browse, product reviews) and the full app at /app after sign-in.
 Open-Window 'MERA website' 'pnpm dev:web'
 Open-Window 'MERA phone app' 'pnpm dev:mobile'
 
@@ -147,7 +159,8 @@ Write-Host ''
 Write-Host 'MERA is running.' -ForegroundColor Green
 Write-Host ''
 Write-Host "Admin console: http://localhost:3000 (the admin token is on your clipboard: paste it and click 'Use dev token')"
-Write-Host 'Public website: http://localhost:3001 (product pages appear once a non-test user reviews a product)'
+Write-Host 'Website:       http://localhost:3001  (public pages; Sign in opens the app in the browser at /app.'
+Write-Host '               To sign in there, paste the phone token from local-tokens.json.)'
 Write-Host "Phone app:     scan the QR code in the 'MERA phone app' window. Server address for the phone: http://${ip}:8787"
 Write-Host "Tokens:        both are in local-tokens.json and last until $(([datetime]$tokens.created).AddDays(30).ToString('d'))."
 Write-Host '               Run: Get-Content local-tokens.json   to see them again.'

@@ -5,6 +5,7 @@ import globals from 'globals';
 export default tseslint.config(
   {
     ignores: [
+      'apps/web/public/app/**',
       '**/node_modules/**',
       '**/dist/**',
       '**/dist-web/**',
