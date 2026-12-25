@@ -126,7 +126,7 @@ provider and `source_ref` = the code, but only if that provider really answered 
 
 | Provider | Asked with | Live check | Notes |
 |---|---|---|---|
-| Open Food Facts `world.openfoodfacts.org/api/v2/product/{code}.json` | UPC/EAN | 3017624010701 → Ferrero Nutella 400 g; 012000161155 → LFE Water Life Wtr; unknown code → `status: 0` | Free, no key, about 100 product reads a minute. ODbL: show "Filled in from Open Food Facts" (done) and owner to decide on share-alike before exporting catalogue data. |
+| Open Food Facts `world.openfoodfacts.org/api/v2/product/{code}.json` | UPC/EAN | 3017624010701 → Ferrero Nutella 400 g; 012000161155 → LFE Water Life Wtr; unknown code → `status: 0` | Free, no key, about 100 product reads a minute. ODbL: show "Filled in from Open Food Facts" (done; public product pages show "Product details from Open Food Facts (ODbL)" with a link) and owner to decide on share-alike before exporting catalogue data. |
 | Open Beauty / Pet Food / Products Facts | UPC/EAN | Same API; asked in parallel with Open Food Facts | Mostly European coverage; few US hits so far. |
 | openFDA NDC `api.fda.gov/drug/ndc.json?search=packaging.package_ndc:(...)` | 10-digit NDC from a 03 GTIN | 0573-0175-11 → Junior Strength Advil (ibuprofen), OTC | The barcode NDC has no dashes, so all three FDA layouts (4-4-2, 5-3-2, 5-4-1) are asked in one search. "No match" is HTTP 404. Rx products go to Prescription. |
 | NHTSA vPIC `vpic.nhtsa.dot.gov/api/vehicles/DecodeVinValues/{vin}` | VIN | 1HGCM82633A004352 → Honda Accord 2003 EX-V6 | Free, no key. Make, model and year fill in the car form; the VIN stays on the user's own item. |

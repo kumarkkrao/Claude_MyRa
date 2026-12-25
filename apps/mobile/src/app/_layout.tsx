@@ -47,6 +47,7 @@ export default function RootLayout() {
                 <Stack.Screen name="account/feedback" options={{ title: strings.feedback.title }} />
                 <Stack.Screen name="account/feedback-thread" options={{ title: strings.feedback.title }} />
                 <Stack.Screen name="coupon/[id]" options={{ title: '' }} />
+                <Stack.Screen name="products/[slug]" options={{ title: '' }} />
                 <Stack.Screen name="debug" options={{ title: strings.debug.title }} />
               </Stack>
             </AccountMenuProvider>

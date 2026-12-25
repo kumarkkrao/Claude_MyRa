@@ -8,6 +8,7 @@ import {
 } from '@mera/media';
 import { z } from 'zod';
 import { getSetting } from './config.js';
+import { publicProductUrl } from './public-site.js';
 import { withTx, type Actor } from './context.js';
 import { DomainError } from './errors.js';
 import { deleteMediaFile, saveMediaFile } from './media.js';
@@ -60,11 +61,16 @@ export interface Review {
 
 export interface ProductReviews {
   product_id: string;
+  product: { brand: string | null; name: string; category_id: string } | null;
   summary: { average: number | null; count: number; distribution: Record<string, number> };
   can_review: boolean;
   mine: Review | null;
   reviews: Review[];
   settings: { max_photos: number; max_length: number };
+  /** The product's page on the public website, or null when it has none yet. */
+  public_url: string | null;
+  /** How the person's name will show on their review, for the "reviews are public" notice. */
+  shown_as: string;
 }
 
 function requireUser(actor: Actor): string {
@@ -73,7 +79,8 @@ function requireUser(actor: Actor): string {
 }
 
 /** "Kumar S." from "Kumar Sharma"; "A MERA user" when there is no name or names are off. */
-function authorName(displayName: string | null, names: ReviewSettings['names']): string {
+/** How a reviewer is named everywhere, the public website included. */
+export function authorName(displayName: string | null, names: ReviewSettings['names']): string {
   const parts = (displayName ?? '').trim().split(/\s+/).filter(Boolean);
   if (names === 'anonymous' || !parts.length) return 'A MERA user';
   return parts.length > 1 ? `${parts[0]} ${parts.at(-1)![0]!.toUpperCase()}.` : parts[0]!;
@@ -126,7 +133,8 @@ export async function getProductReviews(
 ): Promise<ProductReviews> {
   const userId = requireUser(actor);
   const settings = await loadReviewSettings(sql);
-  const [me] = await sql<{ is_test: boolean }[]>`select is_test from public.app_user where id = ${userId}`;
+  const [me] = await sql<{ is_test: boolean; display_name: string | null }[]>`
+    select is_test, display_name from public.app_user where id = ${userId}`;
   // Test accounts see test reviews too; real people never see them.
   const testOk = !!me?.is_test;
   const [summary] = await sql<
@@ -168,8 +176,11 @@ export async function getProductReviews(
   const all = rows.map(shape);
   const distribution: Record<string, number> = { '1': 0, '2': 0, '3': 0, '4': 0, '5': 0 };
   for (const [k, v] of Object.entries(summary?.dist ?? {})) distribution[k] = Number(v);
+  const [product] = await sql<{ brand: string | null; name: string; category_id: string }[]>`
+    select brand, name, category_id from public.catalog_product where id = ${productId}`;
   return {
     product_id: productId,
+    product: product ?? null,
     summary: {
       average: summary?.average ? Number(summary.average) : null,
       count: summary?.count ?? 0,
@@ -182,6 +193,8 @@ export async function getProductReviews(
     mine: all.find((r) => r.is_mine) ?? null,
     reviews: all.filter((r) => !r.is_mine),
     settings: { max_photos: settings.max_photos, max_length: settings.max_length },
+    public_url: await publicProductUrl(sql, productId),
+    shown_as: authorName(me?.display_name ?? null, settings.names),
   };
 }
 

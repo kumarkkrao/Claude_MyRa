@@ -2,7 +2,7 @@
   Starts MERA on a Windows PC for local testing.
 
   Usage, from the claude_myra folder in PowerShell:
-    .\scripts\windows\start.ps1            update the code, then open the server, worker, admin console and phone app
+    .\scripts\windows\start.ps1            update the code, then open the server, worker, admin console, website and phone app
     .\scripts\windows\start.ps1 -NoWorker  do not open the background worker (recall checks, push, email, reminders)
     .\scripts\windows\start.ps1 -NoUpdate  skip downloading the latest code
 
@@ -133,10 +133,12 @@ for ($i = 0; $i -lt 60 -and -not $up; $i++) {
 if (-not $up) { Stop-With 'The server did not start within 2 minutes. Look at the "MERA server" window and paste its last lines to Claude.' }
 Write-Host 'server is running'
 
-Say 'Starting the worker, the admin console and the phone app'
+Say 'Starting the worker, the admin console, the public website and the phone app'
 # The worker checks recall sources, sends push and email, and sends expiry reminders.
 if (-not $NoWorker) { Open-Window 'MERA worker' 'pnpm dev:worker' }
 Open-Window 'MERA admin' 'pnpm dev:admin'
+# The public website (product review pages). It reads the server at MERA_API_URL, default http://localhost:8787.
+Open-Window 'MERA website' 'pnpm dev:web'
 Open-Window 'MERA phone app' 'pnpm dev:mobile'
 
 if (Get-Command Set-Clipboard -ErrorAction SilentlyContinue) { try { Set-Clipboard -Value $tokens.admin } catch { } }
@@ -145,6 +147,7 @@ Write-Host ''
 Write-Host 'MERA is running.' -ForegroundColor Green
 Write-Host ''
 Write-Host "Admin console: http://localhost:3000 (the admin token is on your clipboard: paste it and click 'Use dev token')"
+Write-Host 'Public website: http://localhost:3001 (product pages appear once a non-test user reviews a product)'
 Write-Host "Phone app:     scan the QR code in the 'MERA phone app' window. Server address for the phone: http://${ip}:8787"
 Write-Host "Tokens:        both are in local-tokens.json and last until $(([datetime]$tokens.created).AddDays(30).ToString('d'))."
 Write-Host '               Run: Get-Content local-tokens.json   to see them again.'

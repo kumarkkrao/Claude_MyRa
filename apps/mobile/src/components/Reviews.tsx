@@ -1,5 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Image, Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Image,
+  Modal,
+  Pressable,
+  ScrollView,
+  Share,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import { strings } from '../i18n';
 import { api, ApiError } from '../lib/api';
 import { confirm } from '../lib/confirm';
@@ -34,6 +44,9 @@ export interface ProductReviews {
   mine: Review | null;
   reviews: Review[];
   settings: { max_photos: number; max_length: number };
+  product: { brand: string | null; name: string; category_id: string } | null;
+  public_url: string | null;
+  shown_as: string;
 }
 
 const r = strings.reviews;
@@ -370,6 +383,12 @@ function Editor({
                 </>
               )}
             </View>
+            <View style={[s.note, { flexDirection: 'row', gap: 8, alignItems: 'flex-start' }]}>
+              <Icon name="globe-outline" size={18} color={colors.accent} />
+              <Text style={[s.text, { flex: 1, fontSize: 14 }]}>
+                {r.publicNotice.replace('{name}', data.shown_as)}
+              </Text>
+            </View>
             <Text style={[s.muted, { fontSize: 13 }]}>{r.rules}</Text>
             {error && <Text style={s.error}>{error}</Text>}
             <Button
@@ -437,6 +456,17 @@ export function ProductReviewsSection({
   return (
     <View style={{ gap: 12 }}>
       <Summary data={data} />
+      {data.public_url && (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => void Share.share({ message: data.public_url!, url: data.public_url! })}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-end' }}
+          hitSlop={8}
+        >
+          <Icon name="share-outline" size={18} color={colors.accent} />
+          <Text style={{ color: colors.accent, fontWeight: '600' }}>{r.share}</Text>
+        </Pressable>
+      )}
       {data.mine ? (
         <View style={{ gap: 8 }}>
           <Text style={s.section}>{r.mine}</Text>

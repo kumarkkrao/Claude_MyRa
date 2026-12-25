@@ -6,7 +6,7 @@ The one page that says where MERA stands. It is updated with every change that i
 
 The dated history, with the reasons for each decision, is in [PROGRESS.md](../PROGRESS.md). The daily test is in [CHEATSHEET.md](CHEATSHEET.md).
 
-Last updated: 2026-12-24 (reviews, coupons and feedback; product page sections).
+Last updated: 2026-12-25 (public review pages, ready for search engines and AI answers at launch).
 
 Legend: **Done** = built, tested and checked by the owner on the phone or console. **Built** = built and tested here, not yet checked by the owner. **Partly** = some of it works; the rest is listed in To do.
 
@@ -72,6 +72,10 @@ Legend: **Done** = built, tested and checked by the owner on the phone or consol
 | Console → Manufacturers → **Coupons**: list with counts only, withdraw, email template | – | Built |
 | Feedback: ☰ → **Send feedback** (stars, topic, message); conversations with replies; change the rating later | – | Built |
 | Console → Community → **Feedback**: reply (the person is alerted), reply and resolve, average first rating vs rating now | – | Built |
+| Public website `apps/web` (port 3001): home page with how it works and questions and answers; a page per reviewed product at `/products/<brand-name>-<id>` with rating, reviews, photos. **No recall status** (owner decision). Search-engine and AI-ready: built on the server, canonical address, structured data (Product, AggregateRating, Review, BreadcrumbList, FAQPage, Organization), sitemap, robots, `llms.txt` | 7 | Built |
+| Launch switch `public_site.indexing` (off now: every page says noindex and robots.txt blocks crawlers); takes effect within a minute | 7 | Built |
+| Reviewer names on the web "Kumar T."; the review editor tells people reviews are public and how they are shown; privacy page says so | – | Built |
+| App: **Share reviews** (the public link, once the site has the page); in-app screen for product links (`/products/...`) with "I have this: add it to My items", ready for app links at launch | – | Built |
 
 ---
 
@@ -148,6 +152,7 @@ Legend: **Done** = built, tested and checked by the owner on the phone or consol
 | Read the barcode on the phone itself from the photo (development build) | Server decoding works today |
 
 ### Owner to-dos
+- Before launch, for the website: buy the domain, then in the console set `public_site` (`base_url`, the store links, and `indexing` to true on launch day), and follow "Public website" in [DEPLOYMENT.md](DEPLOYMENT.md).
 - **Revoke the manufacturer API key that was pasted in chat** (console → Manufacturers → the organisation → Keys → Revoke), then issue a new one.
 - Read the terms pages of openFDA, CPSC and NHTSA once (links in [SOURCES.md](../SOURCES.md)).
 - Free Expo account and project id, for push (Phase 2 demo step 8).

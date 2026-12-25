@@ -8,6 +8,7 @@ import { createVerifier, type TokenVerifier } from './auth.js';
 import { authenticate, idempotency, rateLimit, trace } from './middleware/core.js';
 import { adminRoutes } from './routes/admin.js';
 import { engagementRoutes } from './routes/engagement.js';
+import { publicSiteRoutes } from './routes/public-site.js';
 import { importRoutes } from './routes/imports.js';
 import { photoRoutes } from './routes/photos.js';
 import { itemRoutes } from './routes/items.js';
@@ -47,7 +48,9 @@ export function createApp(given: AppDeps, verifier: TokenVerifier = createVerifi
   const headers = secureHeaders();
   const mediaHeaders = secureHeaders({ crossOriginResourcePolicy: 'cross-origin' });
   app.use('*', (c, next) =>
-    c.req.path.startsWith('/v1/media/') || c.req.path.startsWith('/v1/coupon-codes/')
+    c.req.path.startsWith('/v1/media/') ||
+    c.req.path.startsWith('/v1/coupon-codes/') ||
+    c.req.path.startsWith('/v1/public/review-photos/')
       ? mediaHeaders(c, next)
       : headers(c, next),
   );
@@ -76,6 +79,7 @@ export function createApp(given: AppDeps, verifier: TokenVerifier = createVerifi
   app.route('/', importRoutes(deps));
   app.route('/', photoRoutes(deps));
   app.route('/', engagementRoutes(deps));
+  app.route('/', publicSiteRoutes(deps));
   app.route('/', adminRoutes(deps));
   app.route('/', pipelineRoutes(deps));
   app.route('/', catalogAdminRoutes(deps));

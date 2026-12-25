@@ -415,6 +415,8 @@ The first rating is kept so the console can compare it with the rating after sta
 
 Settings: `reviews` (public), `moderation.blocked_words`, `moderation.photo_check`, `coupons`, `feedback` (public). Alert kinds `coupon.offer` and `feedback.reply`.
 
+**Public pages (2026-12-25).** Setting `public_site` (public): `enabled`, `indexing` (the launch switch; false until launch), `base_url`, `min_reviews` (1), `review_page_size` (50), `revalidate_seconds` (600), `app_store_url`, `play_store_url`. No new tables: a product's public page is built from `catalog_product` (active, not test, not merged) and its `product_review` rows that are published and not test, with photos that are visible. No recall, coupon, household or user data beyond the "First L." name.
+
 ### webhook_endpoint / webhook_delivery
 | endpoint: id, org_id, url, events text[], secret_ref, is_active |
 | delivery: id, endpoint_id, event, payload, status, attempts, last_status_code, next_attempt_at |

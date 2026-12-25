@@ -25,6 +25,7 @@ export * from './media.js';
 export * from './order-email.js';
 export * from './moderation.js';
 export * from './reviews.js';
+export * from './public-site.js';
 export * from './coupons.js';
 export * from './feedback.js';
 export * from './email-import.js';

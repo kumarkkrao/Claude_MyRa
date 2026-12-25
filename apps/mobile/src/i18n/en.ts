@@ -422,6 +422,7 @@ export const en = {
     title: 'Privacy and your data',
     body: [
       'Your items, photos and receipts are visible only to your household.',
+      'Reviews are the exception: a review, its rating and its photos are public, on the app and on the MERA website, shown with your first name and last initial (for example "Kumar T."). Nothing else about you or your items is shown, and you can delete a review at any time.',
       'Photos are read on MERA’s own server. When MERA asks a free product database about a barcode, it sends only the code, never anything about you.',
       'Receipt photos and order emails are deleted after the number of days set by MERA (30 now); the products you added stay. A receipt you chose to keep stays with its item until you remove it.',
       'Forwarded emails are read only if they look like an order; anything else is dropped without being stored.',
@@ -471,6 +472,11 @@ export const en = {
     reported: 'Thanks. MERA will look at it.',
     ownersOnly: 'Only people who have this product can review it.',
     rules: 'Keep it about the product. Rude words and explicit photos are blocked.',
+    publicNotice:
+      'Reviews are public: anyone can read them, with your photos, on this app and on the MERA website, shown as "{name}". Change your name in Profile.',
+    share: 'Share reviews',
+    product: 'Product reviews',
+    addMine: 'I have this: add it to My items',
     edited: 'edited',
     stars: '{n} out of 5 stars',
   },

@@ -51,4 +51,11 @@ Secrets (database URLs, JWT secrets, provider keys) live in Google Secret Manage
 
 6. **Mobile**: `eas init`, then `eas build --profile preview --platform all` (staging) with `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` set as EAS environment variables for that profile.
 
+7. **Public website** (Vercel, second project): root `apps/web`. Environment: `MERA_API_URL` (the API's address). Point the domain at it. Then, in the console → Settings → `public_site`: `base_url` = the domain (`https://…`, no trailing slash). Check a product page and `/sitemap.xml` on the real domain.
+8. **Launch day for the website**:
+   - store links: set `app_store_url` and `play_store_url` in `public_site`;
+   - app links: set `APPLE_APP_IDS` (team id + `.app.mera.mobile`) and `ANDROID_CERT_SHA256` (from Play Console → App signing) on the website; add `ios.associatedDomains: ["applinks:<domain>"]` and an Android `intentFilters` entry for `https://<domain>/products` (autoVerify) to `apps/mobile/app.json`, then build the app;
+   - set `public_site.indexing` to **true** (pages switch from noindex within a minute);
+   - add the domain to Google Search Console and Bing Webmaster Tools and submit `https://<domain>/sitemap.xml`; check one product page with Google's Rich Results Test.
+
 Deploys after that are automatic from `master` once the CI deploy job is added (Phase 1 exit item, after the accounts above exist).

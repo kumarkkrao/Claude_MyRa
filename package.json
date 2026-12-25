@@ -18,6 +18,7 @@
     "dev:api": "pnpm --filter @mera/api dev",
     "dev:worker": "pnpm --filter @mera/worker dev",
     "dev:admin": "pnpm --filter @mera/admin dev",
+    "dev:web": "pnpm --filter @mera/web dev",
     "dev:mobile": "pnpm --filter @mera/mobile start"
   },
   "devDependencies": {

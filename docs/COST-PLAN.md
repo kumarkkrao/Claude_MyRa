@@ -29,6 +29,7 @@ Limit of Stage A: the app works only while your PC is on and the phone is on the
 | Database, real sign-in (email codes) | Supabase free plan | Free (pauses after a week without use) |
 | Server and worker | A free hosting tier (chosen when we get here) | Free |
 | Admin console | Vercel free (Hobby) plan | Free |
+| Public website (review pages) | Vercel free (Hobby) plan for testing; the Pro plan (about $20 a month) once it is the business's live site, because Hobby is for non-commercial use. Plus the domain (about $10–20 a year) | Free, then paid at launch |
 | Android test builds | Expo EAS free plan (limited builds per month) | Free |
 | Error tracking | Sentry free plan | Free |
 | Real email | An email provider's free tier (small daily limit) | Free |
