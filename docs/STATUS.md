@@ -6,7 +6,7 @@ The one page that says where MERA stands. It is updated with every change that i
 
 The dated history, with the reasons for each decision, is in [PROGRESS.md](../PROGRESS.md). The daily test is in [CHEATSHEET.md](CHEATSHEET.md).
 
-Last updated: 2026-12-26 (one address for the website and the app: the full app in the browser at /app).
+Last updated: 2026-12-26 (one address for the website and the app; fixed the browser-app build on Windows).
 
 Legend: **Done** = built, tested and checked by the owner on the phone or console. **Built** = built and tested here, not yet checked by the owner. **Partly** = some of it works; the rest is listed in To do.
 

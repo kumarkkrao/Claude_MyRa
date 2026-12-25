@@ -6,6 +6,7 @@
  *   MERA_API_URL=https://api.example node scripts/export-web.mjs --production
  */
 import { spawnSync } from 'node:child_process';
+import { createRequire } from 'node:module';
 import { rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -21,10 +22,12 @@ const env = {
   NODE_ENV: 'production',
   MERA_WEB_BASE_URL: '/app',
 };
-const r = spawnSync('npx', ['expo', 'export', '--platform', 'web', '--output-dir', out], {
+// Run Expo's own command file with this Node, not through npx: on Windows npx can pick the
+// wrong folder in a pnpm workspace ("Cannot find module ...\\apps\\expo\\bin\\cli").
+const expoCli = createRequire(join(here, '..', 'package.json')).resolve('expo/bin/cli');
+const r = spawnSync(process.execPath, [expoCli, 'export', '--platform', 'web', '--output-dir', out], {
   cwd: join(here, '..'),
   env,
   stdio: 'inherit',
-  shell: process.platform === 'win32',
 });
 process.exit(r.status ?? 1);

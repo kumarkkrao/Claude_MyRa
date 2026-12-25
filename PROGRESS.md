@@ -114,6 +114,7 @@ Owner request: the website should work like the app (sign in for the core featur
 - **Phones**: a slim, dismissible "Get the app" bar on phone browsers once store links are set; Safari's own banner once `public_site.ios_app_id` is set (migration 20261226000021). App links (already prepared) make the same address open the installed app.
 - **Testing on a PC with test accounts**: test accounts' reviews never go public. `start.ps1` sets `MERA_PUBLIC_SHOW_TEST=true`, which the API honours only with `APP_ENV=development`, so your own reviews show on your local website. Staging and production ignore it (tested).
 - Checked: 2 new API tests (browse, categories, search by words and barcode, owner's items of a product; the local-only switch is ignored outside development). Full suite 244 tests pass; lint, typecheck, formatting clean. In a browser, end to end: visitor home → Sign up free → app sign-in → signed in → `/` opens My items → product page shows "In your items" → into the item → reload of the deep link works → sign out → `/` is public again; a visitor sees no owner box. The phone dev server still serves the app at its usual address.
+- Fixed after the owner's first try on Windows: building the browser app failed with "Cannot find module …\\apps\\expo\\bin\\cli" because `npx` picked the wrong folder in the workspace on Windows. The build script now runs Expo's own command file with Node directly.
 
 ### Phase 3 next
 
