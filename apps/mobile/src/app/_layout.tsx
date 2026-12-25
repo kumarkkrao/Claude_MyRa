@@ -29,6 +29,9 @@ export default function RootLayout() {
               >
                 <Stack.Screen name="index" options={{ headerShown: false }} />
                 <Stack.Screen name="sign-in" options={{ headerShown: false }} />
+                <Stack.Screen name="sign-up" options={{ headerShown: false }} />
+                <Stack.Screen name="forgot-password" options={{ headerShown: false }} />
+                <Stack.Screen name="reset-password" options={{ headerShown: false }} />
                 <Stack.Screen name="(tabs)" options={{ headerShown: false, title: strings.appName }} />
                 <Stack.Screen name="inbox" options={{ title: strings.inbox.title }} />
                 <Stack.Screen name="add/index" options={{ title: 'Choose a category' }} />

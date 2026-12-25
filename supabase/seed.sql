@@ -355,6 +355,14 @@ insert into public.app_setting (key, value, description, is_public) values
    true)
 on conflict (key) do nothing;
 
+-- Sign-in (migration 20261226000022) -----------------------------------------------
+insert into public.app_setting (key, value, description, is_public) values
+  ('auth',
+   '{"password_min_length": 8, "remember_me_days": 30, "session_hours": 12, "providers": ["google", "microsoft"], "max_failed_attempts": 5, "lockout_minutes": 15, "reset_link_minutes": 60}',
+   'Sign-in. password_min_length: shortest password allowed; remember_me_days: how long "Remember me" keeps someone signed in; session_hours: how long a sign-in lasts without it; providers: the "Continue with" buttons shown (google, microsoft); max_failed_attempts / lockout_minutes: wrong passwords in a row before the account waits; reset_link_minutes: how long a password-reset link works. On live servers Supabase Auth applies its own matching settings.',
+   true)
+on conflict (key) do nothing;
+
 -- Feature flags --------------------------------------------------------------------
 insert into public.feature_flag (key, description, is_enabled, default_value, rules) values
   ('community.reports', 'Community recall reports', true, 'false', '[{"countries":["US"],"value":true}]'),

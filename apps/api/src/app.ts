@@ -9,6 +9,8 @@ import { authenticate, idempotency, rateLimit, trace } from './middleware/core.j
 import { adminRoutes } from './routes/admin.js';
 import { engagementRoutes } from './routes/engagement.js';
 import { publicSiteRoutes } from './routes/public-site.js';
+import { authRoutes } from './routes/auth.js';
+import { makerRoutes } from './routes/maker.js';
 import { importRoutes } from './routes/imports.js';
 import { photoRoutes } from './routes/photos.js';
 import { itemRoutes } from './routes/items.js';
@@ -84,6 +86,8 @@ export function createApp(given: AppDeps, verifier: TokenVerifier = createVerifi
   app.route('/', photoRoutes(deps));
   app.route('/', engagementRoutes(deps));
   app.route('/', publicSiteRoutes(deps));
+  app.route('/', authRoutes(deps));
+  app.route('/', makerRoutes(deps));
   app.route('/', adminRoutes(deps));
   app.route('/', pipelineRoutes(deps));
   app.route('/', catalogAdminRoutes(deps));

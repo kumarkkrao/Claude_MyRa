@@ -117,6 +117,11 @@ if (-not $tokens) {
   $tokens | ConvertTo-Json | Set-Content -Encoding ASCII $tokensFile
 }
 
+# Test accounts to sign in with (one of each kind; the same password for all)
+Say 'Preparing test accounts'
+$accounts = pnpm -s --filter @mera/api seed-test-accounts --json | Out-String | ConvertFrom-Json
+if (-not $accounts) { Stop-With 'Could not prepare the test accounts. Paste the lines above to Claude.' }
+
 # 6. Open a window for each part
 function Open-Window($title, $command) {
   $script = "`$Host.UI.RawUI.WindowTitle = '$title'; Set-Location '$root'; . '$settings'; $command"
@@ -153,16 +158,19 @@ Open-Window 'MERA admin' 'pnpm dev:admin'
 Open-Window 'MERA website' 'pnpm dev:web'
 Open-Window 'MERA phone app' 'pnpm dev:mobile'
 
-if (Get-Command Set-Clipboard -ErrorAction SilentlyContinue) { try { Set-Clipboard -Value $tokens.admin } catch { } }
 
 Write-Host ''
 Write-Host 'MERA is running.' -ForegroundColor Green
 Write-Host ''
-Write-Host "Admin console: http://localhost:3000 (the admin token is on your clipboard: paste it and click 'Use dev token')"
-Write-Host 'Website:       http://localhost:3001  (public pages; Sign in opens the app in the browser at /app.'
-Write-Host '               To sign in there, paste the phone token from local-tokens.json.)'
+Write-Host 'Admin console: http://localhost:3000  (MERA staff and manufacturers sign in here)'
+Write-Host 'Website:       http://localhost:3001  (public pages; Sign in opens the app in the browser at /app)'
+Write-Host ''
+Write-Host 'Test accounts (password for all: Mera-test-1). Or press "Create an account" to make more.' -ForegroundColor Green
+$accounts | Format-Table -AutoSize kind, email, where | Out-String | Write-Host
+Write-Host 'Staff sign-ins show a test 6-digit code on screen (live servers use an authenticator app).'
+Write-Host 'Forgot-password emails are not sent on this PC: open them under Test tools -> Sign-in emails.'
 Write-Host "Phone app:     scan the QR code in the 'MERA phone app' window. Server address for the phone: http://${ip}:8787"
-Write-Host "Tokens:        both are in local-tokens.json and last until $(([datetime]$tokens.created).AddDays(30).ToString('d'))."
+Write-Host "Dev tokens:    optional (Developer section of the sign-in pages); in local-tokens.json until $(([datetime]$tokens.created).AddDays(30).ToString('d'))."
 Write-Host '               Run: Get-Content local-tokens.json   to see them again.'
 Write-Host ''
 Write-Host 'To stop everything, close the MERA windows.'

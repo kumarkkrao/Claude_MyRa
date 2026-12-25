@@ -386,9 +386,22 @@ API keys look like `mera_pk_<client_id>_<64 hex>`; only the SHA-256 of the secre
 | id | org_id | email (lower case; unique among active) | approved_by, approved_at | revoked_at |
 
 ### partner_submission  (Phase 3)
-| id | org_id | channel (`api, email, console_csv`) | status (`published, held_for_review, rejected`) | source_reference | payload (as received) | sender | credential_id | recall_id | errors | reviewed_by, reviewed_at |
+| id | org_id | channel (`api, email, console_csv, portal`) | status (`published, held_for_review, rejected`) | source_reference | payload (as received) | sender | credential_id | recall_id | errors | reviewed_by, reviewed_at |
 
 Every recall a manufacturer sends is kept here whatever happened to it.
+
+### partner_member  (2026-12-25)
+| id | org_id | email (unique per org, ignoring case, while not removed) | role (`admin, member`) | added_by | created_at | removed_at |
+
+People of a manufacturer who may use the manufacturer portal in the console. Matched by the sign-in email; staff add and remove them (audited). Removing someone ends their access at once.
+
+### Sign-in on a test PC: local_auth_user, local_auth_token, local_auth_email  (2026-12-25)
+| local_auth_user: id (becomes app_user.id; an email already in app_user keeps its id) | email (unique, ignoring case) | password_hash (scrypt, null for Google/Microsoft only) | display_name | providers[] | failed_attempts | locked_until | last_sign_in_at |
+|---|
+| **local_auth_token**: token_hash (SHA-256) PK | user_id | kind (`reset, two_step`) | code_hash | expires_at | used_at |
+| **local_auth_email**: id | to_email | subject | body | link | created_at (the emails a real service would have sent) |
+
+Used only by the API's local sign-in (`APP_ENV=development`, no Supabase). Live servers keep accounts in Supabase Auth (`auth.users`) and these tables stay empty. App setting `auth` (public): password_min_length 8, remember_me_days 30, session_hours 12, providers google and microsoft, max_failed_attempts 5, lockout_minutes 15, reset_link_minutes 60.
 
 ### Reviews, coupons and feedback (2026-12-24)
 

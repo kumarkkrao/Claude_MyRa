@@ -29,3 +29,5 @@ export * from './public-site.js';
 export * from './coupons.js';
 export * from './feedback.js';
 export * from './email-import.js';
+export * from './local-auth.js';
+export * from './maker.js';

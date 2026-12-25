@@ -103,6 +103,8 @@ export function showTestReviewsOnPublicSite(on: boolean) {
   showTest = on;
 }
 const reviewsShown = (r = 'r') => `${r}.status = 'published'` + (showTest ? '' : ` and not ${r}.is_test`);
+/** The review filter of the public site, for other public views (the manufacturer portal). */
+export const publicReviewsShownSql = (r = 'r') => reviewsShown(r);
 const productShown = (p = 'p') => `${p}.status = 'active'` + (showTest ? '' : ` and not ${p}.is_test`);
 
 /**

@@ -101,7 +101,12 @@ export function rateLimit(deps: AppDeps): MiddlewareHandler<AppEnv> {
  */
 export function idempotency(deps: AppDeps): MiddlewareHandler<AppEnv> {
   return async (c, next) => {
-    if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(c.req.method) || c.req.path.startsWith('/webhooks/'))
+    // Sign-in answers carry tokens: they are never stored, and signing in twice is harmless.
+    if (
+      !['POST', 'PUT', 'PATCH', 'DELETE'].includes(c.req.method) ||
+      c.req.path.startsWith('/webhooks/') ||
+      c.req.path.startsWith('/v1/auth/')
+    )
       return next();
     const key = c.req.header('idempotency-key');
     if (!key || key.length < 8 || key.length > 128) {

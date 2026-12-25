@@ -80,6 +80,9 @@ Legend: **Done** = built, tested and checked by the owner on the phone or consol
 | Launch switch `public_site.indexing` (off now: every page says noindex and robots.txt blocks crawlers); takes effect within a minute | 7 | Built |
 | Reviewer names on the web "Kumar T."; the review editor tells people reviews are public and how they are shown; privacy page says so | – | Built |
 | App: **Share reviews** (the public link, once the site has the page); in-app screen for product links (`/products/...`) with "I have this: add it to My items", ready for app links at launch | – | Built |
+| **Sign-in and sign-up** in the app (phone and browser): email and password, **Remember me** (browser; phones stay signed in), **Forgot password** with a one-time link, **Continue with Google / Microsoft**, show/hide password, lockout after 5 wrong passwords (all in the `auth` app setting). On a test PC a built-in local sign-in stands in for the real service, clearly marked, so many test users can be made; live servers use Supabase Auth with the same screens | 1 | Built (live: needs the Supabase project and the Google and Microsoft apps, see DEPLOYMENT) |
+| **One console sign-in for staff and manufacturers**, menus by role: Super Admin and MERA Admin get the admin menus after a second step (authenticator code; a test code on screen on a test PC); manufacturers get a portal with **Recalls** (form or CSV, test or live, households alerted as a count), **Coupons** and **Reviews** of their brands; others are told they have no access | 5 | Built |
+| Staff give manufacturer people portal access by email (Organisations and people → **People**); test accounts of every kind made by the start script (password `Mera-test-1`) | – | Built |
 
 ---
 
@@ -100,7 +103,7 @@ Legend: **Done** = built, tested and checked by the owner on the phone or consol
 | Dark mode | To do |
 
 ### Phase 3 (now)
-1. **Owner check of 3.4, 3.5, the new look, reviews, coupons and feedback** on the phone and console (Cheat sheet steps 13a–13h). Coupons need a new sandbox key: older keys lack the `coupons:write` scope.
+1. **Owner check of 3.4, 3.5, the new look, reviews, coupons, feedback, the website and sign-in** on the phone, browser and console (Cheat sheet steps 13a–13m). Coupons need a new sandbox key: older keys lack the `coupons:write` scope.
 1a. **Extend the blocked word list** (`moderation.blocked_words`) before launch: it is a short English starter list. Other languages need their own words.
 2. **Phase 3 run-through** with [docs/demo/phase-3.md](demo/phase-3.md) once 1 is done.
 3. **Development build for the phone.** Needed for push on Android: Expo Go cannot receive push there.

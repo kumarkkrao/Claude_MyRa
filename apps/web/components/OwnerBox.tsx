@@ -16,16 +16,18 @@ interface Item {
  * is not in the page; it is fetched here, after the page loads).
  */
 function readToken(): string | null {
-  try {
-    const dev = localStorage.getItem('mera.devToken');
-    if (dev) return dev;
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i) ?? '';
-      if (/^sb-.+-auth-token$/.test(k))
-        return JSON.parse(localStorage.getItem(k) ?? '{}').access_token ?? null;
+  // The app keeps the sign-in in localStorage, or in sessionStorage when "Remember me" is off.
+  for (const store of [sessionStorage, localStorage]) {
+    try {
+      const dev = store.getItem('mera.devToken');
+      if (dev) return dev;
+      for (let i = 0; i < store.length; i++) {
+        const k = store.key(i) ?? '';
+        if (/^sb-.+-auth-token$/.test(k)) return JSON.parse(store.getItem(k) ?? '{}').access_token ?? null;
+      }
+    } catch {
+      /* no storage */
     }
-  } catch {
-    /* no storage */
   }
   return null;
 }

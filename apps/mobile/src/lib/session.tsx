@@ -20,14 +20,46 @@ const DEV_TOKEN_KEY = 'mera.devToken';
 /** Read by the website (apps/web/proxy.ts); keep the two names the same. */
 const SIGNED_IN_COOKIE = 'mera_signed_in';
 
+const web = Platform.OS === 'web' && typeof window !== 'undefined';
+/** "Remember me" off (browser only): the sign-in lasts until the browser is closed. */
+const REMEMBER_KEY = 'mera.remember';
+const remembers = () => !web || window.localStorage.getItem(REMEMBER_KEY) !== '0';
+export function setRemember(on: boolean) {
+  if (web) window.localStorage.setItem(REMEMBER_KEY, on ? '1' : '0');
+}
+
+/** Where sign-ins are kept: the device (phone, or a remembered browser) or this browser session. */
+const sessionStore = {
+  async getItem(key: string) {
+    if (web) {
+      const v = window.sessionStorage.getItem(key);
+      if (v !== null) return v;
+    }
+    return AsyncStorage.getItem(key);
+  },
+  async setItem(key: string, value: string) {
+    if (web && !remembers()) {
+      window.sessionStorage.setItem(key, value);
+      await AsyncStorage.removeItem(key);
+    } else await AsyncStorage.setItem(key, value);
+  },
+  async removeItem(key: string) {
+    if (web) window.sessionStorage.removeItem(key);
+    await AsyncStorage.removeItem(key);
+  },
+};
+
 export const supabase: SupabaseClient | null =
   SUPABASE_URL && SUPABASE_ANON_KEY
     ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
         auth: {
-          storage: AsyncStorage,
+          storage: sessionStore,
           autoRefreshToken: true,
           persistSession: true,
-          detectSessionInUrl: false,
+          // In a browser, Google / Microsoft and password-reset links come back with the sign-in in
+          // the address; on phones the app hands it over itself (lib/auth.ts).
+          detectSessionInUrl: web,
+          flowType: 'pkce',
         },
       })
     : null;
@@ -37,6 +69,8 @@ interface SessionState {
   signedIn: boolean;
   session: Session | null;
   signInWithDevToken(token: string): Promise<void>;
+  /** A sign-in from the local sign-in service (a developer's or tester's PC). */
+  signInWithToken(token: string, remember: boolean): Promise<void>;
   signOut(): Promise<void>;
 }
 
@@ -50,7 +84,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let unsub: (() => void) | undefined;
     (async () => {
-      if (ALLOW_DEV_TOKEN) setDevToken(await AsyncStorage.getItem(DEV_TOKEN_KEY));
+      // Local sign-ins are kept like development tokens (both are tokens from this PC's API).
+      if (ALLOW_DEV_TOKEN || !supabase) setDevToken(await sessionStore.getItem(DEV_TOKEN_KEY));
       if (supabase) {
         const { data } = await supabase.auth.getSession();
         setSession(data.session);
@@ -68,12 +103,19 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   useMemo(() => setTokenProvider(async () => token.current), []);
 
   const signInWithDevToken = useCallback(async (token: string) => {
-    await AsyncStorage.setItem(DEV_TOKEN_KEY, token.trim());
+    setRemember(true);
+    await sessionStore.setItem(DEV_TOKEN_KEY, token.trim());
     setDevToken(token.trim());
   }, []);
 
+  const signInWithToken = useCallback(async (token: string, remember: boolean) => {
+    setRemember(remember);
+    await sessionStore.setItem(DEV_TOKEN_KEY, token);
+    setDevToken(token);
+  }, []);
+
   const signOut = useCallback(async () => {
-    await AsyncStorage.removeItem(DEV_TOKEN_KEY);
+    await sessionStore.removeItem(DEV_TOKEN_KEY);
     setDevToken(null);
     await supabase?.auth.signOut();
   }, []);
@@ -83,7 +125,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     () =>
       setUnauthenticatedHandler(() => {
         void (async () => {
-          await AsyncStorage.removeItem(DEV_TOKEN_KEY);
+          await sessionStore.removeItem(DEV_TOKEN_KEY);
           setDevToken(null);
           await supabase?.auth.signOut();
           router.replace('/sign-in?expired=1');
@@ -99,13 +141,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!ready || Platform.OS !== 'web' || typeof document === 'undefined') return;
     document.cookie = signedIn
-      ? `${SIGNED_IN_COOKIE}=1; Path=/; Max-Age=31536000; SameSite=Lax`
+      ? `${SIGNED_IN_COOKIE}=1; Path=/; ${remembers() ? 'Max-Age=31536000; ' : ''}SameSite=Lax`
       : `${SIGNED_IN_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax`;
   }, [ready, signedIn]);
 
   const value = useMemo(
-    () => ({ ready, session, signedIn, signInWithDevToken, signOut }),
-    [ready, session, signedIn, signInWithDevToken, signOut],
+    () => ({ ready, session, signedIn, signInWithDevToken, signInWithToken, signOut }),
+    [ready, session, signedIn, signInWithDevToken, signInWithToken, signOut],
   );
   // Nothing renders until the saved sign-in is loaded, so no screen asks the API too early.
   return (

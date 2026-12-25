@@ -4,6 +4,9 @@ const EnvSchema = z.object({
   APP_ENV: z.enum(['development', 'test', 'staging', 'production']).default('development'),
   /** On a local PC only (APP_ENV development): show test accounts' reviews on the public website. */
   MERA_PUBLIC_SHOW_TEST: z.string().optional(),
+  /** Where password-reset links open (local sign-in): the app in a browser, and the console. */
+  APP_WEB_URL: z.string().default('http://localhost:3001/app'),
+  CONSOLE_URL: z.string().default('http://localhost:3000'),
   PORT: z.coerce.number().int().default(8787),
   DATABASE_URL: z.string().min(1),
   /** HS256 secret (Supabase legacy JWT secret or local dev). */

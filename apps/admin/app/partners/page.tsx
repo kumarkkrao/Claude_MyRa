@@ -258,6 +258,8 @@ function OrgDetail({ id, onChange }: { id: string; onChange: () => void }) {
         </button>
       </div>
 
+      <Members orgId={id} />
+
       <h4>Email addresses they may send recalls from</h4>
       <table>
         <tbody>
@@ -400,5 +402,88 @@ function OrgDetail({ id, onChange }: { id: string; onChange: () => void }) {
         </>
       )}
     </div>
+  );
+}
+
+interface Member {
+  id: string;
+  email: string;
+  role: string;
+  created_at: string;
+  has_signed_in: boolean;
+}
+
+/** People of the organisation who may sign in to the manufacturer portal of this console. */
+function Members({ orgId }: { orgId: string }) {
+  const m = useApi<{ data: Member[] }>(`/v1/admin/partners/${orgId}/members`);
+  const [email, setEmail] = useState('');
+  const [role, setRole] = useState<'member' | 'admin'>('member');
+  const [error, setError] = useState<string | null>(null);
+  const act = async (fn: () => Promise<unknown>) => {
+    setError(null);
+    try {
+      await fn();
+      await m.reload();
+    } catch (e) {
+      setError(errorText(e));
+    }
+  };
+  return (
+    <>
+      <h4>People who may sign in to the manufacturer portal</h4>
+      <p className="muted">
+        They sign in on this console&apos;s sign-in page with this email (password, Google or Microsoft) and
+        see only Recalls, Coupons and Reviews for this organisation.
+      </p>
+      {error && <p className="error">{error}</p>}
+      <table>
+        <tbody>
+          {m.data?.data.map((p) => (
+            <tr key={p.id}>
+              <td>{p.email}</td>
+              <td>{p.role}</td>
+              <td className="muted">{p.has_signed_in ? 'has signed in' : 'not signed in yet'}</td>
+              <td>
+                <button
+                  onClick={() =>
+                    confirm(`Take away ${p.email}'s access?`) &&
+                    void act(() => api('POST', `/v1/admin/partners/${orgId}/members/${p.id}/remove`, {}))
+                  }
+                >
+                  Remove
+                </button>
+              </td>
+            </tr>
+          ))}
+          {m.data?.data.length === 0 && (
+            <tr>
+              <td className="muted">Nobody yet.</td>
+            </tr>
+          )}
+        </tbody>
+      </table>
+      <div className="row">
+        <input
+          placeholder="name@their-company.com"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+        />
+        <select value={role} onChange={(e) => setRole(e.target.value as 'member' | 'admin')}>
+          <option value="member">member</option>
+          <option value="admin">admin</option>
+        </select>
+        <button
+          disabled={!email.includes('@')}
+          onClick={() =>
+            void act(async () => {
+              await api('POST', `/v1/admin/partners/${orgId}/members`, { email: email.trim(), role });
+              setEmail('');
+            })
+          }
+        >
+          Add person
+        </button>
+      </div>
+    </>
   );
 }

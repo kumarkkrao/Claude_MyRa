@@ -212,7 +212,7 @@ describe('public product pages', () => {
       screener,
     });
     const res = await other.request(`/v1/public/products/${productId}`);
-    expect((await res.json()).summary.count).toBe(before);
+    expect(((await res.json()) as { summary: { count: number } }).summary.count).toBe(before);
   });
 
   it('lists public pages for the sitemap, and follows merged products', async () => {

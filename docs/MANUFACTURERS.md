@@ -3,8 +3,8 @@
 Verified manufacturers can send their recalls straight to MERA. People who have the product get an
 alert within seconds, and the recall is shown as coming from the manufacturer.
 
-There are two ways to send a recall: by API, or by email in a fixed template. Both need an organisation
-account that MERA has verified.
+There are three ways to send a recall: in the **MERA console** (a form or a CSV file), by API, or by
+email in a fixed template. All need an organisation account that MERA has verified.
 
 ## Getting an account
 
@@ -20,6 +20,24 @@ account that MERA has verified.
 
 MERA may hold your first few recalls for a quick review before they go out. Updates to a recall that
 is already published always go straight through.
+
+## In the MERA console
+
+Staff add the **email addresses of your people** (Organisations and people → People). Each of them
+signs in on the console's sign-in page with that email: a password (use **Forgot password?** the first
+time to set one), or **Continue with Google / Microsoft** with the same email. They see only your
+company's pages:
+
+- **Recalls**: one recall by form, or many by CSV (the columns below), with **Check** (nothing is
+  saved) and **Send**. **Test only** sends a test recall that reaches MERA's test accounts, not the
+  public. The list shows each recall's status and **how many households were alerted** (a count;
+  MERA never tells you who).
+- **Coupons**: create (reference, title, offer, brand, promo code or link, expiry, optionally the
+  UPCs it is for), list and withdraw. The same rules as the coupon API.
+- **Reviews**: ratings and the latest reviews of your brands' products, exactly as shown on the public
+  website, with totals and the number of 1–2 star reviews.
+
+Taking a person's access away (staff: **Remove**) works at once.
 
 ## By API
 

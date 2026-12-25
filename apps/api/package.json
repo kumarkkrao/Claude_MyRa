@@ -10,7 +10,8 @@
     "test": "vitest run",
     "dev-token": "tsx scripts/dev-token.ts",
     "grant-staff": "tsx scripts/grant-staff.ts",
-    "openapi": "tsx scripts/openapi.ts"
+    "openapi": "tsx scripts/openapi.ts",
+    "seed-test-accounts": "tsx scripts/seed-test-accounts.ts"
   },
   "dependencies": {
     "@hono/node-server": "^1.19.0",

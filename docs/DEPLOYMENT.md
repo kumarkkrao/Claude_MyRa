@@ -37,13 +37,21 @@ Secrets (database URLs, JWT secrets, provider keys) live in Google Secret Manage
 
 ## Staging and production (first-time setup)
 
-1. **Supabase**: create the project in a US East region. In Authentication, enable Email (OTP) and Phone, and add Apple and Google once their app IDs exist. Turn on MFA (TOTP) for staff.
+1. **Supabase**: create the project in a US East region. Then the sign-in the app and console use (the same screens as on a test PC):
+   - Authentication → Providers → **Email**: on, with "Confirm email" on. Password length at least the `auth.password_min_length` setting (8).
+   - **Google**: in Google Cloud → APIs & Services → Credentials, create an OAuth client (Web application) with the redirect address Supabase shows (`https://<project>.supabase.co/auth/v1/callback`); paste its client id and secret into Supabase → Providers → Google.
+   - **Microsoft**: in Microsoft Entra → App registrations, register an app for "Accounts in any organizational directory and personal Microsoft accounts", add the same Supabase callback as a Web redirect, create a client secret; paste the application id, the secret and the URL `https://login.microsoftonline.com/common` into Supabase → Providers → **Azure**. Ask for the `email` scope (the app already does).
+   - Authentication → URL Configuration: Site URL = the website's address; add to the redirect list `https://<site>/app/**`, `https://<console>/**` and `mera://**` (the phone app).
+   - Authentication → Multi-factor: turn on TOTP. Staff enrol an authenticator app; the console asks for its code (setting `admin.require_mfa`).
+   - Authentication → Emails: put MERA's wording in the "Reset password" and "Confirm signup" templates; use the email service (Postmark) as custom SMTP so they come from MERA's domain.
+   - Phone sign-in and Apple come later (Phase 4 and the first iOS build).
+   - Never set `APP_ENV=development` on staging or production: the local sign-in for test PCs is refused everywhere else, and its tables stay empty.
 2. **Schema**: from CI or a laptop, link the project and push the migrations (`supabase link`, then `supabase db push`), then run `supabase/seed.sql` once in the SQL editor. Do **not** use the local shim.
 3. **API and worker** (Cloud Run, `us-east4`): build the root `Dockerfile` once and deploy two services from it.
    - `mera-api`: default command. Environment: `APP_ENV`, `DATABASE_URL` (Supabase pooled connection string), `SUPABASE_URL`, `CORS_ORIGINS`, `PUBLIC_API_URL`.
    - `mera-worker`: command `node --import tsx apps/worker/src/main.ts`, minimum 1 instance, CPU always allocated. Environment: `DATABASE_URL` (Supabase session pooler or direct connection); optional `SMTP_URL`, `EXPO_ACCESS_TOKEN`, `OPENFDA_API_KEY`.
 4. **Admin console** (Vercel): root `apps/admin`. Environment: `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_ALLOW_DEV_TOKEN=false`.
-5. **First admin**: sign in to the console once with Supabase, enrol an authenticator app, then grant the role from a machine with database access:
+5. **First admin**: sign in to the console once with Supabase, enrol an authenticator app, then grant the role from a machine with database access (after that, manufacturer people are added in the console under Organisations and people → **People**):
 
    ```bash
    DATABASE_URL=... pnpm --filter @mera/api grant-staff <your-user-id> super_admin

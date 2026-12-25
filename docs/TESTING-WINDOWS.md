@@ -29,13 +29,13 @@ cd ~\claude_myra
 .\scripts\windows\start.ps1
 ```
 
-It downloads the latest code, updates packages and database tables, makes sign-in tokens, and opens the MERA windows. The first time, it asks for your PostgreSQL password and saves it on this PC in `local-settings.ps1` (never uploaded).
+It downloads the latest code, updates packages and database tables, prepares the test accounts, and opens the MERA windows. The first time, it asks for your PostgreSQL password and saves it on this PC in `local-settings.ps1` (never uploaded).
 
 Then:
 
-1. **Admin console:** open http://localhost:3000, paste (Ctrl+V; the token is already on your clipboard) and click **Use dev token**.
+1. **Admin console:** open http://localhost:3000 and sign in as `admin@example.test` with password `Mera-test-1` (Super Admin), then type the 6-digit test code shown on screen. Other test accounts are listed at the end of the start script and in the cheat sheet.
 2. **Phone:** scan the QR code in the **MERA phone app** window (iPhone: Camera app; Android: Expo Go → Scan QR code). If you are already signed in on the phone, nothing else is needed.
-3. **Phone sign-in** (only the first time, or after 30 days): run `Get-Content local-tokens.json`, send the `phone` value to your phone (for example by email to yourself), paste it into **Development token** and tap **Use development token**.
+3. **Phone sign-in** (only the first time): `me@example.test` and `Mera-test-1`, or **Create an account**. (The old development token still works under **▸ Developer**.)
 
 Options: add `-Worker` to also start the worker; add `-NoUpdate` to skip downloading new code.
 
@@ -69,7 +69,7 @@ Then run the start script again; it creates a fresh database. Sign in on the pho
 | "connection refused" | PostgreSQL is not running: Win+R → `services.msc`, find **postgresql-x64-19** (your version), click **Start**. |
 | `git pull` says local changes would be overwritten | Run `git checkout -- .` (it only resets the code files; your settings and tokens are kept), then the start script again. |
 | Phone shows "Could not reach MERA" or the app never loads | Same Wi-Fi? Network profile Private? The start script prints the address the phone uses; check it opens in the phone's browser. |
-| Console says "Two-factor sign-in is required" | Use the `admin` token, not the `phone` one. |
+| Console says "Two-factor sign-in is required" or "no access" | Sign in with a staff account (`admin@example.test` or `mera.admin@example.test`) and type the test code. Shoppers have no console access. |
 | "Invalid or expired token" | Delete `local-tokens.json` and run the start script again for new tokens. |
 | A console change does not appear in the app | Switch away from Expo Go and back (the app checks for changes each time it comes to the front). |
 | "Port already in use" | An old MERA window is still open; close it and run the start script again. |

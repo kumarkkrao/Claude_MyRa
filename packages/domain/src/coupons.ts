@@ -109,7 +109,7 @@ export async function submitPartnerCoupon(
   args: {
     orgId: string;
     env: 'sandbox' | 'production';
-    channel: 'api' | 'email';
+    channel: 'api' | 'email' | 'portal';
     payload: unknown;
     traceId?: string;
   },
